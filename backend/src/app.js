@@ -1,0 +1,130 @@
+require('dotenv').config();
+const express = require('express');
+const path = require('path');
+const http = require('http');
+const { Server } = require('socket.io');
+const cors = require('cors');
+const { sequelize } = require('./models');
+const apiRoutes = require('./routes/api');
+const setupBattleSocket = require('./sockets/battleSocket');
+
+const app = express();
+const server = http.createServer(app);
+const io = new Server(server, {
+  cors: {
+    origin: '*', // In production, replace with specific domain
+    methods: ['GET', 'POST']
+  }
+});
+
+// Middlewares
+app.use(cors());
+app.use(express.json());
+app.use('/uploads', express.static(path.join(__dirname, '../uploads')));
+
+// Routes
+app.use('/api', apiRoutes);
+
+// Health check
+app.get('/health', (req, res) => {
+  res.json({ status: 'OK', time: new Date() });
+});
+
+// Setup WebSockets
+setupBattleSocket(io);
+app.set('io', io);
+
+const PORT = process.env.PORT || 5000;
+
+// Sync database and start server
+async function startServer() {
+  try {
+    await sequelize.sync({ force: false });
+    console.log('Database connected successfully.');
+
+    // Safely add missing columns to SQLite database if they don't exist yet
+    try {
+      await sequelize.query("ALTER TABLE usuarios ADD COLUMN foto_url VARCHAR(255);");
+      console.log("Column 'foto_url' successfully verified/added to 'usuarios'.");
+    } catch (colErr) {
+      // Column already exists, ignore
+    }
+
+    try {
+      await sequelize.query("ALTER TABLE campeonato_participantes ADD COLUMN is_bypass BOOLEAN DEFAULT false;");
+      console.log("Column 'is_bypass' successfully verified/added to 'campeonato_participantes'.");
+    } catch (colErr) {
+      // Column already exists, ignore
+    }
+
+    try {
+      await sequelize.query("ALTER TABLE campeonatos ADD COLUMN arte_url VARCHAR(255);");
+      console.log("Column 'arte_url' successfully verified/added to 'campeonatos'.");
+    } catch (colErr) {
+      // Column already exists, ignore
+    }
+
+    try {
+      await sequelize.query("ALTER TABLE campeonatos ADD COLUMN cor_lado_a VARCHAR(255) DEFAULT '#ff9500';");
+      console.log("Column 'cor_lado_a' successfully added to 'campeonatos'.");
+    } catch (colErr) {}
+
+    try {
+      await sequelize.query("ALTER TABLE campeonatos ADD COLUMN cor_lado_b VARCHAR(255) DEFAULT '#007aff';");
+      console.log("Column 'cor_lado_b' successfully added to 'campeonatos'.");
+    } catch (colErr) {}
+
+    // Add unified profile columns to usuarios table
+    const profileColumns = [
+      { name: 'apelido', type: 'VARCHAR(255)' },
+      { name: 'nome_artistico', type: 'VARCHAR(255)' },
+      { name: 'crew_grupo', type: 'VARCHAR(255)' },
+      { name: 'idade', type: 'INTEGER' },
+      { name: 'resumo_artistico', type: 'TEXT' },
+      { name: 'altura', type: 'DECIMAL(5,2)' },
+      { name: 'peso', type: 'DECIMAL(5,2)' },
+      { name: 'nacionalidade', type: 'VARCHAR(255)' }
+    ];
+
+    for (const col of profileColumns) {
+      try {
+        await sequelize.query(`ALTER TABLE usuarios ADD COLUMN ${col.name} ${col.type};`);
+        console.log(`Column '${col.name}' added to 'usuarios'.`);
+      } catch (colErr) {
+        // Column already exists, ignore
+      }
+    }
+
+    // Add status column to campeonatos
+    try {
+      await sequelize.query("ALTER TABLE campeonatos ADD COLUMN status VARCHAR(255) DEFAULT 'aberto';");
+      console.log("Column 'status' added to 'campeonatos'.");
+    } catch (colErr) {
+      // Column already exists, ignore
+    }
+    
+    // Migrate roles to Portuguese
+    try {
+      await sequelize.query("UPDATE usuarios SET role = 'dancarino' WHERE role = 'dancer'");
+      await sequelize.query("UPDATE usuarios SET role = 'jurado' WHERE role = 'judge'");
+      await sequelize.query("UPDATE usuarios SET role = 'producao' WHERE role = 'production'");
+      await sequelize.query("UPDATE usuarios SET role = 'apresentador' WHERE role = 'presenter'");
+      
+      await sequelize.query("UPDATE campeonato_participantes SET role = 'dancarino' WHERE role = 'dancer'");
+      await sequelize.query("UPDATE campeonato_participantes SET role = 'jurado' WHERE role = 'judge'");
+      await sequelize.query("UPDATE campeonato_participantes SET role = 'producao' WHERE role = 'production'");
+      await sequelize.query("UPDATE campeonato_participantes SET role = 'apresentador' WHERE role = 'presenter'");
+      console.log("Roles migrated to Portuguese.");
+    } catch (e) {
+      console.error("Error migrating roles", e);
+    }
+
+    server.listen(PORT, () => {
+      console.log(`Server is running on port ${PORT}`);
+    });
+  } catch (error) {
+    console.error('Unable to connect to database or start server:', error);
+  }
+}
+
+startServer();

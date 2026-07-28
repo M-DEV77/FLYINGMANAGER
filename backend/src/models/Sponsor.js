@@ -1,0 +1,26 @@
+const { DataTypes } = require('sequelize');
+const sequelize = require('../config/database');
+
+const Sponsor = sequelize.define('Sponsor', {
+  id: {
+    type: DataTypes.INTEGER,
+    autoIncrement: true,
+    primaryKey: true
+  },
+  nome_social: {
+    type: DataTypes.STRING,
+    allowNull: false
+  },
+  logo_url: {
+    type: DataTypes.STRING,
+    allowNull: true
+  },
+  link_social: {
+    type: DataTypes.STRING,
+    allowNull: true
+  }
+}, {
+  tableName: 'sponsors'
+});
+
+module.exports = Sponsor;
