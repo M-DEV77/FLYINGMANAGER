@@ -6,7 +6,7 @@ export default function Auth({ onAuthSuccess }) {
   const [email, setEmail] = useState('');
   const [senha, setSenha] = useState('');
   const [nome, setNome] = useState('');
-  const [role, setRole] = useState('creator');
+  const [role, setRole] = useState('dancer');
   const [telefone, setTelefone] = useState('');
   const [endereco, setEndereco] = useState('');
   const [error, setError] = useState('');
@@ -104,20 +104,22 @@ export default function Auth({ onAuthSuccess }) {
           {!isLogin && (
             <>
               <div className="form-group">
-                <label className="form-label">Papel / Função</label>
+                <label className="form-label">Papel / Função Inicial</label>
                 <select
                   className="form-input"
                   value={role}
                   onChange={(e) => setRole(e.target.value)}
                   style={{ backgroundColor: 'var(--bg-secondary)', color: 'var(--text-primary)' }}
                 >
-                  <option value="creator">Criador (Organizador)</option>
-                  <option value="dancarino">Dançarino(a)</option>
-                  <option value="jurado">Jurado(a)</option>
+                  <option value="dancer">Dançarino(a) / Participante</option>
+                  <option value="judge">Jurado(a)</option>
                   <option value="dj">DJ</option>
                   <option value="mc">MC</option>
-                  <option value="producao">Equipe de Produção</option>
+                  <option value="production">Equipe de Produção</option>
                 </select>
+                <span style={{ fontSize: '0.75rem', color: 'var(--text-secondary)', marginTop: '0.25rem', display: 'block' }}>
+                  ℹ️ Permissão para criar campeonatos e ligas deve ser solicitada ao administrador após o cadastro.
+                </span>
               </div>
 
               <div className="form-group">

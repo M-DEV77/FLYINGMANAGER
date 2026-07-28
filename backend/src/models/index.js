@@ -11,6 +11,7 @@ const Liga = require('./Liga');
 const LigaCampeonato = require('./LigaCampeonato');
 const LigaPontuacao = require('./LigaPontuacao');
 const SolicitacaoParticipacao = require('./SolicitacaoParticipacao');
+const SolicitacaoCreator = require('./SolicitacaoCreator');
 
 // Associations
 
@@ -82,6 +83,10 @@ SolicitacaoParticipacao.belongsTo(Campeonato, { foreignKey: 'campeonato_id' });
 Usuario.hasMany(SolicitacaoParticipacao, { foreignKey: 'usuario_id', as: 'solicitacoesParticipacao' });
 SolicitacaoParticipacao.belongsTo(Usuario, { foreignKey: 'usuario_id', as: 'solicitante' });
 
+// Solicitações de Creator
+Usuario.hasMany(SolicitacaoCreator, { foreignKey: 'usuario_id', as: 'solicitacoesCreator' });
+SolicitacaoCreator.belongsTo(Usuario, { foreignKey: 'usuario_id', as: 'solicitanteCreator' });
+
 module.exports = {
   sequelize,
   Usuario,
@@ -95,5 +100,6 @@ module.exports = {
   Liga,
   LigaCampeonato,
   LigaPontuacao,
-  SolicitacaoParticipacao
+  SolicitacaoParticipacao,
+  SolicitacaoCreator
 };

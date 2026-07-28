@@ -6,6 +6,8 @@ const BattleController = require('../controllers/BattleController');
 const ParticipationController = require('../controllers/ParticipationController');
 const LeagueController = require('../controllers/LeagueController');
 const auth = require('../middlewares/auth');
+const { requireCreator } = require('../middlewares/auth');
+const { requireSuperAdmin } = require('../middlewares/auth');
 const upload = require('../middlewares/upload');
 
 // Image upload route
@@ -29,13 +31,13 @@ router.get('/auth/me', auth, AuthController.getMe);
 router.put('/auth/profile', auth, AuthController.updateProfile);
 
 // Championship Routes
-router.post('/championships', auth, ChampionshipController.create);
+router.post('/championships', auth, requireCreator, ChampionshipController.create);
 router.get('/championships', auth, ChampionshipController.list);
 router.get('/championships/public', auth, ChampionshipController.listAll);
 router.get('/championships/:id', ChampionshipController.getDetails);
 router.put('/championships/:id', auth, ChampionshipController.update);
 router.delete('/championships/:id', auth, ChampionshipController.delete);
-router.post('/championships/:id/sponsors', auth, ChampionshipController.addSponsor);
+router.post('/championships/:id/sponsors', auth, requireSuperAdmin, ChampionshipController.addSponsor);
 router.post('/championships/:id/participants', auth, ChampionshipController.addParticipant);
 router.get('/championships/:id/finance', auth, ChampionshipController.getFinancialSummary);
 
@@ -63,7 +65,7 @@ router.post('/battles/generate-bracket', auth, BattleController.generateBracket)
 router.get('/championships/:campeonato_id/eliminatory-scoreboard', auth, BattleController.getEliminatoryScoreboard);
 
 // League Routes
-router.post('/leagues', auth, LeagueController.create);
+router.post('/leagues', auth, requireCreator, LeagueController.create);
 router.get('/leagues', auth, LeagueController.list);
 router.get('/leagues/:id', auth, LeagueController.getDetails);
 router.put('/leagues/:id', auth, LeagueController.update);
@@ -72,5 +74,16 @@ router.post('/leagues/:id/championships', auth, LeagueController.addChampionship
 router.delete('/leagues/:id/championships/:campId', auth, LeagueController.removeChampionship);
 router.get('/leagues/:id/ranking', auth, LeagueController.getRanking);
 router.post('/leagues/:id/register-points', auth, LeagueController.registerPoints);
+
+// Admin-only routes
+router.get('/admin/users', auth, requireSuperAdmin, AuthController.listAll);
+router.delete('/admin/users/:id', auth, requireSuperAdmin, AuthController.deleteUser);
+router.put('/admin/users/:id/role', auth, requireSuperAdmin, AuthController.changeRole);
+
+// Creator Request routes
+router.post('/request-creator', auth, AuthController.requestCreator);
+router.get('/my-creator-request', auth, AuthController.myCreatorRequest);
+router.get('/admin/creator-requests', auth, requireSuperAdmin, AuthController.listCreatorRequests);
+router.put('/admin/creator-requests/:id/respond', auth, requireSuperAdmin, AuthController.respondCreatorRequest);
 
 module.exports = router;

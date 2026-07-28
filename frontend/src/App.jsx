@@ -15,6 +15,7 @@ import Mc from './views/Mc';
 import Dj from './views/Dj';
 import Production from './views/Production';
 import LeagueDetails from './views/LeagueDetails';
+import AdminPanel from './views/AdminPanel';
 
 function AppContent() {
   const { user, loading } = useAuth();
@@ -110,6 +111,14 @@ function AppContent() {
   if (currentPath.startsWith('#league/')) {
     const id = currentPath.split('/')[1];
     return <LeagueDetails leagueId={id} navigateTo={navigateTo} />;
+  }
+
+  // Painel Admin (apenas superadmin)
+  if (currentPath === '#admin') {
+    if (user?.role !== 'superadmin') {
+      return <Dashboard navigateTo={navigateTo} />;
+    }
+    return <AdminPanel navigateTo={navigateTo} />;
   }
 
   // Fallback to dashboard

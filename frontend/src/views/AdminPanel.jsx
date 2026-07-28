@@ -1,0 +1,664 @@
+import React, { useState, useEffect, useCallback } from 'react';
+import { useAuth } from '../context/AuthContext';
+import { Trash2, Shield, Users, Trophy, Layers, ArrowLeft, Crown, RefreshCw, ChevronDown, AlertTriangle, ClipboardList, CheckCircle, XCircle } from 'lucide-react';
+
+const API = 'http://localhost:5000/api';
+
+const ROLE_LABELS = {
+  superadmin: { label: 'Super Admin', color: '#f59e0b', bg: 'rgba(245,158,11,0.15)' },
+  creator: { label: 'Criador', color: '#a78bfa', bg: 'rgba(167,139,250,0.15)' },
+  dancer: { label: 'Dançarino', color: '#34d399', bg: 'rgba(52,211,153,0.15)' },
+  judge: { label: 'Jurado', color: '#60a5fa', bg: 'rgba(96,165,250,0.15)' },
+  dj: { label: 'DJ', color: '#f472b6', bg: 'rgba(244,114,182,0.15)' },
+  mc: { label: 'MC', color: '#fb923c', bg: 'rgba(251,146,60,0.15)' },
+  production: { label: 'Produção', color: '#94a3b8', bg: 'rgba(148,163,184,0.15)' },
+};
+
+function RoleBadge({ role }) {
+  const cfg = ROLE_LABELS[role] || { label: role, color: '#8e8e93', bg: 'rgba(142,142,147,0.15)' };
+  return (
+    <span style={{
+      backgroundColor: cfg.bg,
+      color: cfg.color,
+      border: `1px solid ${cfg.color}44`,
+      padding: '2px 8px',
+      borderRadius: '20px',
+      fontSize: '0.72rem',
+      fontWeight: '700',
+      letterSpacing: '0.04em',
+      textTransform: 'uppercase',
+      whiteSpace: 'nowrap'
+    }}>
+      {cfg.label}
+    </span>
+  );
+}
+
+function ConfirmDialog({ message, onConfirm, onCancel }) {
+  return (
+    <div style={{
+      position: 'fixed', inset: 0, zIndex: 10000,
+      backgroundColor: 'rgba(0,0,0,0.8)',
+      display: 'flex', alignItems: 'center', justifyContent: 'center',
+      padding: '1rem', animation: 'fadeIn 0.15s ease'
+    }}>
+      <div style={{
+        background: 'linear-gradient(145deg, #1c1c2e, #16213e)',
+        border: '1px solid rgba(239,68,68,0.4)',
+        borderRadius: '16px',
+        padding: '2rem',
+        maxWidth: '420px',
+        width: '100%',
+        textAlign: 'center',
+        boxShadow: '0 20px 60px rgba(0,0,0,0.6)'
+      }}>
+        <div style={{
+          width: '56px', height: '56px', borderRadius: '50%',
+          background: 'linear-gradient(135deg, #ef4444, #b91c1c)',
+          display: 'flex', alignItems: 'center', justifyContent: 'center',
+          margin: '0 auto 1.25rem', fontSize: '1.5rem',
+          boxShadow: '0 0 24px rgba(239,68,68,0.4)'
+        }}>
+          <AlertTriangle size={24} color="#fff" />
+        </div>
+        <h3 style={{ color: '#f87171', marginBottom: '0.75rem', fontFamily: 'var(--font-mono)' }}>
+          CONFIRMAR EXCLUSÃO
+        </h3>
+        <p style={{ color: 'var(--text-secondary)', marginBottom: '1.75rem', lineHeight: 1.6 }}>
+          {message}
+        </p>
+        <div style={{ display: 'flex', gap: '0.75rem' }}>
+          <button onClick={onCancel} className="btn btn-secondary" style={{ flex: 1 }}>
+            Cancelar
+          </button>
+          <button onClick={onConfirm} style={{
+            flex: 1, background: 'linear-gradient(135deg, #ef4444, #b91c1c)',
+            color: '#fff', border: 'none', borderRadius: '8px',
+            padding: '0.6rem 1rem', cursor: 'pointer', fontWeight: '700',
+            fontSize: '0.9rem', transition: 'opacity 0.2s'
+          }}
+            onMouseOver={e => e.currentTarget.style.opacity = '0.85'}
+            onMouseOut={e => e.currentTarget.style.opacity = '1'}
+          >
+            Sim, Deletar
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export default function AdminPanel({ navigateTo }) {
+  const { token, user } = useAuth();
+  const [tab, setTab] = useState('users');
+  const [usuarios, setUsuarios] = useState([]);
+  const [campeonatos, setCampeonatos] = useState([]);
+  const [ligas, setLigas] = useState([]);
+  const [solicitacoes, setSolicitacoes] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [confirm, setConfirm] = useState(null);
+  const [feedback, setFeedback] = useState(null);
+  const [roleChange, setRoleChange] = useState({});
+
+  const headers = { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' };
+
+  const showFeedback = (msg, ok = true) => {
+    setFeedback({ msg, ok });
+    setTimeout(() => setFeedback(null), 3500);
+  };
+
+  const fetchAll = useCallback(async () => {
+    setLoading(true);
+    try {
+      const [uRes, cRes, lRes, sRes] = await Promise.all([
+        fetch(`${API}/admin/users`, { headers }),
+        fetch(`${API}/championships`, { headers }),
+        fetch(`${API}/leagues`, { headers }),
+        fetch(`${API}/admin/creator-requests`, { headers }),
+      ]);
+
+      if (uRes.ok) {
+        setUsuarios(await uRes.json());
+      } else {
+        const err = await uRes.json().catch(() => ({}));
+        console.error('Erro ao buscar usuários:', uRes.status, err);
+      }
+
+      if (cRes.ok) {
+        setCampeonatos(await cRes.json());
+      } else {
+        const err = await cRes.json().catch(() => ({}));
+        console.error('Erro ao buscar campeonatos:', cRes.status, err);
+      }
+
+      if (lRes.ok) {
+        setLigas(await lRes.json());
+      } else {
+        const err = await lRes.json().catch(() => ({}));
+        console.error('Erro ao buscar ligas:', lRes.status, err);
+      }
+
+      if (sRes.ok) {
+        setSolicitacoes(await sRes.json());
+      } else {
+        const err = await sRes.json().catch(() => ({}));
+        console.error('Erro ao buscar solicitações:', sRes.status, err);
+      }
+    } catch (err) {
+      console.error('Erro de rede no AdminPanel:', err);
+    } finally {
+      setLoading(false);
+    }
+  }, [token]);
+
+  useEffect(() => { fetchAll(); }, [fetchAll]);
+
+  const handleDelete = async () => {
+    const { type, id } = confirm;
+    setConfirm(null);
+    try {
+      let url = '';
+      if (type === 'user') url = `${API}/admin/users/${id}`;
+      if (type === 'championship') url = `${API}/championships/${id}`;
+      if (type === 'league') url = `${API}/leagues/${id}`;
+
+      const res = await fetch(url, { method: 'DELETE', headers });
+      const data = await res.json();
+      if (res.ok) {
+        showFeedback(data.message || 'Deletado com sucesso!');
+        fetchAll();
+      } else {
+        showFeedback(data.error || 'Erro ao deletar.', false);
+      }
+    } catch (err) {
+      showFeedback('Erro de conexão.', false);
+    }
+  };
+
+  const handleChangeRole = async (id, role) => {
+    try {
+      const res = await fetch(`${API}/admin/users/${id}/role`, {
+        method: 'PUT', headers,
+        body: JSON.stringify({ role })
+      });
+      const data = await res.json();
+      if (res.ok) {
+        showFeedback(data.message);
+        fetchAll();
+      } else {
+        showFeedback(data.error || 'Erro ao alterar role.', false);
+      }
+    } catch (err) {
+      showFeedback('Erro de conexão.', false);
+    }
+  };
+
+  const handleRespondRequest = async (id, acao) => {
+    try {
+      const res = await fetch(`${API}/admin/creator-requests/${id}/respond`, {
+        method: 'PUT', headers,
+        body: JSON.stringify({ acao })
+      });
+      const data = await res.json();
+      if (res.ok) {
+        showFeedback(data.message);
+        fetchAll();
+      } else {
+        showFeedback(data.error || 'Erro ao processar.', false);
+      }
+    } catch {
+      showFeedback('Erro de conexão.', false);
+    }
+  };
+
+  const pendentes = solicitacoes.filter(s => s.status === 'pendente').length;
+
+  const tabs = [
+    { key: 'requests', label: 'Solicitações', icon: <ClipboardList size={16} />, count: pendentes, highlight: pendentes > 0 },
+    { key: 'users', label: 'Usuários', icon: <Users size={16} />, count: usuarios.length },
+    { key: 'championships', label: 'Campeonatos', icon: <Trophy size={16} />, count: campeonatos.length },
+    { key: 'leagues', label: 'Ligas', icon: <Layers size={16} />, count: ligas.length },
+  ];
+
+  const formatDate = (d) => d ? new Date(d).toLocaleDateString('pt-BR') : '—';
+
+  return (
+    <div style={{
+      minHeight: '100vh',
+      background: 'linear-gradient(135deg, #0a0a14 0%, #0d1117 50%, #0a0f1e 100%)',
+      padding: '2rem 1.5rem',
+      fontFamily: 'var(--font-body, Inter, sans-serif)'
+    }}>
+      <div style={{ maxWidth: '1100px', margin: '0 auto' }}>
+
+        {/* Header */}
+        <div style={{ display: 'flex', alignItems: 'center', gap: '1rem', marginBottom: '2.5rem' }}>
+          <button
+            onClick={() => navigateTo('#dashboard')}
+            style={{
+              background: 'rgba(255,255,255,0.06)', border: '1px solid rgba(255,255,255,0.1)',
+              borderRadius: '10px', padding: '0.5rem', cursor: 'pointer', color: '#ccc',
+              display: 'flex', alignItems: 'center', transition: 'background 0.2s'
+            }}
+            onMouseOver={e => e.currentTarget.style.background = 'rgba(255,255,255,0.12)'}
+            onMouseOut={e => e.currentTarget.style.background = 'rgba(255,255,255,0.06)'}
+          >
+            <ArrowLeft size={20} />
+          </button>
+
+          <div style={{
+            width: '48px', height: '48px', borderRadius: '12px',
+            background: 'linear-gradient(135deg, #f59e0b, #d97706)',
+            display: 'flex', alignItems: 'center', justifyContent: 'center',
+            boxShadow: '0 0 24px rgba(245,158,11,0.35)'
+          }}>
+            <Shield size={24} color="#fff" />
+          </div>
+
+          <div>
+            <h1 style={{
+              fontFamily: 'var(--font-mono, monospace)', fontSize: '1.5rem',
+              color: '#f59e0b', letterSpacing: '0.05em', margin: 0
+            }}>
+              PAINEL DO ADMINISTRADOR
+            </h1>
+            <p style={{ color: 'var(--text-secondary, #888)', fontSize: '0.85rem', margin: 0 }}>
+              Gerenciamento completo do sistema · {user?.email}
+            </p>
+          </div>
+
+          <button
+            onClick={fetchAll}
+            style={{
+              marginLeft: 'auto', background: 'rgba(255,255,255,0.06)',
+              border: '1px solid rgba(255,255,255,0.1)', borderRadius: '10px',
+              padding: '0.5rem 1rem', cursor: 'pointer', color: '#ccc',
+              display: 'flex', alignItems: 'center', gap: '0.4rem',
+              fontSize: '0.85rem', transition: 'background 0.2s'
+            }}
+            onMouseOver={e => e.currentTarget.style.background = 'rgba(255,255,255,0.12)'}
+            onMouseOut={e => e.currentTarget.style.background = 'rgba(255,255,255,0.06)'}
+          >
+            <RefreshCw size={14} /> Atualizar
+          </button>
+        </div>
+
+        {/* Feedback toast */}
+        {feedback && (
+          <div style={{
+            position: 'fixed', top: '1.5rem', right: '1.5rem', zIndex: 9999,
+            background: feedback.ok ? 'linear-gradient(135deg, #064e3b, #065f46)' : 'linear-gradient(135deg, #7f1d1d, #991b1b)',
+            border: `1px solid ${feedback.ok ? '#34d399' : '#f87171'}44`,
+            color: feedback.ok ? '#34d399' : '#f87171',
+            padding: '0.85rem 1.25rem', borderRadius: '12px',
+            fontWeight: '600', fontSize: '0.9rem',
+            boxShadow: '0 8px 24px rgba(0,0,0,0.4)',
+            animation: 'fadeIn 0.2s ease'
+          }}>
+            {feedback.ok ? '✅' : '❌'} {feedback.msg}
+          </div>
+        )}
+
+        {/* Tabs */}
+        <div style={{ display: 'flex', gap: '0.5rem', marginBottom: '1.75rem' }}>
+          {tabs.map(t => (
+            <button
+              key={t.key}
+              onClick={() => setTab(t.key)}
+              style={{
+                display: 'flex', alignItems: 'center', gap: '0.5rem',
+                padding: '0.6rem 1.25rem', borderRadius: '10px', cursor: 'pointer',
+                fontSize: '0.9rem', fontWeight: '600', transition: 'all 0.2s',
+                background: tab === t.key
+                  ? t.highlight
+                    ? 'linear-gradient(135deg, rgba(251,146,60,0.2), rgba(234,88,12,0.15))'
+                    : 'linear-gradient(135deg, rgba(245,158,11,0.2), rgba(217,119,6,0.15))'
+                  : 'rgba(255,255,255,0.04)',
+                border: tab === t.key
+                  ? t.highlight ? '1px solid rgba(251,146,60,0.6)' : '1px solid rgba(245,158,11,0.5)'
+                  : t.highlight ? '1px solid rgba(251,146,60,0.35)' : '1px solid rgba(255,255,255,0.08)',
+                color: tab === t.key ? (t.highlight ? '#fb923c' : '#f59e0b') : t.highlight ? '#fb923c' : '#aaa',
+              }}
+            >
+              {t.icon} {t.label}
+              <span style={{
+                background: tab === t.key
+                  ? t.highlight ? 'rgba(251,146,60,0.3)' : 'rgba(245,158,11,0.25)'
+                  : t.highlight ? 'rgba(251,146,60,0.2)' : 'rgba(255,255,255,0.08)',
+                color: tab === t.key ? (t.highlight ? '#fb923c' : '#f59e0b') : t.highlight ? '#fb923c' : '#666',
+                padding: '1px 7px', borderRadius: '20px', fontSize: '0.75rem', fontWeight: '700'
+              }}>
+                {t.count}
+              </span>
+            </button>
+          ))}
+        </div>
+
+        {loading ? (
+          <div style={{ textAlign: 'center', padding: '4rem', color: '#555', fontFamily: 'monospace' }}>
+            Carregando...
+          </div>
+        ) : (
+          <>
+            {/* ===== ABA SOLICITAÇÕES ===== */}
+            {tab === 'requests' && (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+                {solicitacoes.length === 0 && (
+                  <div style={{ textAlign: 'center', padding: '3rem', color: '#555' }}>Nenhuma solicitação encontrada.</div>
+                )}
+                {solicitacoes.map(s => {
+                  const u = s.solicitanteCreator;
+                  const isPendente = s.status === 'pendente';
+                  return (
+                    <div key={s.id} style={{
+                      background: 'rgba(255,255,255,0.03)',
+                      border: isPendente ? '1px solid rgba(251,146,60,0.35)' : '1px solid rgba(255,255,255,0.07)',
+                      borderRadius: '14px', padding: '1.5rem',
+                      display: 'flex', flexDirection: 'column', gap: '1rem'
+                    }}>
+                      <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', flexWrap: 'wrap', gap: '0.75rem' }}>
+                        <div style={{ display: 'flex', flexDirection: 'column', gap: '0.25rem' }}>
+                          <span style={{ color: '#e2e8f0', fontWeight: '700', fontSize: '1rem' }}>{u?.nome || '—'}</span>
+                          <span style={{ color: '#94a3b8', fontSize: '0.85rem' }}>{u?.email}</span>
+                          <span style={{ color: '#64748b', fontSize: '0.8rem' }}>Perfil atual: <RoleBadge role={u?.role} /></span>
+                        </div>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
+                          <span style={{ fontSize: '0.75rem', color: '#64748b' }}>{new Date(s.createdAt).toLocaleDateString('pt-BR')}</span>
+                          <span style={{
+                            padding: '3px 10px', borderRadius: '20px', fontSize: '0.72rem', fontWeight: '700', textTransform: 'uppercase',
+                            background: isPendente ? 'rgba(251,146,60,0.15)' : s.status === 'aprovado' ? 'rgba(52,211,153,0.15)' : 'rgba(239,68,68,0.15)',
+                            color: isPendente ? '#fb923c' : s.status === 'aprovado' ? '#34d399' : '#f87171',
+                            border: `1px solid ${isPendente ? '#fb923c' : s.status === 'aprovado' ? '#34d399' : '#f87171'}44`
+                          }}>
+                            {s.status}
+                          </span>
+                        </div>
+                      </div>
+
+                      {s.mensagem && (
+                        <div style={{
+                          background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.08)',
+                          borderRadius: '8px', padding: '0.85rem',
+                          color: '#cbd5e1', fontSize: '0.875rem', lineHeight: 1.6,
+                          fontStyle: 'italic'
+                        }}>
+                          “{s.mensagem}”
+                        </div>
+                      )}
+
+                      {isPendente && (
+                        <div style={{ display: 'flex', gap: '0.75rem' }}>
+                          <button
+                            onClick={() => handleRespondRequest(s.id, 'aprovar')}
+                            style={{
+                              flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.5rem',
+                              background: 'linear-gradient(135deg, rgba(52,211,153,0.2), rgba(16,185,129,0.15))',
+                              border: '1px solid rgba(52,211,153,0.4)', borderRadius: '10px',
+                              padding: '0.65rem', color: '#34d399', fontWeight: '700',
+                              cursor: 'pointer', fontSize: '0.9rem', transition: 'background 0.2s'
+                            }}
+                            onMouseOver={e => e.currentTarget.style.background = 'rgba(52,211,153,0.3)'}
+                            onMouseOut={e => e.currentTarget.style.background = 'linear-gradient(135deg, rgba(52,211,153,0.2), rgba(16,185,129,0.15))'}
+                          >
+                            <CheckCircle size={16} /> Aprovar como Criador
+                          </button>
+                          <button
+                            onClick={() => handleRespondRequest(s.id, 'rejeitar')}
+                            style={{
+                              flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.5rem',
+                              background: 'rgba(239,68,68,0.1)', border: '1px solid rgba(239,68,68,0.3)',
+                              borderRadius: '10px', padding: '0.65rem', color: '#f87171',
+                              fontWeight: '700', cursor: 'pointer', fontSize: '0.9rem', transition: 'background 0.2s'
+                            }}
+                            onMouseOver={e => e.currentTarget.style.background = 'rgba(239,68,68,0.22)'}
+                            onMouseOut={e => e.currentTarget.style.background = 'rgba(239,68,68,0.1)'}
+                          >
+                            <XCircle size={16} /> Rejeitar
+                          </button>
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+
+            {/* ===== ABA USUÁRIOS ===== */}
+            {tab === 'users' && (
+              <div style={{
+                background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.07)',
+                borderRadius: '16px', overflow: 'hidden'
+              }}>
+                <table style={{ width: '100%', borderCollapse: 'collapse' }}>
+                  <thead>
+                    <tr style={{ background: 'rgba(245,158,11,0.08)', borderBottom: '1px solid rgba(255,255,255,0.07)' }}>
+                      {['#', 'Nome', 'E-mail', 'Role', 'Alterar Role', 'Ação'].map(h => (
+                        <th key={h} style={{ padding: '0.9rem 1rem', textAlign: 'left', fontSize: '0.75rem', color: '#f59e0b', letterSpacing: '0.08em', textTransform: 'uppercase', fontWeight: '700' }}>{h}</th>
+                      ))}
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {usuarios.map((u, i) => {
+                      const isSelf = u.id === user?.id;
+                      const isSuperAdmin = u.role === 'superadmin';
+                      return (
+                        <tr key={u.id} style={{
+                          borderBottom: '1px solid rgba(255,255,255,0.05)',
+                          background: isSelf ? 'rgba(245,158,11,0.05)' : 'transparent',
+                          transition: 'background 0.15s'
+                        }}
+                          onMouseOver={e => { if (!isSelf) e.currentTarget.style.background = 'rgba(255,255,255,0.03)'; }}
+                          onMouseOut={e => { if (!isSelf) e.currentTarget.style.background = 'transparent'; }}
+                        >
+                          <td style={{ padding: '0.85rem 1rem', color: '#555', fontSize: '0.8rem' }}>{i + 1}</td>
+                          <td style={{ padding: '0.85rem 1rem', color: '#e2e8f0', fontWeight: '600', fontSize: '0.9rem' }}>
+                            {isSuperAdmin && <Crown size={12} color="#f59e0b" style={{ marginRight: '4px', verticalAlign: 'middle' }} />}
+                            {u.nome}
+                            {isSelf && <span style={{ marginLeft: '6px', fontSize: '0.7rem', color: '#f59e0b' }}>(você)</span>}
+                          </td>
+                          <td style={{ padding: '0.85rem 1rem', color: '#94a3b8', fontSize: '0.85rem' }}>{u.email}</td>
+                          <td style={{ padding: '0.85rem 1rem' }}><RoleBadge role={u.role} /></td>
+                          <td style={{ padding: '0.85rem 1rem' }}>
+                            {!isSuperAdmin && !isSelf ? (
+                              <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                                <div style={{ position: 'relative' }}>
+                                  <select
+                                    value={roleChange[u.id] || u.role}
+                                    onChange={e => setRoleChange(prev => ({ ...prev, [u.id]: e.target.value }))}
+                                    style={{
+                                      background: 'rgba(255,255,255,0.07)', border: '1px solid rgba(255,255,255,0.12)',
+                                      borderRadius: '8px', padding: '0.35rem 2rem 0.35rem 0.6rem',
+                                      color: '#e2e8f0', fontSize: '0.8rem', cursor: 'pointer',
+                                      appearance: 'none', outline: 'none'
+                                    }}
+                                  >
+                                    {['creator', 'dancer', 'judge', 'dj', 'mc', 'production'].map(r => (
+                                      <option key={r} value={r} style={{ background: '#1a1a2e' }}>{ROLE_LABELS[r]?.label || r}</option>
+                                    ))}
+                                  </select>
+                                  <ChevronDown size={12} color="#888" style={{ position: 'absolute', right: '6px', top: '50%', transform: 'translateY(-50%)', pointerEvents: 'none' }} />
+                                </div>
+                                {roleChange[u.id] && roleChange[u.id] !== u.role && (
+                                  <button
+                                    onClick={() => handleChangeRole(u.id, roleChange[u.id])}
+                                    style={{
+                                      background: 'rgba(167,139,250,0.15)', border: '1px solid rgba(167,139,250,0.3)',
+                                      borderRadius: '6px', padding: '0.3rem 0.75rem', cursor: 'pointer',
+                                      color: '#a78bfa', fontSize: '0.78rem', fontWeight: '700',
+                                      whiteSpace: 'nowrap', transition: 'background 0.2s'
+                                    }}
+                                    onMouseOver={e => e.currentTarget.style.background = 'rgba(167,139,250,0.3)'}
+                                    onMouseOut={e => e.currentTarget.style.background = 'rgba(167,139,250,0.15)'}
+                                  >
+                                    Salvar
+                                  </button>
+                                )}
+                              </div>
+                            ) : (
+                              <span style={{ color: '#555', fontSize: '0.8rem' }}>—</span>
+                            )}
+                          </td>
+                          <td style={{ padding: '0.85rem 1rem' }}>
+                            {!isSuperAdmin && !isSelf ? (
+                              <button
+                                onClick={() => setConfirm({ type: 'user', id: u.id, nome: u.nome })}
+                                style={{
+                                  background: 'rgba(239,68,68,0.1)', border: '1px solid rgba(239,68,68,0.25)',
+                                  borderRadius: '8px', padding: '0.35rem 0.65rem', cursor: 'pointer',
+                                  color: '#f87171', display: 'flex', alignItems: 'center', gap: '0.35rem',
+                                  fontSize: '0.8rem', transition: 'background 0.2s'
+                                }}
+                                onMouseOver={e => e.currentTarget.style.background = 'rgba(239,68,68,0.22)'}
+                                onMouseOut={e => e.currentTarget.style.background = 'rgba(239,68,68,0.1)'}
+                              >
+                                <Trash2 size={13} /> Deletar
+                              </button>
+                            ) : (
+                              <span style={{ color: '#444', fontSize: '0.8rem' }}>Protegido</span>
+                            )}
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+                {usuarios.length === 0 && (
+                  <div style={{ textAlign: 'center', padding: '3rem', color: '#555' }}>Nenhum usuário encontrado.</div>
+                )}
+              </div>
+            )}
+
+            {/* ===== ABA CAMPEONATOS ===== */}
+            {tab === 'championships' && (
+              <div style={{
+                background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.07)',
+                borderRadius: '16px', overflow: 'hidden'
+              }}>
+                <table style={{ width: '100%', borderCollapse: 'collapse' }}>
+                  <thead>
+                    <tr style={{ background: 'rgba(245,158,11,0.08)', borderBottom: '1px solid rgba(255,255,255,0.07)' }}>
+                      {['#', 'Nome', 'Criador', 'Tipo de Dança', 'Data', 'Local', 'Ação'].map(h => (
+                        <th key={h} style={{ padding: '0.9rem 1rem', textAlign: 'left', fontSize: '0.75rem', color: '#f59e0b', letterSpacing: '0.08em', textTransform: 'uppercase', fontWeight: '700' }}>{h}</th>
+                      ))}
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {campeonatos.map((c, i) => (
+                      <tr key={c.id} style={{ borderBottom: '1px solid rgba(255,255,255,0.05)', transition: 'background 0.15s' }}
+                        onMouseOver={e => e.currentTarget.style.background = 'rgba(255,255,255,0.03)'}
+                        onMouseOut={e => e.currentTarget.style.background = 'transparent'}
+                      >
+                        <td style={{ padding: '0.85rem 1rem', color: '#555', fontSize: '0.8rem' }}>{i + 1}</td>
+                        <td style={{ padding: '0.85rem 1rem', color: '#e2e8f0', fontWeight: '600', fontSize: '0.9rem' }}>{c.nome}</td>
+                        <td style={{ padding: '0.85rem 1rem', color: '#94a3b8', fontSize: '0.85rem' }}>
+                          {c.criador?.nome || '—'}<br />
+                          <span style={{ fontSize: '0.75rem', color: '#555' }}>{c.criador?.email}</span>
+                        </td>
+                        <td style={{ padding: '0.85rem 1rem', color: '#94a3b8', fontSize: '0.85rem' }}>{c.tipo_danca || '—'}</td>
+                        <td style={{ padding: '0.85rem 1rem', color: '#94a3b8', fontSize: '0.85rem' }}>{formatDate(c.data)}</td>
+                        <td style={{ padding: '0.85rem 1rem', color: '#94a3b8', fontSize: '0.85rem' }}>{c.local || '—'}</td>
+                        <td style={{ padding: '0.85rem 1rem' }}>
+                          <button
+                            onClick={() => setConfirm({ type: 'championship', id: c.id, nome: c.nome })}
+                            style={{
+                              background: 'rgba(239,68,68,0.1)', border: '1px solid rgba(239,68,68,0.25)',
+                              borderRadius: '8px', padding: '0.35rem 0.65rem', cursor: 'pointer',
+                              color: '#f87171', display: 'flex', alignItems: 'center', gap: '0.35rem',
+                              fontSize: '0.8rem', transition: 'background 0.2s'
+                            }}
+                            onMouseOver={e => e.currentTarget.style.background = 'rgba(239,68,68,0.22)'}
+                            onMouseOut={e => e.currentTarget.style.background = 'rgba(239,68,68,0.1)'}
+                          >
+                            <Trash2 size={13} /> Deletar
+                          </button>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+                {campeonatos.length === 0 && (
+                  <div style={{ textAlign: 'center', padding: '3rem', color: '#555' }}>Nenhum campeonato encontrado.</div>
+                )}
+              </div>
+            )}
+
+            {/* ===== ABA LIGAS ===== */}
+            {tab === 'leagues' && (
+              <div style={{
+                background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.07)',
+                borderRadius: '16px', overflow: 'hidden'
+              }}>
+                <table style={{ width: '100%', borderCollapse: 'collapse' }}>
+                  <thead>
+                    <tr style={{ background: 'rgba(245,158,11,0.08)', borderBottom: '1px solid rgba(255,255,255,0.07)' }}>
+                      {['#', 'Nome', 'Criador', 'Status', 'Campeonatos', 'Início', 'Fim', 'Ação'].map(h => (
+                        <th key={h} style={{ padding: '0.9rem 1rem', textAlign: 'left', fontSize: '0.75rem', color: '#f59e0b', letterSpacing: '0.08em', textTransform: 'uppercase', fontWeight: '700' }}>{h}</th>
+                      ))}
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {ligas.map((l, i) => (
+                      <tr key={l.id} style={{ borderBottom: '1px solid rgba(255,255,255,0.05)', transition: 'background 0.15s' }}
+                        onMouseOver={e => e.currentTarget.style.background = 'rgba(255,255,255,0.03)'}
+                        onMouseOut={e => e.currentTarget.style.background = 'transparent'}
+                      >
+                        <td style={{ padding: '0.85rem 1rem', color: '#555', fontSize: '0.8rem' }}>{i + 1}</td>
+                        <td style={{ padding: '0.85rem 1rem', color: '#e2e8f0', fontWeight: '600', fontSize: '0.9rem' }}>{l.nome}</td>
+                        <td style={{ padding: '0.85rem 1rem', color: '#94a3b8', fontSize: '0.85rem' }}>
+                          {l.criadorLiga?.nome || '—'}<br />
+                          <span style={{ fontSize: '0.75rem', color: '#555' }}>{l.criadorLiga?.email}</span>
+                        </td>
+                        <td style={{ padding: '0.85rem 1rem' }}>
+                          <span style={{
+                            backgroundColor: l.status === 'ativa' ? '#064e3b' : '#1e293b',
+                            color: l.status === 'ativa' ? '#34d399' : '#94a3b8',
+                            padding: '2px 8px', borderRadius: '20px',
+                            fontSize: '0.72rem', fontWeight: '700', textTransform: 'uppercase'
+                          }}>
+                            {l.status || '—'}
+                          </span>
+                        </td>
+                        <td style={{ padding: '0.85rem 1rem', color: '#94a3b8', fontSize: '0.85rem', textAlign: 'center' }}>
+                          {l.campeonatosVinculados?.length || 0}
+                        </td>
+                        <td style={{ padding: '0.85rem 1rem', color: '#94a3b8', fontSize: '0.85rem' }}>{formatDate(l.data_inicio)}</td>
+                        <td style={{ padding: '0.85rem 1rem', color: '#94a3b8', fontSize: '0.85rem' }}>{formatDate(l.data_fim)}</td>
+                        <td style={{ padding: '0.85rem 1rem' }}>
+                          <button
+                            onClick={() => setConfirm({ type: 'league', id: l.id, nome: l.nome })}
+                            style={{
+                              background: 'rgba(239,68,68,0.1)', border: '1px solid rgba(239,68,68,0.25)',
+                              borderRadius: '8px', padding: '0.35rem 0.65rem', cursor: 'pointer',
+                              color: '#f87171', display: 'flex', alignItems: 'center', gap: '0.35rem',
+                              fontSize: '0.8rem', transition: 'background 0.2s'
+                            }}
+                            onMouseOver={e => e.currentTarget.style.background = 'rgba(239,68,68,0.22)'}
+                            onMouseOut={e => e.currentTarget.style.background = 'rgba(239,68,68,0.1)'}
+                          >
+                            <Trash2 size={13} /> Deletar
+                          </button>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+                {ligas.length === 0 && (
+                  <div style={{ textAlign: 'center', padding: '3rem', color: '#555' }}>Nenhuma liga encontrada.</div>
+                )}
+              </div>
+            )}
+          </>
+        )}
+      </div>
+
+      {/* Dialog de confirmação */}
+      {confirm && (
+        <ConfirmDialog
+          message={`Tem certeza que deseja deletar "${confirm.nome}"? Esta ação não pode ser desfeita.`}
+          onConfirm={handleDelete}
+          onCancel={() => setConfirm(null)}
+        />
+      )}
+    </div>
+  );
+}

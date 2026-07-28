@@ -29,7 +29,10 @@ class LeagueController {
   // Listar todas as ligas
   async list(req, res) {
     try {
+      // Superadmin vê todas; criador vê apenas as suas
+      const where = req.user.role === 'superadmin' ? {} : { criador_id: req.user.id };
       const ligas = await Liga.findAll({
+        where,
         include: [
           {
             model: Usuario,
@@ -141,7 +144,8 @@ class LeagueController {
         return res.status(404).json({ error: 'Liga não encontrada.' });
       }
 
-      if (liga.criador_id !== req.user.id) {
+      // Superadmin pode deletar qualquer liga; demais só o próprio criador
+      if (req.user.role !== 'superadmin' && liga.criador_id !== req.user.id) {
         return res.status(403).json({ error: 'Sem permissão para excluir esta liga.' });
       }
 

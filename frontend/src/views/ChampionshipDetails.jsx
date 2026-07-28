@@ -5,7 +5,7 @@ import { ArrowLeft, UserPlus, DollarSign, Tv, Play, Award, ShieldAlert, Heart, C
 import { useModal } from '../context/ModalContext';
 
 export default function ChampionshipDetails({ championshipId, navigateTo }) {
-  const { token } = useAuth();
+  const { token, user } = useAuth();
   const socket = useSocket();
   const { showAlert, showConfirm } = useModal();
   const [camp, setCamp] = useState(null);
@@ -1034,12 +1034,16 @@ export default function ChampionshipDetails({ championshipId, navigateTo }) {
         <div className="card">
           <div style={{ display: 'flex', justifyContent: 'between', alignItems: 'center', marginBottom: '1.5rem' }}>
             <h3 style={{ fontFamily: 'var(--font-mono)', fontSize: '1.25rem' }}>PATROCINADORES / APOIOS</h3>
-            <button onClick={() => setShowAddSponsor(!showAddSponsor)} className="btn btn-secondary" style={{ padding: '0.4rem 0.8rem', fontSize: '0.8rem' }}>
-              <Heart size={14} /> Adicionar
-            </button>
+            {/* Botão de adicionar patrocinador — exclusivo do superadmin */}
+            {user?.role === 'superadmin' && (
+              <button onClick={() => setShowAddSponsor(!showAddSponsor)} className="btn btn-secondary" style={{ padding: '0.4rem 0.8rem', fontSize: '0.8rem' }}>
+                <Heart size={14} /> Adicionar
+              </button>
+            )}
           </div>
 
-          {showAddSponsor && (
+          {/* Formulário de adicionar patrocinador — exclusivo do superadmin */}
+          {showAddSponsor && user?.role === 'superadmin' && (
             <form onSubmit={handleAddSponsor} style={{
               backgroundColor: 'var(--bg-secondary)',
               padding: '1.25rem',

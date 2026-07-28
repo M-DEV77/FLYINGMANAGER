@@ -2,7 +2,7 @@ const jwt = require('jsonwebtoken');
 
 const JWT_SECRET = process.env.JWT_SECRET || 'flyingmanager_secret_key_12345';
 
-module.exports = (req, res, next) => {
+const auth = (req, res, next) => {
   const authHeader = req.headers.authorization;
 
   if (!authHeader) {
@@ -30,3 +30,50 @@ module.exports = (req, res, next) => {
     return next();
   });
 };
+
+/**
+ * Middleware que garante que apenas superadmin e creator podem criar campeonatos/ligas.
+ * Usuários comuns recebem mensagem orientando a solicitar permissão.
+ */
+const requireCreator = (req, res, next) => {
+  if (!req.user) {
+    return res.status(401).json({ error: 'Não autenticado.' });
+  }
+
+  if (req.user.role === 'superadmin' || req.user.role === 'creator') {
+    return next();
+  }
+
+  return res.status(403).json({
+    error: 'Permissão negada.',
+    message: 'Apenas criadores autorizados podem criar campeonatos e ligas. Para solicitar permissão, entre em contato com o administrador:',
+    contato: {
+      email: 'marceloolimpiofbc@gmail.com',
+      whatsapp: '41992764459'
+    }
+  });
+};
+
+module.exports = auth;
+module.exports.requireCreator = requireCreator;
+
+/**
+ * Middleware exclusivo para superadmin.
+ * Bloqueia qualquer outro tipo de usuário.
+ */
+const requireSuperAdmin = (req, res, next) => {
+  if (!req.user) {
+    return res.status(401).json({ error: 'Não autenticado.' });
+  }
+
+  if (req.user.role === 'superadmin') {
+    return next();
+  }
+
+  return res.status(403).json({
+    error: 'Acesso negado.',
+    message: 'Esta ação é exclusiva do administrador do sistema.'
+  });
+};
+
+module.exports.requireSuperAdmin = requireSuperAdmin;

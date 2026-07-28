@@ -17,7 +17,14 @@ class ChampionshipController {
   // List all championships of the logged user
   async list(req, res) {
     try {
-      if (req.user.role === 'creator') {
+      if (req.user.role === 'superadmin') {
+        // Superadmin vê todos os campeonatos
+        const campeonatos = await Campeonato.findAll({
+          include: [{ model: Usuario, as: 'criador', attributes: ['id', 'nome', 'email'] }],
+          order: [['data', 'DESC']]
+        });
+        return res.json(campeonatos);
+      } else if (req.user.role === 'creator') {
         const campeonatos = await Campeonato.findAll({
           where: { criador_id: req.user.id },
           order: [['data', 'DESC']]
@@ -621,8 +628,8 @@ class ChampionshipController {
         return res.status(404).json({ error: 'Campeonato não encontrado.' });
       }
 
-      // Check owner
-      if (campeonato.criador_id !== req.user.id) {
+      // Superadmin pode deletar qualquer campeonato; demais só o próprio
+      if (req.user.role !== 'superadmin' && campeonato.criador_id !== req.user.id) {
         return res.status(403).json({ error: 'Sem permissão para excluir este campeonato.' });
       }
 

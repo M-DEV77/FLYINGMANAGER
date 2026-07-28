@@ -1,6 +1,6 @@
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
-const { Usuario } = require('../models');
+const { Usuario, SolicitacaoCreator } = require('../models');
 
 const JWT_SECRET = process.env.JWT_SECRET || 'flyingmanager_secret_key_12345';
 
@@ -23,6 +23,12 @@ class AuthController {
       const salt = await bcrypt.genSalt(10);
       const senha_hash = await bcrypt.hash(senha, salt);
 
+      // Define a role padrão (bloqueia registro direto como creator ou superadmin)
+      let finalRole = role || 'dancer';
+      if (finalRole === 'creator' || finalRole === 'superadmin') {
+        finalRole = 'dancer';
+      }
+
       // Create user
       const user = await Usuario.create({
         nome,
@@ -30,7 +36,7 @@ class AuthController {
         senha_hash,
         telefone,
         endereco,
-        role: role || 'dancer'
+        role: finalRole
       });
 
       // Generate token
@@ -147,6 +153,182 @@ class AuthController {
     } catch (error) {
       console.error(error);
       return res.status(500).json({ error: 'Erro interno ao atualizar perfil.' });
+    }
+  }
+
+  // [SUPERADMIN] Listar todos os usuários
+  async listAll(req, res) {
+    try {
+      const usuarios = await Usuario.findAll({
+        attributes: { exclude: ['senha_hash'] },
+        order: [['createdAt', 'DESC']]
+      });
+      return res.json(usuarios);
+    } catch (error) {
+      console.error(error);
+      return res.status(500).json({ error: 'Erro ao listar usuários.' });
+    }
+  }
+
+  // [SUPERADMIN] Deletar usuário
+  async deleteUser(req, res) {
+    try {
+      const { id } = req.params;
+
+      // Não pode deletar a si mesmo
+      if (parseInt(id) === req.user.id) {
+        return res.status(400).json({ error: 'Você não pode deletar sua própria conta.' });
+      }
+
+      const usuario = await Usuario.findByPk(id);
+      if (!usuario) {
+        return res.status(404).json({ error: 'Usuário não encontrado.' });
+      }
+
+      // Não pode deletar outro superadmin
+      if (usuario.role === 'superadmin') {
+        return res.status(403).json({ error: 'Não é possível deletar outro superadmin.' });
+      }
+
+      await usuario.destroy();
+      return res.json({ message: 'Usuário deletado com sucesso!' });
+    } catch (error) {
+      console.error(error);
+      return res.status(500).json({ error: 'Erro ao deletar usuário.' });
+    }
+  }
+
+  // [SUPERADMIN] Alterar role de um usuário
+  async changeRole(req, res) {
+    try {
+      const { id } = req.params;
+      const { role } = req.body;
+
+      const rolesPermitidas = ['creator', 'dancer', 'judge', 'dj', 'mc', 'production'];
+      if (!rolesPermitidas.includes(role)) {
+        return res.status(400).json({ error: `Role inválida. Permitidas: ${rolesPermitidas.join(', ')}` });
+      }
+
+      const usuario = await Usuario.findByPk(id);
+      if (!usuario) {
+        return res.status(404).json({ error: 'Usuário não encontrado.' });
+      }
+
+      if (usuario.role === 'superadmin') {
+        return res.status(403).json({ error: 'Não é possível alterar a role do superadmin.' });
+      }
+
+      usuario.role = role;
+      await usuario.save();
+
+      return res.json({ message: `Role alterada para "${role}" com sucesso!`, usuario: { id: usuario.id, nome: usuario.nome, email: usuario.email, role: usuario.role } });
+    } catch (error) {
+      console.error(error);
+      return res.status(500).json({ error: 'Erro ao alterar role.' });
+    }
+  }
+
+  // Usuário solicita permissão de criador
+  async requestCreator(req, res) {
+    try {
+      const { mensagem } = req.body;
+      const usuario_id = req.user.id;
+
+      // Já é creator ou superadmin
+      if (req.user.role === 'creator' || req.user.role === 'superadmin') {
+        return res.status(400).json({ error: 'Você já possui permissão de criador.' });
+      }
+
+      // Verifica se já tem solicitação pendente
+      const pendente = await SolicitacaoCreator.findOne({
+        where: { usuario_id, status: 'pendente' }
+      });
+      if (pendente) {
+        return res.status(400).json({ error: 'Você já possui uma solicitação pendente. Aguarde a aprovação do administrador.' });
+      }
+
+      const solicitacao = await SolicitacaoCreator.create({ usuario_id, mensagem });
+      return res.status(201).json({ message: 'Solicitação enviada com sucesso! Aguarde a aprovação do administrador.', solicitacao });
+    } catch (error) {
+      console.error(error);
+      return res.status(500).json({ error: 'Erro ao enviar solicitação.' });
+    }
+  }
+
+  // Usuário consulta suas próprias solicitações
+  async myCreatorRequest(req, res) {
+    try {
+      const solicitacao = await SolicitacaoCreator.findOne({
+        where: { usuario_id: req.user.id },
+        order: [['createdAt', 'DESC']]
+      });
+      return res.json(solicitacao || null);
+    } catch (error) {
+      console.error(error);
+      return res.status(500).json({ error: 'Erro ao buscar solicitação.' });
+    }
+  }
+
+  // [SUPERADMIN] Listar todas as solicitações de creator
+  async listCreatorRequests(req, res) {
+    try {
+      const solicitacoes = await SolicitacaoCreator.findAll({
+        include: [{
+          model: Usuario,
+          as: 'solicitanteCreator',
+          attributes: ['id', 'nome', 'email', 'role', 'telefone', 'createdAt']
+        }],
+        order: [['createdAt', 'DESC']]
+      });
+      return res.json(solicitacoes);
+    } catch (error) {
+      console.error(error);
+      return res.status(500).json({ error: 'Erro ao listar solicitações.' });
+    }
+  }
+
+  // [SUPERADMIN] Aprovar ou rejeitar solicitação de creator
+  async respondCreatorRequest(req, res) {
+    try {
+      const { id } = req.params;
+      const { acao, resposta_admin } = req.body; // acao: 'aprovar' | 'rejeitar'
+
+      if (!['aprovar', 'rejeitar'].includes(acao)) {
+        return res.status(400).json({ error: 'Ação inválida. Use "aprovar" ou "rejeitar".' });
+      }
+
+      const solicitacao = await SolicitacaoCreator.findByPk(id, {
+        include: [{ model: Usuario, as: 'solicitanteCreator' }]
+      });
+      if (!solicitacao) {
+        return res.status(404).json({ error: 'Solicitação não encontrada.' });
+      }
+
+      if (solicitacao.status !== 'pendente') {
+        return res.status(400).json({ error: 'Esta solicitação já foi processada.' });
+      }
+
+      solicitacao.status = acao === 'aprovar' ? 'aprovado' : 'rejeitado';
+      solicitacao.resposta_admin = resposta_admin || null;
+      await solicitacao.save();
+
+      // Se aprovado, promove o usuário para creator
+      if (acao === 'aprovar') {
+        const usuario = await Usuario.findByPk(solicitacao.usuario_id);
+        if (usuario) {
+          usuario.role = 'creator';
+          await usuario.save();
+        }
+      }
+
+      const msg = acao === 'aprovar'
+        ? `Solicitação aprovada! ${solicitacao.solicitanteCreator?.nome} agora é um criador.`
+        : `Solicitação rejeitada.`;
+
+      return res.json({ message: msg });
+    } catch (error) {
+      console.error(error);
+      return res.status(500).json({ error: 'Erro ao processar solicitação.' });
     }
   }
 }

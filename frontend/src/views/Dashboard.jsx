@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { useAuth } from '../context/AuthContext';
-import { Plus, Calendar, MapPin, Award, LogOut, Edit, Trophy, Users, Send, Check, X, Clock, Star, Layers } from 'lucide-react';
+import { Plus, Calendar, MapPin, Award, LogOut, Edit, Trophy, Users, Send, Check, X, Clock, Star, Layers, Shield } from 'lucide-react';
 import { useModal } from '../context/ModalContext';
 
 export default function Dashboard({ navigateTo }) {
@@ -54,6 +54,73 @@ export default function Dashboard({ navigateTo }) {
   const [ligaDataInicio, setLigaDataInicio] = useState('');
   const [ligaDataFim, setLigaDataFim] = useState('');
   const [ligaArteUrl, setLigaArteUrl] = useState('');
+
+  // Permission modal state
+  const [showPermissionModal, setShowPermissionModal] = useState(false);
+  const [creatorRequestMsg, setCreatorRequestMsg] = useState('');
+  const [creatorRequestStatus, setCreatorRequestStatus] = useState(null); // null | 'pendente' | 'aprovado' | 'rejeitado'
+  const [creatorRequestSending, setCreatorRequestSending] = useState(false);
+  const [creatorRequestSent, setCreatorRequestSent] = useState(false);
+
+  // Helper: verifica se o usuário pode criar campeonatos/ligas
+  const canCreate = user?.role === 'creator' || user?.role === 'superadmin';
+
+  const handleNovoCampeonato = () => {
+    if (!canCreate) {
+      // Verifica status atual da solicitação antes de abrir
+      fetch('http://localhost:5000/api/my-creator-request', {
+        headers: { Authorization: `Bearer ${token}` }
+      }).then(r => r.json()).then(data => {
+        if (data) setCreatorRequestStatus(data.status);
+        else setCreatorRequestStatus(null);
+        setCreatorRequestSent(false);
+        setCreatorRequestMsg('');
+        setShowPermissionModal(true);
+      }).catch(() => setShowPermissionModal(true));
+      return;
+    }
+    setShowCreateForm(!showCreateForm);
+  };
+
+  const handleNovaLiga = () => {
+    if (!canCreate) {
+      fetch('http://localhost:5000/api/my-creator-request', {
+        headers: { Authorization: `Bearer ${token}` }
+      }).then(r => r.json()).then(data => {
+        if (data) setCreatorRequestStatus(data.status);
+        else setCreatorRequestStatus(null);
+        setCreatorRequestSent(false);
+        setCreatorRequestMsg('');
+        setShowPermissionModal(true);
+      }).catch(() => setShowPermissionModal(true));
+      return;
+    }
+    setShowCreateLeague(!showCreateLeague);
+  };
+
+  const handleSendCreatorRequest = async () => {
+    setCreatorRequestSending(true);
+    try {
+      const res = await fetch('http://localhost:5000/api/request-creator', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ mensagem: creatorRequestMsg })
+      });
+      const data = await res.json();
+      if (res.ok) {
+        setCreatorRequestSent(true);
+        setCreatorRequestStatus('pendente');
+      } else {
+        // Já tem pendente ou já é creator
+        if (data.error?.includes('pendente')) setCreatorRequestStatus('pendente');
+        showAlert('AVISO', data.error);
+      }
+    } catch {
+      showAlert('ERRO', 'Erro de conexão.');
+    } finally {
+      setCreatorRequestSending(false);
+    }
+  };
 
   const handleOpenEditProfile = () => {
     setProfileNome(user?.nome || '');
@@ -175,7 +242,7 @@ export default function Dashboard({ navigateTo }) {
   useEffect(() => {
     fetchCampeonatos();
     fetchLigas();
-    if (user?.role !== 'creator') {
+    if (user?.role !== 'creator' && user?.role !== 'superadmin') {
       fetchAllChampionships();
       fetchMyInvites();
     }
@@ -379,7 +446,7 @@ export default function Dashboard({ navigateTo }) {
   // ========================
   // DANCER DASHBOARD
   // ========================
-  if (user?.role !== 'creator') {
+  if (user?.role !== 'creator' && user?.role !== 'superadmin') {
     return (
       <div style={{ padding: '2rem 1.5rem', maxWidth: '1200px', margin: '0 auto' }}>
         {/* Header */}
@@ -402,6 +469,22 @@ export default function Dashboard({ navigateTo }) {
             </p>
           </div>
           <div style={{ display: 'flex', gap: '0.75rem', marginLeft: 'auto' }}>
+            {/* Botão Painel Admin — superadmin vendo o painel de participante */}
+            {user?.role === 'superadmin' && (
+              <button
+                onClick={() => navigateTo('#admin')}
+                style={{
+                  display: 'flex', gap: '6px', alignItems: 'center',
+                  background: 'linear-gradient(135deg, rgba(245,158,11,0.2), rgba(217,119,6,0.15))',
+                  border: '1px solid rgba(245,158,11,0.5)',
+                  borderRadius: '8px', padding: '0.45rem 1rem',
+                  color: '#f59e0b', cursor: 'pointer', fontWeight: '700',
+                  fontSize: '0.85rem'
+                }}
+              >
+                <Shield size={15} /> Painel Admin
+              </button>
+            )}
             <button onClick={handleOpenEditProfile} className="btn btn-secondary" style={{ display: 'flex', gap: '4px', alignItems: 'center' }}>
               <Edit size={16} /> Editar Perfil
             </button>
@@ -1046,6 +1129,24 @@ export default function Dashboard({ navigateTo }) {
           </p>
         </div>
         <div style={{ display: 'flex', gap: '0.75rem', marginLeft: 'auto', alignItems: 'center' }}>
+          {/* Botão Painel Admin — apenas superadmin */}
+          {user?.role === 'superadmin' && (
+            <button
+              onClick={() => navigateTo('#admin')}
+              style={{
+                display: 'flex', gap: '6px', alignItems: 'center',
+                background: 'linear-gradient(135deg, rgba(245,158,11,0.2), rgba(217,119,6,0.15))',
+                border: '1px solid rgba(245,158,11,0.5)',
+                borderRadius: '8px', padding: '0.45rem 1rem',
+                color: '#f59e0b', cursor: 'pointer', fontWeight: '700',
+                fontSize: '0.85rem', transition: 'all 0.2s'
+              }}
+              onMouseOver={e => e.currentTarget.style.background = 'linear-gradient(135deg, rgba(245,158,11,0.35), rgba(217,119,6,0.25))'}
+              onMouseOut={e => e.currentTarget.style.background = 'linear-gradient(135deg, rgba(245,158,11,0.2), rgba(217,119,6,0.15))'}
+            >
+              <Shield size={15} /> Painel Admin
+            </button>
+          )}
           <button
             onClick={handleOpenEditProfile}
             className="btn btn-secondary"
@@ -1054,7 +1155,7 @@ export default function Dashboard({ navigateTo }) {
             <Edit size={16} /> Editar Perfil
           </button>
           <button
-            onClick={() => setShowCreateForm(!showCreateForm)}
+            onClick={handleNovoCampeonato}
             className="btn btn-primary"
             style={{ display: 'flex', gap: '4px', alignItems: 'center' }}
           >
@@ -1304,7 +1405,7 @@ export default function Dashboard({ navigateTo }) {
             SUAS LIGAS
           </h3>
           <button
-            onClick={() => setShowCreateLeague(!showCreateLeague)}
+            onClick={handleNovaLiga}
             className="btn btn-primary"
             style={{ display: 'flex', gap: '4px', alignItems: 'center', fontSize: '0.8rem' }}
           >
@@ -1447,6 +1548,180 @@ export default function Dashboard({ navigateTo }) {
 
       {/* Edit Profile Modal */}
       {renderEditProfileModal()}
+
+      {/* Modal de Solicitação de Permissão de Criador */}
+      {showPermissionModal && (
+        <div style={{
+          position: 'fixed', inset: 0, zIndex: 9999,
+          backgroundColor: 'rgba(0,0,0,0.8)',
+          display: 'flex', alignItems: 'center', justifyContent: 'center',
+          padding: '1rem', animation: 'fadeIn 0.2s ease'
+        }}>
+          <div style={{
+            background: 'linear-gradient(145deg, #0f172a, #1e1b4b)',
+            border: '1px solid rgba(167,139,250,0.3)',
+            borderRadius: '20px', padding: '2.5rem',
+            maxWidth: '500px', width: '100%',
+            boxShadow: '0 30px 70px rgba(0,0,0,0.7)',
+            textAlign: 'center'
+          }}>
+
+            {/* Ícone */}
+            <div style={{
+              width: '72px', height: '72px', borderRadius: '50%',
+              background: creatorRequestStatus === 'pendente'
+                ? 'linear-gradient(135deg, #f59e0b, #d97706)'
+                : creatorRequestStatus === 'rejeitado'
+                ? 'linear-gradient(135deg, #ef4444, #b91c1c)'
+                : 'linear-gradient(135deg, #a78bfa, #7c3aed)',
+              display: 'flex', alignItems: 'center', justifyContent: 'center',
+              margin: '0 auto 1.5rem', fontSize: '2rem',
+              boxShadow: '0 0 32px rgba(167,139,250,0.4)'
+            }}>
+              {creatorRequestStatus === 'pendente' ? '⏳'
+                : creatorRequestStatus === 'rejeitado' ? '❌'
+                : '🏆'}
+            </div>
+
+            {/* Título dinâmico */}
+            {creatorRequestStatus === 'pendente' ? (
+              <>
+                <h2 style={{ fontFamily: 'var(--font-mono)', color: '#f59e0b', marginBottom: '0.75rem', fontSize: '1.2rem' }}>
+                  AGUARDANDO APROVAÇÃO
+                </h2>
+                <p style={{ color: 'var(--text-secondary)', marginBottom: '1.75rem', lineHeight: 1.6 }}>
+                  Sua solicitação para se tornar criador já foi enviada e está <strong style={{ color: '#f59e0b' }}>aguardando análise</strong> do administrador.
+                  <br /><br />
+                  Você será notificado assim que houver uma resposta.
+                </p>
+                <div style={{ display: 'flex', gap: '0.5rem' }}>
+                  <a href="https://wa.me/5541992764459" target="_blank" rel="noopener noreferrer"
+                    style={{
+                      flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.5rem',
+                      background: 'rgba(74,222,128,0.1)', border: '1px solid rgba(74,222,128,0.3)',
+                      borderRadius: '10px', padding: '0.65rem', color: '#4ade80',
+                      textDecoration: 'none', fontWeight: '600', fontSize: '0.85rem'
+                    }}>
+                    📱 WhatsApp
+                  </a>
+                  <button onClick={() => setShowPermissionModal(false)} className="btn btn-secondary" style={{ flex: 1 }}>
+                    Fechar
+                  </button>
+                </div>
+              </>
+            ) : creatorRequestStatus === 'rejeitado' ? (
+              <>
+                <h2 style={{ fontFamily: 'var(--font-mono)', color: '#f87171', marginBottom: '0.75rem', fontSize: '1.2rem' }}>
+                  SOLICITAÇÃO REJEITADA
+                </h2>
+                <p style={{ color: 'var(--text-secondary)', marginBottom: '1.75rem', lineHeight: 1.6 }}>
+                  Sua solicitação anterior foi rejeitada. Você pode enviar uma nova solicitação ou entrar em contato diretamente com o administrador.
+                </p>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem', marginBottom: '1rem' }}>
+                  <textarea
+                    className="form-input"
+                    rows={3}
+                    placeholder="Descreva por que deseja criar campeonatos e ligas..."
+                    value={creatorRequestMsg}
+                    onChange={e => setCreatorRequestMsg(e.target.value)}
+                    style={{ resize: 'none', fontSize: '0.9rem' }}
+                  />
+                  <button
+                    onClick={handleSendCreatorRequest}
+                    disabled={creatorRequestSending}
+                    style={{
+                      background: 'linear-gradient(135deg, #a78bfa, #7c3aed)',
+                      border: 'none', borderRadius: '10px', padding: '0.7rem',
+                      color: '#fff', fontWeight: '700', cursor: 'pointer', fontSize: '0.95rem'
+                    }}
+                  >
+                    {creatorRequestSending ? 'Enviando...' : '📤 Reenviar Solicitação'}
+                  </button>
+                  <button onClick={() => setShowPermissionModal(false)} className="btn btn-secondary">
+                    Fechar
+                  </button>
+                </div>
+              </>
+            ) : creatorRequestSent ? (
+              <>
+                <h2 style={{ fontFamily: 'var(--font-mono)', color: '#34d399', marginBottom: '0.75rem', fontSize: '1.2rem' }}>
+                  SOLICITAÇÃO ENVIADA! ✅
+                </h2>
+                <p style={{ color: 'var(--text-secondary)', marginBottom: '1.75rem', lineHeight: 1.6 }}>
+                  Sua solicitação foi enviada com sucesso! O administrador irá analisá-la em breve.
+                </p>
+                <button onClick={() => setShowPermissionModal(false)} className="btn btn-secondary" style={{ width: '100%' }}>
+                  Fechar
+                </button>
+              </>
+            ) : (
+              <>
+                <h2 style={{ fontFamily: 'var(--font-mono)', color: '#a78bfa', marginBottom: '0.75rem', fontSize: '1.3rem', letterSpacing: '0.05em' }}>
+                  SOLICITAR PERMISSÃO DE CRIADOR
+                </h2>
+                <p style={{ color: 'var(--text-secondary)', marginBottom: '1.5rem', lineHeight: 1.6, fontSize: '0.95rem' }}>
+                  Para criar campeonatos e ligas, você precisa da aprovação do administrador.
+                  Envie sua solicitação abaixo:
+                </p>
+
+                <textarea
+                  className="form-input"
+                  rows={4}
+                  placeholder="Explique brevemente por que deseja criar campeonatos e ligas (opcional)..."
+                  value={creatorRequestMsg}
+                  onChange={e => setCreatorRequestMsg(e.target.value)}
+                  style={{ resize: 'none', marginBottom: '1rem', fontSize: '0.9rem', textAlign: 'left' }}
+                />
+
+                {/* Contatos alternativos */}
+                <div style={{
+                  display: 'flex', gap: '0.5rem', marginBottom: '1.25rem'
+                }}>
+                  <a href="mailto:marceloolimpiofbc@gmail.com"
+                    style={{
+                      flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.4rem',
+                      background: 'rgba(96,165,250,0.08)', border: '1px solid rgba(96,165,250,0.2)',
+                      borderRadius: '8px', padding: '0.5rem', color: '#60a5fa',
+                      textDecoration: 'none', fontSize: '0.8rem', fontWeight: '600'
+                    }}>
+                    📧 E-mail
+                  </a>
+                  <a href="https://wa.me/5541992764459" target="_blank" rel="noopener noreferrer"
+                    style={{
+                      flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.4rem',
+                      background: 'rgba(74,222,128,0.08)', border: '1px solid rgba(74,222,128,0.2)',
+                      borderRadius: '8px', padding: '0.5rem', color: '#4ade80',
+                      textDecoration: 'none', fontSize: '0.8rem', fontWeight: '600'
+                    }}>
+                    📱 WhatsApp
+                  </a>
+                </div>
+
+                <div style={{ display: 'flex', gap: '0.75rem' }}>
+                  <button onClick={() => setShowPermissionModal(false)} className="btn btn-secondary" style={{ flex: 1 }}>
+                    Cancelar
+                  </button>
+                  <button
+                    onClick={handleSendCreatorRequest}
+                    disabled={creatorRequestSending}
+                    style={{
+                      flex: 2,
+                      background: 'linear-gradient(135deg, #a78bfa, #7c3aed)',
+                      border: 'none', borderRadius: '8px', padding: '0.65rem 1rem',
+                      color: '#fff', fontWeight: '700', cursor: 'pointer',
+                      fontSize: '0.95rem', transition: 'opacity 0.2s'
+                    }}
+                    onMouseOver={e => e.currentTarget.style.opacity = '0.85'}
+                    onMouseOut={e => e.currentTarget.style.opacity = '1'}
+                  >
+                    {creatorRequestSending ? 'Enviando...' : '📤 Enviar Solicitação'}
+                  </button>
+                </div>
+              </>
+            )}
+          </div>
+        </div>
+      )}
     </div>
   );
 }
