@@ -37,6 +37,8 @@ export default function Telao({ championshipId }) {
   const [viewMode, setViewMode] = useState('brackets');
   const [paused, setPaused] = useState(false);
   const [activeBattle, setActiveBattle] = useState(null);
+  const [bracketPage, setBracketPage] = useState(1);
+  const [championData, setChampionData] = useState(null);
 
   // Background stream toggle (independent of viewMode)
   const [bgStreamEnabled, setBgStreamEnabled] = useState(false);
@@ -100,6 +102,12 @@ export default function Telao({ championshipId }) {
     if (!socket || !championshipId) return;
 
     socket.emit('join_championship', championshipId);
+
+    // Champion crowned event
+    socket.on('champion_crowned', ({ champion, runnerUp }) => {
+      setChampionData({ champion, runnerUp });
+      setViewMode('champion');
+    });
 
     // Round start
     socket.on('round_started', ({ battleId, roundNumber, totalRounds, totalEntries, entryIndex, dancerSlot, timerSeconds, musica }) => {
@@ -338,57 +346,80 @@ export default function Telao({ championshipId }) {
     };
   }, []);
 
-  const getRectangleResults = () => {
-    if (!activeBattle || !activeBattle.competidores) return [];
+  const getGridResults = () => {
+    if (!activeBattle || !activeBattle.competidores) return { rounds: [], judges: [], matrix: {}, colorA: '#ff9500', colorB: '#007aff' };
 
     const sideA = activeBattle.competidores[0];
     const sideB = activeBattle.competidores[1];
 
-    if (!sideA || !sideB) return [];
+    if (!sideA || !sideB) return { rounds: [], judges: [], matrix: {}, colorA: '#ff9500', colorB: '#007aff' };
 
     const colorA = camp?.cor_lado_a || '#ff9500';
     const colorB = camp?.cor_lado_b || '#007aff';
 
-    // Group votes by judge
-    const judgeVotes = {};
-    Object.values(liveVotes).forEach(vote => {
-      if (!judgeVotes[vote.juradoId]) {
-        judgeVotes[vote.juradoId] = { nome: vote.juradoNome || 'Jurado', rounds: {} };
-      }
-      if (!judgeVotes[vote.juradoId].rounds[vote.roundNumber]) {
-        judgeVotes[vote.juradoId].rounds[vote.roundNumber] = { A: 0, B: 0 };
-      }
-      
-      if (vote.dancarinoId === sideA.usuario_id) {
-        judgeVotes[vote.juradoId].rounds[vote.roundNumber].A += parseFloat(vote.notaTotal || 0);
-      } else if (vote.dancarinoId === sideB.usuario_id) {
-        judgeVotes[vote.juradoId].rounds[vote.roundNumber].B += parseFloat(vote.notaTotal || 0);
-      }
+    // Unique judges list
+    const judgeIdsSet = new Set();
+    Object.values(liveVotes).forEach(v => {
+      if (v.juradoId) judgeIdsSet.add(v.juradoId);
     });
 
+    if (camp?.participantes) {
+      camp.participantes.forEach(p => {
+        if (p.role === 'judge' || p.role === 'jurado') {
+          judgeIdsSet.add(p.usuario_id);
+        }
+      });
+    }
+
+    const judgesList = Array.from(judgeIdsSet);
     const totalRoundsNum = parseInt(activeBattle.total_rounds || totalRounds || 1);
 
-    return Object.keys(judgeVotes).map(judgeId => {
-      const jv = judgeVotes[judgeId];
-      const rectangles = [];
-      for (let r = 1; r <= totalRoundsNum; r++) {
-        const rVotes = jv.rounds[r];
-        if (!rVotes) {
-          rectangles.push('transparent'); // No vote yet for this round
-        } else {
-          // Compare A vs B
-          if (rVotes.A > rVotes.B) {
-            rectangles.push(colorA);
-          } else if (rVotes.B > rVotes.A) {
-            rectangles.push(colorB);
-          } else {
-            // Tie (gray)
-            rectangles.push('#888');
-          }
-        }
+    // Group votes by judge and round
+    const judgeRoundScores = {};
+    Object.values(liveVotes).forEach(vote => {
+      const jId = vote.juradoId;
+      const rNum = parseInt(vote.roundNumber || 1);
+      if (!judgeRoundScores[jId]) judgeRoundScores[jId] = {};
+      if (!judgeRoundScores[jId][rNum]) judgeRoundScores[jId][rNum] = { A: 0, B: 0 };
+
+      if (vote.dancarinoId === sideA.usuario_id) {
+        judgeRoundScores[jId][rNum].A += parseFloat(vote.notaTotal || 0);
+      } else if (vote.dancarinoId === sideB.usuario_id) {
+        judgeRoundScores[jId][rNum].B += parseFloat(vote.notaTotal || 0);
       }
-      return { id: judgeId, nome: jv.nome, rectangles };
     });
+
+    const roundsList = [];
+    for (let r = 1; r <= totalRoundsNum; r++) {
+      roundsList.push(r);
+    }
+
+    const matrix = {};
+    roundsList.forEach(rNum => {
+      matrix[rNum] = {};
+      judgesList.forEach(jId => {
+        const scores = judgeRoundScores[jId]?.[rNum];
+        if (!scores || (scores.A === 0 && scores.B === 0)) {
+          matrix[rNum][jId] = 'transparent';
+        } else if (scores.A > scores.B) {
+          matrix[rNum][jId] = colorA;
+        } else if (scores.B > scores.A) {
+          matrix[rNum][jId] = colorB;
+        } else {
+          matrix[rNum][jId] = '#888888';
+        }
+      });
+    });
+
+    return {
+      sideA,
+      sideB,
+      colorA,
+      colorB,
+      rounds: roundsList,
+      judges: judgesList,
+      matrix
+    };
   };
 
   const getParticipantDetails = (usuarioId) => {
@@ -399,70 +430,452 @@ export default function Telao({ championshipId }) {
     return camp?.batalhas?.find(b => b.fase === 'chaves' && b.bracket_slot === slotId);
   };
 
-  const renderBracketSlot = (slotId, defaultLabel) => {
+  const renderBracketSlot = (slotId, defaultLabel, isFinal = false) => {
     const battle = getBattleBySlot(slotId);
+    const isFinished = battle?.status === 'encerrada';
+    const isLive = battle?.status === 'ativa';
+    const isPending = !battle || battle?.status === 'pendente';
+
+    const borderColor = isLive ? '#ffb300' : isFinished ? '#22c55e' : isFinal ? '#ffb300' : '#2a2a2a';
+    const bgColor = isLive ? '#1c1708' : isFinished ? '#0a1f0e' : isFinal ? '#0f0f00' : '#0d0d0d';
+
     if (!battle) {
       return (
-        <div style={{ padding: '1rem', border: '1px solid #222', borderRadius: '6px', width: '220px', backgroundColor: '#111', color: 'var(--text-secondary)', fontSize: '0.85rem' }}>
-          <strong style={{ display: 'block', fontSize: '0.8rem', fontFamily: 'var(--font-mono)', borderBottom: '1px solid #222', paddingBottom: '0.25rem', marginBottom: '0.5rem', textTransform: 'uppercase' }}>
-            {defaultLabel}
-          </strong>
-          <div style={{ color: 'var(--text-secondary)', fontStyle: 'italic', fontSize: '0.8rem' }}>A definir</div>
+        <div style={{ padding: '0.75rem 1rem', border: `1px dashed #2a2a2a`, borderRadius: '8px', width: '200px', backgroundColor: '#0a0a0a', color: 'var(--text-secondary)' }}>
+          <div style={{ fontSize: '0.7rem', fontFamily: 'var(--font-mono)', color: '#444', textTransform: 'uppercase', marginBottom: '0.35rem' }}>{defaultLabel}</div>
+          <div style={{ fontSize: '0.75rem', color: '#333', fontStyle: 'italic' }}>A definir</div>
+          <div style={{ fontSize: '0.75rem', color: '#333', fontStyle: 'italic', marginTop: '2px' }}>A definir</div>
         </div>
       );
     }
 
     return (
       <div style={{
-        padding: '1rem',
-        border: battle.status === 'ativa' ? '2px solid #ffb300' : '1px solid #333',
-        borderRadius: '6px',
-        width: '220px',
-        backgroundColor: battle.status === 'ativa' ? '#1c1708' : '#111',
-        textAlign: 'left'
+        padding: '0.75rem 1rem',
+        border: `${isLive ? '2px' : '1px'} solid ${borderColor}`,
+        borderRadius: '8px',
+        width: '200px',
+        backgroundColor: bgColor,
+        textAlign: 'left',
+        position: 'relative',
+        boxShadow: isLive ? `0 0 12px ${borderColor}55` : isFinished ? '0 0 6px #22c55e33' : 'none',
+        transition: 'all 0.3s ease'
       }}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.5rem', borderBottom: '1px solid #222', paddingBottom: '0.25rem' }}>
-          <strong style={{ fontSize: '0.8rem', fontFamily: 'var(--font-mono)' }}>{defaultLabel}</strong>
-          <span style={{ fontSize: '0.7rem', color: battle.status === 'ativa' ? '#ffb300' : 'var(--text-secondary)', textTransform: 'uppercase', fontWeight: 'bold' }}>
-            {battle.status === 'ativa' ? 'Ao Vivo' : battle.status === 'encerrada' ? 'Fim' : 'Pendente'}
+        {/* Header */}
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.5rem', borderBottom: `1px solid ${borderColor}33`, paddingBottom: '0.3rem' }}>
+          <strong style={{ fontSize: '0.7rem', fontFamily: 'var(--font-mono)', color: isFinal ? '#ffb300' : '#666', textTransform: 'uppercase' }}>
+            {isFinal ? '🏆 FINAL' : defaultLabel}
+          </strong>
+          <span style={{
+            fontSize: '0.65rem',
+            color: isLive ? '#ffb300' : isFinished ? '#22c55e' : '#555',
+            textTransform: 'uppercase',
+            fontWeight: 'bold',
+            letterSpacing: '0.05em'
+          }}>
+            {isLive ? '● AO VIVO' : isFinished ? '✓ FIM' : '○ AGUARD.'}
           </span>
         </div>
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
+
+        {/* Competitors */}
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '0.4rem' }}>
           {battle.competidores && battle.competidores.length > 0 ? (
-            battle.competidores.map((c, idx) => (
-              <div key={idx} style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                {c.dançarino?.foto_url ? (
-                  <img
-                    src={c.dançarino.foto_url}
-                    alt=""
-                    style={{ width: '24px', height: '24px', borderRadius: '50%', objectFit: 'cover', border: '1px solid var(--border-medium)' }}
-                  />
-                ) : (
-                  <div style={{ width: '24px', height: '24px', borderRadius: '50%', backgroundColor: '#222', display: 'flex', justifyContent: 'center', alignItems: 'center' }}>
-                    <User size={12} style={{ color: 'var(--text-secondary)' }} />
-                  </div>
-                )}
-                <span style={{ fontSize: '0.85rem', fontWeight: '500', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                  {c.dançarino?.nome || 'Bye'}
-                </span>
-              </div>
-            ))
+            battle.competidores.map((c, idx) => {
+              const isWinner = isFinished && battle.vencedor_id === c.usuario_id;
+              return (
+                <div key={idx} style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '0.4rem',
+                  padding: '0.2rem 0.4rem',
+                  borderRadius: '4px',
+                  backgroundColor: isWinner ? 'rgba(34,197,94,0.15)' : 'transparent',
+                  border: isWinner ? '1px solid #22c55e44' : '1px solid transparent'
+                }}>
+                  {c.dançarino?.foto_url ? (
+                    <img src={c.dançarino.foto_url} alt="" style={{ width: '22px', height: '22px', borderRadius: '50%', objectFit: 'cover', border: isWinner ? '2px solid #22c55e' : '1px solid #333' }} />
+                  ) : (
+                    <div style={{ width: '22px', height: '22px', borderRadius: '50%', backgroundColor: '#1a1a1a', display: 'flex', justifyContent: 'center', alignItems: 'center', border: isWinner ? '2px solid #22c55e' : '1px solid #2a2a2a' }}>
+                      <User size={10} style={{ color: '#555' }} />
+                    </div>
+                  )}
+                  <span style={{ fontSize: '0.8rem', fontWeight: isWinner ? '700' : '400', color: isWinner ? '#22c55e' : '#ccc', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', flex: 1 }}>
+                    {c.dançarino?.nome || 'Dançarino'}
+                  </span>
+                  {isWinner && <span style={{ fontSize: '0.7rem' }}>🏆</span>}
+                </div>
+              );
+            })
           ) : (
-            <div style={{ fontSize: '0.8rem', color: 'var(--text-secondary)' }}>Sem competidores</div>
+            <>
+              <div style={{ fontSize: '0.75rem', color: '#444', fontStyle: 'italic', padding: '0.1rem 0.4rem' }}>A definir</div>
+              <div style={{ fontSize: '0.75rem', color: '#444', fontStyle: 'italic', padding: '0.1rem 0.4rem' }}>A definir</div>
+            </>
           )}
         </div>
       </div>
     );
   };
 
+
+  // Auto rotate bracket page if total bracket elements > 8
+  useEffect(() => {
+    if (viewMode === 'brackets') {
+      const bracketSize = parseInt(camp?.tamanho_chaveamento || 8);
+      if (bracketSize > 8) {
+        const interval = setInterval(() => {
+          setBracketPage(prev => (prev === 1 ? 2 : 1));
+        }, 8000);
+        return () => clearInterval(interval);
+      }
+    }
+  }, [viewMode, camp?.tamanho_chaveamento]);
+
+  const renderDynamicBracket = () => {
+    const N = parseInt(camp?.tamanho_chaveamento || 8);
+
+    // Componente de seta conectora entre colunas
+    const ColArrow = () => (
+      <div style={{ display: 'flex', alignItems: 'center', color: '#333', fontSize: '1.2rem', padding: '0 0.3rem' }}>→</div>
+    );
+
+    // ─── N = 4: Semi + Final ──────────────────────────────────
+    if (N <= 4) {
+      // slots: 1,2 (semi) → 3 (final)
+      return (
+        <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', gap: '1.5rem', flexWrap: 'wrap', minHeight: '350px' }}>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
+            <h4 style={{ fontSize: '0.75rem', fontFamily: 'var(--font-mono)', color: '#888', textAlign: 'center', marginBottom: '0.25rem', textTransform: 'uppercase', letterSpacing: '0.1em' }}>SEMI-FINAL</h4>
+            {renderBracketSlot(1, 'Batalha #1')}
+            {renderBracketSlot(2, 'Batalha #2')}
+          </div>
+          <ColArrow />
+          <div style={{ display: 'flex', flexDirection: 'column', justifyContent: 'center', gap: '1rem' }}>
+            <h4 style={{ fontSize: '0.75rem', fontFamily: 'var(--font-mono)', color: '#ffb300', textAlign: 'center', marginBottom: '0.25rem', textTransform: 'uppercase', letterSpacing: '0.1em' }}>🏆 FINAL</h4>
+            {renderBracketSlot(3, 'FINAL', true)}
+          </div>
+        </div>
+      );
+    }
+
+    // ─── N = 8: Quartas + Semi + Final ───────────────────────
+    // slots 1-4 (quartas), 5-6 (semi), 7 (final)
+    if (N <= 8) {
+      return (
+        <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', gap: '1.2rem', flexWrap: 'wrap', minHeight: '400px' }}>
+          {/* Quartas */}
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+            <h4 style={{ fontSize: '0.7rem', fontFamily: 'var(--font-mono)', color: '#888', textAlign: 'center', marginBottom: '0.25rem', textTransform: 'uppercase', letterSpacing: '0.08em' }}>QUARTAS DE FINAL</h4>
+            {renderBracketSlot(1, '#1')}
+            {renderBracketSlot(2, '#2')}
+            {renderBracketSlot(3, '#3')}
+            {renderBracketSlot(4, '#4')}
+          </div>
+          <ColArrow />
+          {/* Semi */}
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '4rem', justifyContent: 'center' }}>
+            <h4 style={{ fontSize: '0.7rem', fontFamily: 'var(--font-mono)', color: '#888', textAlign: 'center', marginBottom: '0.25rem', textTransform: 'uppercase', letterSpacing: '0.08em' }}>SEMI-FINAL</h4>
+            {renderBracketSlot(5, '#5')}
+            {renderBracketSlot(6, '#6')}
+          </div>
+          <ColArrow />
+          {/* Final */}
+          <div style={{ display: 'flex', flexDirection: 'column', justifyContent: 'center' }}>
+            <h4 style={{ fontSize: '0.7rem', fontFamily: 'var(--font-mono)', color: '#ffb300', textAlign: 'center', marginBottom: '0.25rem', textTransform: 'uppercase', letterSpacing: '0.08em' }}>🏆 FINAL</h4>
+            {renderBracketSlot(7, 'FINAL', true)}
+          </div>
+        </div>
+      );
+    }
+
+    // ─── N = 16: Oitavas + Quartas + Semi + Final (paginado) ─
+    // slots 1-8 (oitavas), 9-12 (quartas), 13-14 (semi), 15 (final)
+    if (N <= 16) {
+      const page1Slots = [1, 2, 3, 4];
+      const page2Slots = [5, 6, 7, 8];
+      const page1Quartas = [9, 10];
+      const page2Quartas = [11, 12];
+      const page1Semi = [13];
+      const page2Semi = [14];
+      const currentOitavas = bracketPage === 1 ? page1Slots : page2Slots;
+      const currentQuartas = bracketPage === 1 ? page1Quartas : page2Quartas;
+      const currentSemi = bracketPage === 1 ? page1Semi : page2Semi;
+
+      return (
+        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', width: '100%' }}>
+          {/* Controles de página */}
+          <div style={{ display: 'flex', gap: '0.75rem', marginBottom: '1.25rem', alignItems: 'center' }}>
+            {[1, 2].map(p => (
+              <button key={p} onClick={() => setBracketPage(p)} style={{ backgroundColor: bracketPage === p ? '#ffb300' : '#1a1a1a', color: bracketPage === p ? '#000' : '#aaa', padding: '0.35rem 1rem', fontSize: '0.8rem', fontWeight: 'bold', borderRadius: '20px', border: '1px solid #ffb300', cursor: 'pointer' }}>
+                Página {p} {p === 1 ? '(Batalhas 1-4)' : '(Batalhas 5-8)'}
+              </button>
+            ))}
+            <span style={{ fontSize: '0.7rem', color: '#444' }}>🔄 auto 8s</span>
+          </div>
+
+          <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', gap: '1rem', flexWrap: 'wrap' }}>
+            {/* Oitavas */}
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
+              <h4 style={{ fontSize: '0.65rem', fontFamily: 'var(--font-mono)', color: '#888', textAlign: 'center', textTransform: 'uppercase' }}>OITAVAS {bracketPage === 1 ? '(A)' : '(B)'}</h4>
+              {currentOitavas.map(s => <div key={s}>{renderBracketSlot(s, `#${s}`)}</div>)}
+            </div>
+            <ColArrow />
+            {/* Quartas */}
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '3rem', justifyContent: 'center' }}>
+              <h4 style={{ fontSize: '0.65rem', fontFamily: 'var(--font-mono)', color: '#888', textAlign: 'center', textTransform: 'uppercase' }}>QUARTAS</h4>
+              {currentQuartas.map(s => <div key={s}>{renderBracketSlot(s, `#${s}`)}</div>)}
+            </div>
+            <ColArrow />
+            {/* Semi */}
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '2rem', justifyContent: 'center' }}>
+              <h4 style={{ fontSize: '0.65rem', fontFamily: 'var(--font-mono)', color: '#888', textAlign: 'center', textTransform: 'uppercase' }}>SEMI</h4>
+              {currentSemi.map(s => <div key={s}>{renderBracketSlot(s, `#${s}`)}</div>)}
+            </div>
+            <ColArrow />
+            {/* Final */}
+            <div style={{ display: 'flex', flexDirection: 'column', justifyContent: 'center' }}>
+              <h4 style={{ fontSize: '0.65rem', fontFamily: 'var(--font-mono)', color: '#ffb300', textAlign: 'center', textTransform: 'uppercase' }}>🏆 FINAL</h4>
+              {renderBracketSlot(15, 'FINAL', true)}
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    // ─── N = 32: R1 + Oitavas + Quartas + Semi + Final (paginado) ─
+    // slots 1-16 (R1), 17-24 (oitavas), 25-28 (quartas), 29-30 (semi), 31 (final)
+    const page1R1 = [1, 2, 3, 4, 5, 6, 7, 8];
+    const page2R1 = [9, 10, 11, 12, 13, 14, 15, 16];
+    const page1Oit = [17, 18, 19, 20];
+    const page2Oit = [21, 22, 23, 24];
+    const page1Qua = [25, 26];
+    const page2Qua = [27, 28];
+    const page1Semi = [29];
+    const page2Semi = [30];
+
+    const curR1 = bracketPage === 1 ? page1R1 : page2R1;
+    const curOit = bracketPage === 1 ? page1Oit : page2Oit;
+    const curQua = bracketPage === 1 ? page1Qua : page2Qua;
+    const curSemi = bracketPage === 1 ? page1Semi : page2Semi;
+
+    return (
+      <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', width: '100%' }}>
+        <div style={{ display: 'flex', gap: '0.75rem', marginBottom: '1.25rem', alignItems: 'center' }}>
+          {[1, 2].map(p => (
+            <button key={p} onClick={() => setBracketPage(p)} style={{ backgroundColor: bracketPage === p ? '#ffb300' : '#1a1a1a', color: bracketPage === p ? '#000' : '#aaa', padding: '0.35rem 1rem', fontSize: '0.8rem', fontWeight: 'bold', borderRadius: '20px', border: '1px solid #ffb300', cursor: 'pointer' }}>
+              Página {p} {p === 1 ? '(Bat. 1-8)' : '(Bat. 9-16)'}
+            </button>
+          ))}
+          <span style={{ fontSize: '0.7rem', color: '#444' }}>🔄 auto 8s</span>
+        </div>
+
+        <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', gap: '0.8rem', flexWrap: 'wrap' }}>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
+            <h4 style={{ fontSize: '0.6rem', fontFamily: 'var(--font-mono)', color: '#888', textAlign: 'center', textTransform: 'uppercase' }}>FASE 32 {bracketPage === 1 ? '(A)' : '(B)'}</h4>
+            {curR1.map(s => <div key={s}>{renderBracketSlot(s, `#${s}`)}</div>)}
+          </div>
+          <ColArrow />
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem', justifyContent: 'center' }}>
+            <h4 style={{ fontSize: '0.6rem', fontFamily: 'var(--font-mono)', color: '#888', textAlign: 'center', textTransform: 'uppercase' }}>OITAVAS</h4>
+            {curOit.map(s => <div key={s}>{renderBracketSlot(s, `#${s}`)}</div>)}
+          </div>
+          <ColArrow />
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '3rem', justifyContent: 'center' }}>
+            <h4 style={{ fontSize: '0.6rem', fontFamily: 'var(--font-mono)', color: '#888', textAlign: 'center', textTransform: 'uppercase' }}>QUARTAS</h4>
+            {curQua.map(s => <div key={s}>{renderBracketSlot(s, `#${s}`)}</div>)}
+          </div>
+          <ColArrow />
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '2rem', justifyContent: 'center' }}>
+            <h4 style={{ fontSize: '0.6rem', fontFamily: 'var(--font-mono)', color: '#888', textAlign: 'center', textTransform: 'uppercase' }}>SEMI</h4>
+            {curSemi.map(s => <div key={s}>{renderBracketSlot(s, `#${s}`)}</div>)}
+          </div>
+          <ColArrow />
+          <div style={{ display: 'flex', flexDirection: 'column', justifyContent: 'center' }}>
+            <h4 style={{ fontSize: '0.6rem', fontFamily: 'var(--font-mono)', color: '#ffb300', textAlign: 'center', textTransform: 'uppercase' }}>🏆 FINAL</h4>
+            {renderBracketSlot(31, 'FINAL', true)}
+          </div>
+        </div>
+      </div>
+    );
+  };
+
+  const getFinalResults = () => {
+    if (championData?.champion) {
+      return championData;
+    }
+
+    const N = parseInt(camp?.tamanho_chaveamento || 8);
+    const finalSlotId = N - 1;
+    const finalBattle = camp?.batalhas?.find(b => b.fase === 'chaves' && b.bracket_slot === finalSlotId);
+
+    if (!finalBattle || !finalBattle.competidores || finalBattle.competidores.length === 0) {
+      return null;
+    }
+
+    const winnerId = finalBattle.vencedor_id;
+    const winnerComp = finalBattle.competidores.find(c => c.usuario_id === winnerId) || finalBattle.competidores[0];
+    const runnerUpComp = finalBattle.competidores.find(c => c.usuario_id !== winnerId) || finalBattle.competidores[1];
+
+    return {
+      champion: winnerComp?.dançarino || null,
+      runnerUp: runnerUpComp?.dançarino || null,
+      finalBattle
+    };
+  };
+
+  const renderChampionScreen = () => {
+    const finalRes = getFinalResults();
+    const champion = finalRes?.champion;
+    const runnerUp = finalRes?.runnerUp;
+
+    return (
+      <div style={{
+        display: 'flex',
+        flexDirection: 'column',
+        alignItems: 'center',
+        justify: 'center',
+        minHeight: '75vh',
+        width: '100%',
+        position: 'relative'
+      }}>
+        {/* Championship Header */}
+        <div style={{ textAlign: 'center', marginBottom: '2.5rem' }}>
+          <span style={{
+            display: 'inline-flex',
+            alignItems: 'center',
+            gap: '0.5rem',
+            backgroundColor: 'rgba(255, 179, 0, 0.2)',
+            color: '#ffb300',
+            padding: '0.5rem 1.5rem',
+            borderRadius: '50px',
+            border: '1px solid #ffb300',
+            fontSize: '0.95rem',
+            fontWeight: 'bold',
+            letterSpacing: '0.1em',
+            textTransform: 'uppercase',
+            marginBottom: '0.75rem',
+            boxShadow: '0 0 25px rgba(255, 179, 0, 0.4)'
+          }}>
+            <Trophy size={20} /> GRANDES CAMPEÕES DO TORNEIO <Trophy size={20} />
+          </span>
+          <h1 style={{ fontSize: '2.8rem', fontWeight: '900', color: '#ffffff', textTransform: 'uppercase', letterSpacing: '0.05em', margin: 0 }}>
+            {camp?.nome || 'CAMPEONATO'}
+          </h1>
+        </div>
+
+        {/* Podium Showcase */}
+        <div style={{ display: 'flex', alignItems: 'flex-end', justifyContent: 'center', gap: '2.5rem', flexWrap: 'wrap', width: '100%', maxWidth: '900px', margin: '0 auto' }}>
+          
+          {/* 2nd Place (Vice-Campeão) */}
+          {runnerUp && (
+            <div style={{
+              display: 'flex',
+              flexDirection: 'column',
+              alignItems: 'center',
+              width: '260px',
+              backgroundColor: 'rgba(20, 20, 20, 0.88)',
+              border: '2px solid #c0c0c0',
+              borderRadius: '16px',
+              padding: '1.5rem',
+              boxShadow: '0 0 25px rgba(192, 192, 192, 0.2)',
+              position: 'relative'
+            }}>
+              <div style={{
+                position: 'absolute',
+                top: '-18px',
+                backgroundColor: '#c0c0c0',
+                color: '#000',
+                fontWeight: '900',
+                padding: '0.25rem 1rem',
+                borderRadius: '20px',
+                fontSize: '0.8rem',
+                letterSpacing: '0.05em'
+              }}>
+                🥈 2º LUGAR — VICE-CAMPEÃO
+              </div>
+              {runnerUp.foto_url ? (
+                <img src={runnerUp.foto_url} alt="" style={{ width: '90px', height: '90px', borderRadius: '50%', objectFit: 'cover', border: '3px solid #c0c0c0', marginBottom: '0.75rem', marginTop: '0.5rem' }} />
+              ) : (
+                <div style={{ width: '90px', height: '90px', borderRadius: '50%', backgroundColor: '#222', display: 'flex', justifyContent: 'center', alignItems: 'center', border: '3px solid #c0c0c0', marginBottom: '0.75rem', marginTop: '0.5rem' }}>
+                  <User size={40} style={{ color: '#888' }} />
+                </div>
+              )}
+              <h3 style={{ fontSize: '1.3rem', fontWeight: 'bold', color: '#fff', textAlign: 'center', margin: '0 0 0.25rem 0' }}>
+                {runnerUp.nome}
+              </h3>
+              <span style={{ fontSize: '0.8rem', color: '#aaa', textTransform: 'uppercase', fontWeight: '600' }}>2º COLOCADO</span>
+            </div>
+          )}
+
+          {/* 1st Place (CAMPEÃO - Main Spotlight) */}
+          <div style={{
+            display: 'flex',
+            flexDirection: 'column',
+            alignItems: 'center',
+            width: '320px',
+            backgroundColor: 'rgba(28, 23, 8, 0.95)',
+            border: '3px solid #ffb300',
+            borderRadius: '20px',
+            padding: '2rem 1.5rem',
+            boxShadow: '0 0 45px rgba(255, 179, 0, 0.65), inset 0 0 25px rgba(255, 179, 0, 0.2)',
+            position: 'relative',
+            transform: 'scale(1.06)',
+            zIndex: 2
+          }}>
+            <div style={{
+              position: 'absolute',
+              top: '-22px',
+              backgroundColor: '#ffb300',
+              color: '#000',
+              fontWeight: '900',
+              padding: '0.4rem 1.4rem',
+              borderRadius: '25px',
+              fontSize: '0.95rem',
+              letterSpacing: '0.05em',
+              boxShadow: '0 0 18px rgba(255, 179, 0, 0.8)'
+            }}>
+              🏆 1º LUGAR — CAMPEÃO
+            </div>
+            {champion?.foto_url ? (
+              <img src={champion.foto_url} alt="" style={{ width: '130px', height: '130px', borderRadius: '50%', objectFit: 'cover', border: '4px solid #ffb300', marginBottom: '0.75rem', marginTop: '0.5rem', boxShadow: '0 0 25px rgba(255, 179, 0, 0.6)' }} />
+            ) : (
+              <div style={{ width: '130px', height: '130px', borderRadius: '50%', backgroundColor: '#222', display: 'flex', justifyContent: 'center', alignItems: 'center', border: '4px solid #ffb300', marginBottom: '0.75rem', marginTop: '0.5rem', boxShadow: '0 0 25px rgba(255, 179, 0, 0.6)' }}>
+                <Trophy size={60} style={{ color: '#ffb300' }} />
+              </div>
+            )}
+            <h2 style={{ fontSize: '2rem', fontWeight: '900', color: '#ffb300', textAlign: 'center', margin: '0 0 0.4rem 0', textShadow: '0 0 12px rgba(255, 179, 0, 0.5)' }}>
+              {champion?.nome || 'DANCARINO CAMPEAO'}
+            </h2>
+            <span style={{ fontSize: '0.85rem', color: '#ffffff', textTransform: 'uppercase', fontWeight: '700', letterSpacing: '0.08em', backgroundColor: 'rgba(255,179,0,0.2)', padding: '0.25rem 0.75rem', borderRadius: '10px', border: '1px solid rgba(255,179,0,0.4)' }}>
+              GRANDE VENCEDOR
+            </span>
+          </div>
+
+        </div>
+      </div>
+    );
+  };
+
+  const formatImgUrl = (url) => {
+    if (!url) return '';
+    if (url.startsWith('http://') || url.startsWith('https://') || url.startsWith('data:') || url.startsWith('blob:')) {
+      return url;
+    }
+    const cleanPath = url.startsWith('/') ? url : `/${url}`;
+    return `http://localhost:5000${cleanPath}`;
+  };
+
   const colorA = camp?.cor_lado_a || '#ff9500';
   const colorB = camp?.cor_lado_b || '#007aff';
+
+  const bgArtRaw = camp?.arte_url || camp?.arte_fundo_url || camp?.banner_url || camp?.foto_url;
+  const bgArtUrl = formatImgUrl(bgArtRaw);
 
   return (
     <div style={{
       backgroundColor: '#050505',
-      backgroundImage: (viewMode !== 'live_camera' && !bgStreamEnabled && camp?.arte_url)
-        ? `linear-gradient(rgba(5, 5, 5, 0.85), rgba(5, 5, 5, 0.85)), url(${camp.arte_url})`
+      backgroundImage: (viewMode !== 'live_camera' && !bgStreamEnabled && bgArtUrl)
+        ? `linear-gradient(rgba(5, 5, 5, 0.85), rgba(5, 5, 5, 0.85)), url(${bgArtUrl})`
         : 'none',
       backgroundSize: 'cover',
       backgroundPosition: 'center',
@@ -705,6 +1118,54 @@ export default function Telao({ championshipId }) {
           0%, 100% { box-shadow: 0 0 24px rgba(225, 29, 72, 0.6), 0 4px 12px rgba(0,0,0,0.4); }
           50% { box-shadow: 0 0 36px rgba(225, 29, 72, 0.85), 0 4px 16px rgba(0,0,0,0.5); }
         }
+        @keyframes faceSlideFromLeft {
+          0% {
+            transform: translateX(-300px) scale(0.3) rotate(-20deg);
+            opacity: 0;
+            filter: blur(10px);
+          }
+          70% {
+            transform: translateX(20px) scale(1.1) rotate(3deg);
+            opacity: 1;
+            filter: blur(0px);
+          }
+          100% {
+            transform: translateX(0) scale(1) rotate(0deg);
+            opacity: 1;
+            filter: blur(0px);
+          }
+        }
+        @keyframes faceSlideFromRight {
+          0% {
+            transform: translateX(300px) scale(0.3) rotate(20deg);
+            opacity: 0;
+            filter: blur(10px);
+          }
+          70% {
+            transform: translateX(-20px) scale(1.1) rotate(-3deg);
+            opacity: 1;
+            filter: blur(0px);
+          }
+          100% {
+            transform: translateX(0) scale(1) rotate(0deg);
+            opacity: 1;
+            filter: blur(0px);
+          }
+        }
+        @keyframes vsImpactClash {
+          0% {
+            transform: scale(0) rotate(-180deg);
+            opacity: 0;
+          }
+          60% {
+            transform: scale(1.4) rotate(12deg);
+            opacity: 1;
+          }
+          100% {
+            transform: scale(1) rotate(0deg);
+            opacity: 1;
+          }
+        }
       `}</style>
 
       {/* Screen Header */}
@@ -719,11 +1180,11 @@ export default function Telao({ championshipId }) {
         zIndex: 2
       }}>
         <div>
-          <span style={{ fontSize: '0.8rem', color: 'var(--text-secondary)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
-            LIVE STREAM SCREEN
+          <span style={{ fontSize: '0.8rem', color: '#ffb300', textTransform: 'uppercase', letterSpacing: '0.08em', fontWeight: 'bold' }}>
+            CAMPEONATO
           </span>
-          <h1 style={{ fontFamily: 'var(--font-mono)', fontSize: '1.8rem', letterSpacing: '0.05em' }}>
-            FLYINGMANAGER CHAMPIONSHIP
+          <h1 style={{ fontFamily: 'var(--font-mono)', fontSize: '2.2rem', letterSpacing: '0.05em', color: '#ffffff', fontWeight: '900' }}>
+            {camp?.nome || 'FLYINGMANAGER CHAMPIONSHIP'}
           </h1>
         </div>
         <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
@@ -753,23 +1214,15 @@ export default function Telao({ championshipId }) {
               TRANSMISSÃO
             </div>
           )}
-          <div style={{
-            fontFamily: 'var(--font-mono)',
-            backgroundColor: '#111',
-            padding: '0.5rem 1rem',
-            borderRadius: '4px',
-            border: '1px solid #222',
-            fontSize: '0.9rem',
-            textTransform: 'uppercase'
-          }}>
-            Status: {viewMode}
-          </div>
         </div>
       </header>
 
       {/* View router */}
       <div style={{ flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'center', position: 'relative', zIndex: 2 }}>
         
+        {/* Grand Champion / Podium Screen */}
+        {viewMode === 'champion' && renderChampionScreen()}
+
         {/* Active Battle Scoreboard */}
         {viewMode === 'battle' && activeBattle && (
           <div style={{ display: 'flex', flexDirection: 'column', gap: '2rem' }}>
@@ -779,14 +1232,14 @@ export default function Telao({ championshipId }) {
               const name1 = p1?.nome_artistico || comp1?.dançarino?.nome || p1?.detalhesUsuario?.nome || 'Dançarino 1';
               const nickname1 = p1?.apelido ? `"${p1.apelido}"` : '';
               const crew1 = p1?.crew_grupo ? `(${p1.crew_grupo})` : '';
-              const photo1 = comp1?.dançarino?.foto_url || p1?.detalhesUsuario?.foto_url || '';
+              const photo1 = formatImgUrl(comp1?.dançarino?.foto_url || p1?.detalhesUsuario?.foto_url || '');
 
               const comp2 = activeBattle.competidores?.[1];
               const p2 = comp2 ? getParticipantDetails(comp2.usuario_id) : null;
               const name2 = p2?.nome_artistico || comp2?.dançarino?.nome || p2?.detalhesUsuario?.nome || 'Dançarino 2';
               const nickname2 = p2?.apelido ? `"${p2.apelido}"` : '';
               const crew2 = p2?.crew_grupo ? `(${p2.crew_grupo})` : '';
-              const photo2 = comp2?.dançarino?.foto_url || p2?.detalhesUsuario?.foto_url || '';
+              const photo2 = formatImgUrl(comp2?.dançarino?.foto_url || p2?.detalhesUsuario?.foto_url || '');
 
               return (
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem', alignItems: 'center' }}>
@@ -824,92 +1277,160 @@ export default function Telao({ championshipId }) {
                     </div>
                   </div>
 
-                  {/* Dancers Side-by-Side */}
-                  <div style={{
-                    display: 'flex',
-                    justifyContent: 'center',
-                    alignItems: 'center',
-                    gap: '4rem',
-                    width: '100%',
-                    maxWidth: '900px',
-                    margin: '1rem 0'
-                  }}>
-                    {/* Dancer 1 */}
+                  {/* Dancers Side-by-Side with Entrance Animation from sides to center */}
+                  <div
+                    key={`battle_clash_${activeBattle.id}_${roundNumber}`}
+                    style={{
+                      display: 'flex',
+                      justifyContent: 'center',
+                      alignItems: 'center',
+                      gap: '3.5rem',
+                      width: '100%',
+                      maxWidth: '920px',
+                      margin: '1.25rem 0',
+                      perspective: '1000px'
+                    }}
+                  >
+                    {/* Dancer 1 (Left Side Face Coming to Center) */}
                     <div style={{
                       display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '0.5rem', flex: 1, textAlign: 'center',
                       opacity: dancerSlot === 0 ? 1 : 0.45,
                       transition: 'opacity 0.4s ease, transform 0.4s ease',
-                      transform: dancerSlot === 0 ? 'scale(1.08)' : 'scale(0.95)'
+                      animation: 'faceSlideFromLeft 0.85s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards'
                     }}>
                       <div style={{ position: 'relative' }}>
                         {photo1 ? (
                           <img
                             src={photo1}
                             alt={name1}
-                            style={{ width: '100px', height: '100px', borderRadius: '50%', objectFit: 'cover', border: `3px solid ${dancerSlot === 0 ? colorA : 'var(--border-medium)'}`, boxShadow: dancerSlot === 0 ? `0 0 24px ${colorA}80` : '0 4px 12px rgba(0,0,0,0.5)', transition: 'all 0.4s ease' }}
+                            style={{
+                              width: '120px',
+                              height: '120px',
+                              borderRadius: '50%',
+                              objectFit: 'cover',
+                              border: `4px solid ${colorA}`,
+                              boxShadow: dancerSlot === 0 ? `0 0 35px ${colorA}cc` : `0 0 15px ${colorA}44`,
+                              transition: 'all 0.4s ease'
+                            }}
                           />
                         ) : (
-                          <div style={{ width: '100px', height: '100px', borderRadius: '50%', backgroundColor: '#222', display: 'flex', justifyContent: 'center', alignItems: 'center', border: `3px solid ${dancerSlot === 0 ? colorA : 'var(--border-medium)'}`, boxShadow: dancerSlot === 0 ? `0 0 24px ${colorA}66` : 'none', transition: 'all 0.4s ease' }}>
-                            <User size={48} style={{ color: 'var(--text-secondary)' }} />
+                          <div style={{
+                            width: '120px',
+                            height: '120px',
+                            borderRadius: '50%',
+                            backgroundColor: '#181818',
+                            display: 'flex',
+                            justifyContent: 'center',
+                            alignItems: 'center',
+                            border: `4px solid ${colorA}`,
+                            boxShadow: dancerSlot === 0 ? `0 0 35px ${colorA}cc` : 'none',
+                            transition: 'all 0.4s ease'
+                          }}>
+                            <User size={54} style={{ color: colorA }} />
                           </div>
                         )}
-                        {dancerSlot === 0 && (
-                          <div style={{ position: 'absolute', top: '-10px', left: '50%', transform: 'translateX(-50%)', backgroundColor: colorA, color: '#000', fontSize: '0.6rem', fontWeight: 'bold', padding: '2px 6px', borderRadius: '10px', fontFamily: 'var(--font-mono)', whiteSpace: 'nowrap' }}>
-                            EM CENA
-                          </div>
-                        )}
+                        <div style={{
+                          position: 'absolute',
+                          top: '-12px',
+                          left: '50%',
+                          transform: 'translateX(-50%)',
+                          backgroundColor: colorA,
+                          color: '#000',
+                          fontSize: '0.7rem',
+                          fontWeight: '900',
+                          padding: '3px 10px',
+                          borderRadius: '12px',
+                          fontFamily: 'var(--font-mono)',
+                          whiteSpace: 'nowrap',
+                          boxShadow: `0 0 10px ${colorA}aa`
+                        }}>
+                          {dancerSlot === 0 ? '⚡ EM CENA' : 'LADO A'}
+                        </div>
                       </div>
-                      <h2 style={{ fontSize: '2rem', fontWeight: '900', margin: 0 }}>{name1}</h2>
-                      {nickname1 && <span style={{ fontSize: '1.1rem', color: '#ffb300', fontWeight: '600' }}>{nickname1}</span>}
+                      <h2 style={{ fontSize: '2.2rem', fontWeight: '900', margin: 0, color: '#ffffff', textShadow: '0 2px 10px rgba(0,0,0,0.8)' }}>{name1}</h2>
+                      {nickname1 && <span style={{ fontSize: '1.1rem', color: '#ffb300', fontWeight: '700' }}>{nickname1}</span>}
                       {crew1 && <span style={{ fontSize: '0.85rem', color: 'var(--text-secondary)' }}>{crew1}</span>}
                     </div>
 
-                    {/* VS Center */}
+                    {/* VS Center (Clash Impact Animation) */}
                     <div style={{
-                      fontSize: '2rem',
-                      fontWeight: '300',
-                      color: 'var(--text-secondary)',
+                      fontSize: '2.2rem',
+                      fontWeight: '900',
+                      color: '#ffb300',
                       fontFamily: 'var(--font-mono)',
-                      backgroundColor: '#111',
-                      width: '60px',
-                      height: '60px',
+                      backgroundColor: '#0a0a0a',
+                      width: '70px',
+                      height: '70px',
                       borderRadius: '50%',
                       display: 'flex',
                       justifyContent: 'center',
                       alignItems: 'center',
-                      border: '1px solid #222',
-                      boxShadow: '0 4px 10px rgba(0,0,0,0.3)'
+                      border: '3px solid #ffb300',
+                      boxShadow: '0 0 25px rgba(255, 179, 0, 0.6)',
+                      animation: 'vsImpactClash 0.7s cubic-bezier(0.175, 0.885, 0.32, 1.275) 0.3s backwards',
+                      zIndex: 5
                     }}>
                       VS
                     </div>
 
-                    {/* Dancer 2 */}
+                    {/* Dancer 2 (Right Side Face Coming to Center) */}
                     <div style={{
                       display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '0.5rem', flex: 1, textAlign: 'center',
                       opacity: dancerSlot === 1 ? 1 : 0.45,
                       transition: 'opacity 0.4s ease, transform 0.4s ease',
-                      transform: dancerSlot === 1 ? 'scale(1.08)' : 'scale(0.95)'
+                      animation: 'faceSlideFromRight 0.85s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards'
                     }}>
                       <div style={{ position: 'relative' }}>
                         {photo2 ? (
                           <img
                             src={photo2}
                             alt={name2}
-                            style={{ width: '100px', height: '100px', borderRadius: '50%', objectFit: 'cover', border: `3px solid ${dancerSlot === 1 ? colorB : 'var(--border-medium)'}`, boxShadow: dancerSlot === 1 ? `0 0 24px ${colorB}80` : '0 4px 12px rgba(0,0,0,0.5)', transition: 'all 0.4s ease' }}
+                            style={{
+                              width: '120px',
+                              height: '120px',
+                              borderRadius: '50%',
+                              objectFit: 'cover',
+                              border: `4px solid ${colorB}`,
+                              boxShadow: dancerSlot === 1 ? `0 0 35px ${colorB}cc` : `0 0 15px ${colorB}44`,
+                              transition: 'all 0.4s ease'
+                            }}
                           />
                         ) : (
-                          <div style={{ width: '100px', height: '100px', borderRadius: '50%', backgroundColor: '#222', display: 'flex', justifyContent: 'center', alignItems: 'center', border: `3px solid ${dancerSlot === 1 ? colorB : 'var(--border-medium)'}`, boxShadow: dancerSlot === 1 ? `0 0 24px ${colorB}66` : 'none', transition: 'all 0.4s ease' }}>
-                            <User size={48} style={{ color: 'var(--text-secondary)' }} />
+                          <div style={{
+                            width: '120px',
+                            height: '120px',
+                            borderRadius: '50%',
+                            backgroundColor: '#181818',
+                            display: 'flex',
+                            justifyContent: 'center',
+                            alignItems: 'center',
+                            border: `4px solid ${colorB}`,
+                            boxShadow: dancerSlot === 1 ? `0 0 35px ${colorB}cc` : 'none',
+                            transition: 'all 0.4s ease'
+                          }}>
+                            <User size={54} style={{ color: colorB }} />
                           </div>
                         )}
-                        {dancerSlot === 1 && (
-                          <div style={{ position: 'absolute', top: '-10px', left: '50%', transform: 'translateX(-50%)', backgroundColor: colorB, color: '#fff', fontSize: '0.6rem', fontWeight: 'bold', padding: '2px 6px', borderRadius: '10px', fontFamily: 'var(--font-mono)', whiteSpace: 'nowrap' }}>
-                            EM CENA
-                          </div>
-                        )}
+                        <div style={{
+                          position: 'absolute',
+                          top: '-12px',
+                          left: '50%',
+                          transform: 'translateX(-50%)',
+                          backgroundColor: colorB,
+                          color: '#fff',
+                          fontSize: '0.7rem',
+                          fontWeight: '900',
+                          padding: '3px 10px',
+                          borderRadius: '12px',
+                          fontFamily: 'var(--font-mono)',
+                          whiteSpace: 'nowrap',
+                          boxShadow: `0 0 10px ${colorB}aa`
+                        }}>
+                          {dancerSlot === 1 ? '⚡ EM CENA' : 'LADO B'}
+                        </div>
                       </div>
-                      <h2 style={{ fontSize: '2rem', fontWeight: '900', margin: 0 }}>{name2}</h2>
-                      {nickname2 && <span style={{ fontSize: '1.1rem', color: '#ffb300', fontWeight: '600' }}>{nickname2}</span>}
+                      <h2 style={{ fontSize: '2.2rem', fontWeight: '900', margin: 0, color: '#ffffff', textShadow: '0 2px 10px rgba(0,0,0,0.8)' }}>{name2}</h2>
+                      {nickname2 && <span style={{ fontSize: '1.1rem', color: '#ffb300', fontWeight: '700' }}>{nickname2}</span>}
                       {crew2 && <span style={{ fontSize: '0.85rem', color: 'var(--text-secondary)' }}>{crew2}</span>}
                     </div>
                   </div>
@@ -923,14 +1444,14 @@ export default function Telao({ championshipId }) {
               );
             })()}
 
-            {/* Timer or MC control indicator */}
-            <div style={{
-              display: 'flex',
-              justifyContent: 'center',
-              alignItems: 'center',
-              margin: '1.5rem 0'
-            }}>
-              {timer > 0 ? (
+            {/* Timer indicator */}
+            {timer > 0 && (
+              <div style={{
+                display: 'flex',
+                justifyContent: 'center',
+                alignItems: 'center',
+                margin: '1.5rem 0'
+              }}>
                 <div style={{
                   fontFamily: 'var(--font-mono)',
                   fontSize: '8rem',
@@ -947,49 +1468,37 @@ export default function Telao({ championshipId }) {
                 }}>
                   {timer}s
                 </div>
-              ) : (
-                <div style={{
-                  fontFamily: 'var(--font-mono)',
-                  fontSize: '2rem',
-                  fontWeight: '700',
-                  padding: '1.5rem 3rem',
-                  border: '4px solid #555',
-                  borderRadius: '16px',
-                  color: '#aaa',
-                  textAlign: 'center',
-                  letterSpacing: '0.08em'
-                }}>
-                  ∞ MC CONTROLA
-                </div>
-              )}
-            </div>
+              </div>
+            )}
 
-            {/* Judges live score display (Rectangles) */}
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem', maxWidth: '800px', margin: '0 auto', width: '100%', marginTop: '2rem' }}>
-              <h3 style={{ fontSize: '1rem', fontFamily: 'var(--font-mono)', textAlign: 'center', color: 'var(--text-secondary)' }}>
-                VOTAÇÃO PARCIAL (RETÂNGULOS)
-              </h3>
-              
+            {/* Judges live score display (Rectangles Grid) */}
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem', maxWidth: '850px', margin: '0 auto', width: '100%', marginTop: '2rem' }}>
               {(() => {
-                const results = getRectangleResults();
-                if (results.length === 0) return <p style={{textAlign:'center', color:'var(--text-muted)'}}>Aguardando votos parciais...</p>;
+                const { rounds, judges, matrix } = getGridResults();
+                if (rounds.length === 0 || judges.length === 0) return null;
 
                 return (
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
-                    {results.map(res => (
-                      <div key={res.id} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', backgroundColor: '#111', padding: '1rem', borderRadius: '8px', border: '1px solid #222' }}>
-                        <h4 style={{ fontSize: '1rem', fontWeight: 'bold' }}>{res.nome}</h4>
-                        <div style={{ display: 'flex', gap: '0.5rem' }}>
-                          {res.rectangles.map((color, idx) => (
-                            <div key={idx} style={{ 
-                              width: '40px', 
-                              height: '20px', 
-                              backgroundColor: color, 
-                              border: color === 'transparent' ? '1px dashed #444' : '1px solid #000',
-                              borderRadius: '4px',
-                              boxShadow: color !== 'transparent' ? '0 2px 4px rgba(0,0,0,0.5)' : 'none'
-                            }} />
-                          ))}
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem', width: '100%' }}>
+                    {rounds.map(rNum => (
+                      <div key={rNum} style={{ display: 'flex', alignItems: 'center', width: '100%', justifyContent: 'center' }}>
+                        <div style={{ display: 'flex', gap: '0.5rem', flex: 1, maxWidth: '600px' }}>
+                          {judges.map(jId => {
+                            const color = matrix[rNum]?.[jId] || 'transparent';
+                            return (
+                              <div
+                                key={jId}
+                                style={{
+                                  flex: 1,
+                                  height: '45px',
+                                  backgroundColor: color,
+                                  border: color === 'transparent' ? '2px dashed #444' : '2px solid #000',
+                                  borderRadius: '6px',
+                                  boxShadow: color !== 'transparent' ? '0 2px 6px rgba(0,0,0,0.5)' : 'none',
+                                  transition: 'all 0.3s ease'
+                                }}
+                              />
+                            );
+                          })}
                         </div>
                       </div>
                     ))}
@@ -1000,35 +1509,65 @@ export default function Telao({ championshipId }) {
           </div>
         )}
 
-        {/* Battle Results view (Fullscreen Rectangles) */}
+        {/* Battle Results view (Fullscreen Grid without judge names) */}
         {viewMode === 'battle_results' && activeBattle && (
-          <div style={{ display: 'flex', flexDirection: 'column', justifyContent: 'center', alignItems: 'center', minHeight: '60vh' }}>
-            <h2 style={{ fontFamily: 'var(--font-mono)', fontSize: '2.5rem', marginBottom: '3rem', textAlign: 'center', color: '#fff' }}>
+          <div style={{ display: 'flex', flexDirection: 'column', justifyContent: 'center', alignItems: 'center', minHeight: '70vh', width: '100%' }}>
+            <h2 style={{ fontFamily: 'var(--font-mono)', fontSize: '2.5rem', marginBottom: '1.5rem', textAlign: 'center', color: '#fff', letterSpacing: '0.05em' }}>
               RESULTADO DOS JURADOS
             </h2>
             
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem', width: '100%', maxWidth: '900px' }}>
-              {(() => {
-                const results = getRectangleResults();
-                if (results.length === 0) return <p style={{textAlign:'center', color:'var(--text-muted)'}}>Nenhum voto registrado.</p>;
+            {/* Dancer Names Legend Header */}
+            <div style={{ display: 'flex', gap: '3rem', marginBottom: '2.5rem', justifyContent: 'center', alignItems: 'center' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', backgroundColor: 'rgba(0,0,0,0.6)', padding: '0.6rem 1.25rem', borderRadius: '30px', border: `2px solid ${camp?.cor_lado_a || '#ff9500'}` }}>
+                <div style={{ width: '18px', height: '18px', borderRadius: '4px', backgroundColor: camp?.cor_lado_a || '#ff9500' }} />
+                <span style={{ fontSize: '1.25rem', fontWeight: 'bold', color: '#fff' }}>
+                  {activeBattle.competidores?.[0]?.nome_artistico || activeBattle.competidores?.[0]?.detalhesUsuario?.nome || 'Lado A'}
+                </span>
+              </div>
+              <span style={{ color: 'var(--text-muted)', fontWeight: 'bold', fontSize: '1.2rem' }}>VS</span>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', backgroundColor: 'rgba(0,0,0,0.6)', padding: '0.6rem 1.25rem', borderRadius: '30px', border: `2px solid ${camp?.cor_lado_b || '#007aff'}` }}>
+                <div style={{ width: '18px', height: '18px', borderRadius: '4px', backgroundColor: camp?.cor_lado_b || '#007aff' }} />
+                <span style={{ fontSize: '1.25rem', fontWeight: 'bold', color: '#fff' }}>
+                  {activeBattle.competidores?.[1]?.nome_artistico || activeBattle.competidores?.[1]?.detalhesUsuario?.nome || 'Lado B'}
+                </span>
+              </div>
+            </div>
 
-                return results.map(res => (
-                  <div key={res.id} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', backgroundColor: '#111', padding: '1.5rem 2rem', borderRadius: '12px', border: '2px solid #333' }}>
-                    <h4 style={{ fontSize: '1.5rem', fontWeight: 'bold' }}>{res.nome}</h4>
-                    <div style={{ display: 'flex', gap: '1rem' }}>
-                      {res.rectangles.map((color, idx) => (
-                        <div key={idx} style={{ 
-                          width: '60px', 
-                          height: '35px', 
-                          backgroundColor: color, 
-                          border: color === 'transparent' ? '2px dashed #555' : '2px solid #000',
-                          borderRadius: '6px',
-                          boxShadow: color !== 'transparent' ? '0 4px 8px rgba(0,0,0,0.6)' : 'none'
-                        }} />
-                      ))}
-                    </div>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem', alignItems: 'center', width: '100%', maxWidth: '850px' }}>
+              {(() => {
+                const { rounds, judges, matrix } = getGridResults();
+                if (rounds.length === 0 || judges.length === 0) {
+                  return <p style={{ textAlign: 'center', color: 'var(--text-muted)', fontSize: '1.2rem' }}>Nenhum voto registrado ainda.</p>;
+                }
+
+                return (
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem', width: '100%' }}>
+                    {rounds.map(rNum => (
+                      <div key={rNum} style={{ display: 'flex', alignItems: 'center', width: '100%', justifyContent: 'center' }}>
+                        {/* Rectangles Row (Judges) */}
+                        <div style={{ display: 'flex', gap: '0.75rem', flex: 1, maxWidth: '650px' }}>
+                          {judges.map(jId => {
+                            const color = matrix[rNum]?.[jId] || 'transparent';
+                            return (
+                              <div
+                                key={jId}
+                                style={{
+                                  flex: 1,
+                                  height: '65px',
+                                  backgroundColor: color,
+                                  border: color === 'transparent' ? '2px dashed #444' : '2px solid #000',
+                                  borderRadius: '6px',
+                                  boxShadow: color !== 'transparent' ? '0 4px 12px rgba(0,0,0,0.6)' : 'none',
+                                  transition: 'all 0.3s ease'
+                                }}
+                              />
+                            );
+                          })}
+                        </div>
+                      </div>
+                    ))}
                   </div>
-                ));
+                );
               })()}
             </div>
           </div>
@@ -1037,41 +1576,10 @@ export default function Telao({ championshipId }) {
         {/* Tournament Bracket view */}
         {viewMode === 'brackets' && (
           <div style={{ textAlign: 'center' }}>
-            <h2 style={{ fontFamily: 'var(--font-mono)', fontSize: '2rem', marginBottom: '2rem', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.5rem' }}>
-              <Trophy size={28} /> CHAVEAMENTO PRINCIPAL
+            <h2 style={{ fontFamily: 'var(--font-mono)', fontSize: '2rem', marginBottom: '1.5rem', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.5rem' }}>
+              <Trophy size={28} /> CHAVEAMENTO PRINCIPAL ({camp?.tamanho_chaveamento || 8} VAGAS)
             </h2>
-            <div style={{
-              display: 'flex',
-              justifyContent: 'center',
-              alignItems: 'center',
-              gap: '2.5rem',
-              flexWrap: 'wrap',
-              minHeight: '350px'
-            }}>
-              
-              {/* Quarterfinals Slots representation */}
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
-                <h4 style={{ fontSize: '0.8rem', fontFamily: 'var(--font-mono)', color: 'var(--text-secondary)', textAlign: 'center', marginBottom: '0.5rem' }}>QUARTAS DE FINAL</h4>
-                {renderBracketSlot(1, "Batalha #1")}
-                {renderBracketSlot(2, "Batalha #2")}
-                {renderBracketSlot(3, "Batalha #3")}
-                {renderBracketSlot(4, "Batalha #4")}
-              </div>
-
-              {/* Semifinals Slots representation */}
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '3.5rem' }}>
-                <h4 style={{ fontSize: '0.8rem', fontFamily: 'var(--font-mono)', color: 'var(--text-secondary)', textAlign: 'center', marginBottom: '0.5rem' }}>SEMI-FINAL</h4>
-                {renderBracketSlot(5, "Batalha #5")}
-                {renderBracketSlot(6, "Batalha #6")}
-              </div>
-
-              {/* Finals Slots representation */}
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '2rem', justifyContent: 'center' }}>
-                <h4 style={{ fontSize: '0.8rem', fontFamily: 'var(--font-mono)', color: 'var(--text-secondary)', textAlign: 'center', marginBottom: '0.5rem' }}>FINAL</h4>
-                {renderBracketSlot(7, "Batalha #7")}
-              </div>
-
-            </div>
+            {renderDynamicBracket()}
           </div>
         )}
 
@@ -1156,8 +1664,9 @@ export default function Telao({ championshipId }) {
                     flexDirection: 'column',
                     alignItems: 'center',
                     gap: '0.75rem',
-                    transition: 'border-color 0.2s ease',
-                    boxShadow: '0 4px 12px rgba(0,0,0,0.5)'
+                    transition: 'all 0.2s ease',
+                    boxShadow: '0 4px 12px rgba(0,0,0,0.5)',
+                    position: 'relative'
                   }}>
                     <span style={{
                       fontSize: '0.65rem',
@@ -1168,44 +1677,71 @@ export default function Telao({ championshipId }) {
                       borderRadius: '4px',
                       textTransform: 'uppercase'
                     }}>
-                      {p.role}
+                      {p.role === 'dancer' || p.role === 'dancarino' ? 'Dançarino' : p.role === 'judge' ? 'Jurado' : p.role}
                     </span>
                     
-                  <div style={{ position: 'relative', display: 'inline-block' }}>
-                      <LocalQRCode value={regLink} size={130} />
-                      {p.status_cadastro === 'concluido' && (
-                        <div style={{
-                          position: 'absolute',
-                          top: 0, left: 0, right: 0, bottom: 0,
-                          display: 'flex',
-                          flexDirection: 'column',
-                          justifyContent: 'flex-end',
-                          alignItems: 'center',
-                          pointerEvents: 'none'
-                        }}>
+                    <a
+                      href={regLink}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      title="Clique para abrir o perfil deste participante em uma aba separada"
+                      style={{
+                        textDecoration: 'none',
+                        color: 'inherit',
+                        display: 'flex',
+                        flexDirection: 'column',
+                        alignItems: 'center',
+                        gap: '0.5rem',
+                        width: '100%',
+                        cursor: 'pointer'
+                      }}
+                    >
+                      <div style={{ position: 'relative', display: 'inline-block' }}>
+                        <LocalQRCode value={regLink} size={130} style={{ cursor: 'pointer' }} />
+                        {p.status_cadastro === 'concluido' && (
                           <div style={{
-                            backgroundColor: 'rgba(5, 5, 5, 0.78)',
-                            color: '#34c759',
-                            fontSize: '0.72rem',
-                            fontWeight: 'bold',
-                            padding: '4px 0',
-                            width: '100%',
-                            textAlign: 'center',
+                            position: 'absolute',
+                            top: 0, left: 0, right: 0, bottom: 0,
                             display: 'flex',
+                            flexDirection: 'column',
+                            justifyContent: 'flex-end',
                             alignItems: 'center',
-                            justifyContent: 'center',
-                            gap: '4px'
+                            pointerEvents: 'none'
                           }}>
-                            <CheckCircle2 size={13} /> CONCLUÍDO
+                            <div style={{
+                              backgroundColor: 'rgba(5, 5, 5, 0.78)',
+                              color: '#34c759',
+                              fontSize: '0.72rem',
+                              fontWeight: 'bold',
+                              padding: '4px 0',
+                              width: '100%',
+                              textAlign: 'center',
+                              display: 'flex',
+                              alignItems: 'center',
+                              justifyContent: 'center',
+                              gap: '4px'
+                            }}>
+                              <CheckCircle2 size={13} /> CONCLUÍDO
+                            </div>
                           </div>
-                        </div>
-                      )}
-                    </div>
+                        )}
+                      </div>
 
-                    
-                    <strong style={{ fontSize: '0.9rem', color: '#ffffff', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', width: '100%' }}>
-                      {p.nome_artistico || p.detalhesUsuario?.nome || 'Pendente'}
-                    </strong>
+                      <strong style={{ fontSize: '0.9rem', color: '#ffffff', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', width: '100%' }}>
+                        {p.nome_artistico || p.detalhesUsuario?.nome || 'Pendente'}
+                      </strong>
+
+                      <span style={{
+                        fontSize: '0.72rem',
+                        color: '#ffb300',
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: '3px',
+                        fontWeight: '600'
+                      }}>
+                        🔗 Abrir em aba separada
+                      </span>
+                    </a>
                   </div>
                 );
               })}

@@ -376,12 +376,13 @@ export default function Dashboard({ navigateTo }) {
     }
   };
 
-  const handleFileUpload = async (e, setUrlCallback) => {
+  const handleFileUpload = async (e, setUrlCallback, type = 'championships') => {
     const file = e.target.files[0];
     if (!file) return;
 
     const formData = new FormData();
     formData.append('image', file);
+    formData.append('type', type);
 
     try {
       const res = await fetch('http://localhost:5000/api/upload', {

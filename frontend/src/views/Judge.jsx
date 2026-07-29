@@ -50,6 +50,12 @@ export default function Judge({ championshipId }) {
       // Clear notification when round actually starts
       setRoundNotification(null);
 
+      // Reset all judge controls & sliders to default state
+      setSubmitted(false);
+      setNotaCorpo(5.0);
+      setNotaMente(5.0);
+      setNotaAlma(5.0);
+
       // Fetch details of this battle via REST
       fetch(`http://localhost:5000/api/battles/${battleId}`)
         .then(res => res.json())
@@ -59,6 +65,9 @@ export default function Judge({ championshipId }) {
           setCurrentDancerSlot(dancerSlot || 0);
           setCurrentEntryIndex(entryIndex ?? 0);
           setSubmitted(false);
+          setNotaCorpo(5.0);
+          setNotaMente(5.0);
+          setNotaAlma(5.0);
           // Auto select dancer based on slot
           if (data.competidores && data.competidores.length > (dancerSlot || 0)) {
             setSelectedDancerId(data.competidores[dancerSlot || 0].usuario_id);
@@ -96,37 +105,59 @@ export default function Judge({ championshipId }) {
     return () => clearTimeout(timer);
   }, [roundNotification]);
 
-  // Real-time vote update when sliders move
+  // Real-time vote update when sliders move (debounced 100ms to eliminate socket spam and lag)
   useEffect(() => {
     if (!socket || !activeBattle || !selectedDancerId || submitted) return;
 
-    // Emit live changes
+    const timer = setTimeout(() => {
+      socket.emit('submit_vote', {
+        championshipId,
+        battleId: activeBattle.id,
+        roundNumber,
+        juradoId: user.id,
+        juradoNome: user.nome,
+        dancarinoId: selectedDancerId,
+        notaCorpo: parseFloat(notaCorpo),
+        notaMente: parseFloat(notaMente),
+        notaAlma: parseFloat(notaAlma)
+      });
+    }, 100);
+
+    return () => clearTimeout(timer);
+  }, [notaCorpo, notaMente, notaAlma, selectedDancerId, activeBattle, roundNumber, socket, user, submitted]);
+
+  const handleFinalSubmit = () => {
+    if (!socket || !activeBattle) return;
+
+    const targetDancerId = selectedDancerId || activeBattle?.competidores?.[currentDancerSlot || 0]?.usuario_id || activeBattle?.competidores?.[0]?.usuario_id;
+    if (!targetDancerId) {
+      console.error('Nenhum dançarino selecionado para votar.');
+      return;
+    }
+
+    setSubmitted(true);
+
+    // 1. Send final vote payload to backend immediately
     socket.emit('submit_vote', {
       championshipId,
       battleId: activeBattle.id,
       roundNumber,
       juradoId: user.id,
       juradoNome: user.nome,
-      dancarinoId: selectedDancerId,
+      dancarinoId: targetDancerId,
       notaCorpo: parseFloat(notaCorpo),
       notaMente: parseFloat(notaMente),
       notaAlma: parseFloat(notaAlma)
     });
-  }, [notaCorpo, notaMente, notaAlma, selectedDancerId, activeBattle, roundNumber, socket, user]);
 
-  const handleFinalSubmit = () => {
-    setSubmitted(true);
-
-    // Emit judge_confirmed to the backend so the voting gate knows this judge is done
-    if (socket && activeBattle) {
-      socket.emit('judge_confirmed', {
-        championshipId,
-        battleId: activeBattle.id,
-        entryIndex: currentEntryIndex,
-        juradoId: user.id,
-        juradoNome: user.nome
-      });
-    }
+    // 2. Emit judge_confirmed to the backend
+    socket.emit('judge_confirmed', {
+      championshipId,
+      battleId: activeBattle.id,
+      entryIndex: currentEntryIndex,
+      juradoId: user.id,
+      juradoNome: user.nome
+    });
   };
 
   const currentTotal = ((parseFloat(notaCorpo) + parseFloat(notaMente) + parseFloat(notaAlma)) / 3).toFixed(1);

@@ -4,15 +4,29 @@ const fs = require('fs');
 
 const storage = multer.diskStorage({
   destination: (req, file, cb) => {
-    const dir = path.join(__dirname, '../../uploads');
+    // Determina o tipo pelo corpo da requisição ou parâmetro da URL
+    const uploadType = (req.body?.type || req.query?.type || 'general').toLowerCase();
+
+    let folder = 'general';
+    if (['avatar', 'avatars', 'dancer', 'dancers', 'perfil', 'user', 'profile'].includes(uploadType)) {
+      folder = 'avatars';
+    } else if (['championship', 'championships', 'arte', 'poster', 'banner'].includes(uploadType)) {
+      folder = 'championships';
+    } else if (['league', 'leagues', 'logo'].includes(uploadType)) {
+      folder = 'leagues';
+    }
+
+    const dir = path.join(__dirname, '../../uploads', folder);
     if (!fs.existsSync(dir)) {
       fs.mkdirSync(dir, { recursive: true });
     }
+
+    file.targetFolder = folder;
     cb(null, dir);
   },
   filename: (req, file, cb) => {
     const uniqueSuffix = Date.now() + '-' + Math.round(Math.random() * 1e9);
-    cb(null, uniqueSuffix + path.extname(file.originalname));
+    cb(null, uniqueSuffix + path.extname(file.originalname).toLowerCase());
   }
 });
 

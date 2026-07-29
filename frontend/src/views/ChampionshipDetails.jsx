@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { useSocket } from '../context/SocketContext';
-import { ArrowLeft, UserPlus, DollarSign, Tv, Play, Award, ShieldAlert, Heart, Copy, Check, Star, StarOff, Image, User, Edit, Trash2, List, Settings } from 'lucide-react';
+import { ArrowLeft, UserPlus, DollarSign, Tv, Play, Award, ShieldAlert, Heart, Copy, Check, Star, StarOff, Image, User, Edit, Trash2, List, Settings, Search, Users, Plus, CheckCircle2 } from 'lucide-react';
 import { useModal } from '../context/ModalContext';
 
 export default function ChampionshipDetails({ championshipId, navigateTo }) {
@@ -92,6 +92,93 @@ export default function ChampionshipDetails({ championshipId, navigateTo }) {
   const [manNacionalidade, setManNacionalidade] = useState('');
   const [manFotoUrl, setManFotoUrl] = useState('');
   const [manLoading, setManLoading] = useState(false);
+
+  // System Users / Dancers list for selection
+  const [systemUsers, setSystemUsers] = useState([]);
+  const [searchUserQuery, setSearchUserQuery] = useState('');
+  const [roleFilter, setRoleFilter] = useState('all'); // 'all', 'dancer', 'judge', 'dj', 'mc', 'production'
+  const [selectedSystemUser, setSelectedSystemUser] = useState(null);
+  const [loadingSystemUsers, setLoadingSystemUsers] = useState(false);
+
+  const fetchSystemUsers = async () => {
+    if (!token) return;
+    setLoadingSystemUsers(true);
+    try {
+      let res = await fetch('http://localhost:5000/api/users/all', {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      if (!res.ok) {
+        res = await fetch('http://localhost:5000/api/users/dancers', {
+          headers: { Authorization: `Bearer ${token}` }
+        });
+      }
+      if (res.ok) {
+        const data = await res.json();
+        setSystemUsers(Array.isArray(data) ? data : []);
+      }
+    } catch (err) {
+      console.error('Erro ao carregar dançarinos do sistema:', err);
+    } finally {
+      setLoadingSystemUsers(false);
+    }
+  };
+
+  useEffect(() => {
+    if (token) {
+      fetchSystemUsers();
+    }
+  }, [token, showAddParticipant]);
+
+  const handleSelectSystemUser = (u) => {
+    setSelectedSystemUser(u);
+    setPartEmail(u.email);
+    setPartNomeArtistico(u.nome_artistico || u.nome || '');
+    setPartFotoUrl(u.foto_url || '');
+    const targetRole = u.role === 'dancer' || u.role === 'dancarino' ? 'dancarino'
+      : u.role === 'judge' ? 'jurado'
+      : u.role === 'dj' ? 'dj'
+      : u.role === 'mc' ? 'mc'
+      : 'producao';
+    setPartRole(targetRole);
+  };
+
+  const handleQuickAddParticipant = async (u) => {
+    try {
+      const targetRole = u.role === 'dancer' || u.role === 'dancarino' ? 'dancarino'
+        : u.role === 'judge' ? 'jurado'
+        : u.role === 'dj' ? 'dj'
+        : u.role === 'mc' ? 'mc'
+        : 'producao';
+
+      const res = await fetch(`http://localhost:5000/api/championships/${championshipId}/participants`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`
+        },
+        body: JSON.stringify({
+          email: u.email,
+          role: targetRole,
+          sub_role: '',
+          cache_valor: 0,
+          status_pagamento: 'Pendente',
+          nome_artistico: u.nome_artistico || u.nome,
+          foto_url: u.foto_url || null
+        })
+      });
+
+      if (res.ok) {
+        showAlert('SUCESSO', `${u.nome_artistico || u.nome} foi adicionado(a) ao campeonato!`);
+        fetchDetails();
+      } else {
+        const errData = await res.json();
+        showAlert('ERRO', errData.error || 'Erro ao adicionar participante');
+      }
+    } catch (err) {
+      console.error(err);
+      showAlert('ERRO', 'Erro na conexão ao adicionar.');
+    }
+  };
 
   const fetchDetails = async () => {
     try {
@@ -397,12 +484,13 @@ export default function ChampionshipDetails({ championshipId, navigateTo }) {
     }
   };
 
-  const handleFileUpload = async (e, setUrlCallback) => {
+  const handleFileUpload = async (e, setUrlCallback, type = 'championships') => {
     const file = e.target.files[0];
     if (!file) return;
 
     const formData = new FormData();
     formData.append('image', file);
+    formData.append('type', type);
 
     try {
       const res = await fetch('http://localhost:5000/api/upload', {
@@ -758,24 +846,266 @@ export default function ChampionshipDetails({ championshipId, navigateTo }) {
         
         {/* Participants Side */}
         <div className="card">
-          <div style={{ display: 'flex', justifyContent: 'between', alignItems: 'center', marginBottom: '1.5rem' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.5rem', flexWrap: 'wrap', gap: '0.5rem' }}>
             <h3 style={{ fontFamily: 'var(--font-mono)', fontSize: '1.25rem' }}>PARTICIPANTES E EQUIPE</h3>
-            <button onClick={() => setShowAddParticipant(!showAddParticipant)} className="btn btn-secondary" style={{ padding: '0.4rem 0.8rem', fontSize: '0.8rem' }}>
-              <UserPlus size={14} /> Adicionar
-            </button>
+            <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
+              <button
+                onClick={() => {
+                  setShowAddParticipant(!showAddParticipant);
+                  fetchSystemUsers();
+                }}
+                className="btn btn-secondary"
+                style={{ padding: '0.4rem 0.8rem', fontSize: '0.8rem', borderColor: '#ffb300', color: '#ffb300', fontWeight: 'bold' }}
+              >
+                <Users size={14} /> Dançarinos do Sistema ({systemUsers.length})
+              </button>
+              <button onClick={() => setShowAddParticipant(!showAddParticipant)} className="btn btn-secondary" style={{ padding: '0.4rem 0.8rem', fontSize: '0.8rem' }}>
+                <UserPlus size={14} /> {showAddParticipant ? 'Fechar' : 'Adicionar'}
+              </button>
+            </div>
           </div>
 
           {showAddParticipant && (
-            <form onSubmit={handleAddParticipant} style={{
-              backgroundColor: 'var(--bg-secondary)',
-              padding: '1.25rem',
-              borderRadius: '6px',
-              border: '1px solid var(--border-medium)',
-              marginBottom: '1.5rem'
-            }}>
-              <h4 style={{ marginBottom: '1rem', fontSize: '0.9rem' }}>Adicionar Colaborador / Dançarino</h4>
-              
-              <div className="form-group">
+            <div>
+              {/* Painel: Lista com todos os dançarinos cadastrados no sistema */}
+              <div style={{
+                backgroundColor: 'var(--bg-secondary)',
+                padding: '1.25rem',
+                borderRadius: '8px',
+                border: '1px solid var(--border-medium)',
+                marginBottom: '1.5rem',
+                boxShadow: '0 4px 16px rgba(0,0,0,0.2)'
+              }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem', flexWrap: 'wrap', gap: '0.5rem' }}>
+                  <div>
+                    <h4 style={{ fontSize: '1rem', fontFamily: 'var(--font-mono)', display: 'flex', alignItems: 'center', gap: '0.5rem', color: '#ffb300' }}>
+                      <Users size={16} /> DANÇARINOS E USUÁRIOS CADASTRADOS NO SISTEMA
+                    </h4>
+                    <p style={{ fontSize: '0.78rem', color: 'var(--text-secondary)', marginTop: '2px' }}>
+                      Selecione um dançarino na lista abaixo para editar cache/função ou clique em "+ Adicionar Direto" para inclusão instantânea.
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={fetchSystemUsers}
+                    className="btn btn-secondary"
+                    style={{ fontSize: '0.75rem', padding: '0.35rem 0.75rem' }}
+                  >
+                    🔄 Atualizar Lista
+                  </button>
+                </div>
+
+                {/* Filtros de Categoria */}
+                <div style={{ display: 'flex', gap: '0.5rem', marginBottom: '1rem', flexWrap: 'wrap' }}>
+                  {[
+                    { id: 'all', label: `Todos (${systemUsers.length})` },
+                    { id: 'dancer', label: 'Dançarinos' },
+                    { id: 'judge', label: 'Jurados' },
+                    { id: 'dj', label: 'DJs' },
+                    { id: 'mc', label: 'MCs' },
+                    { id: 'production', label: 'Produção' }
+                  ].map(tabItem => (
+                    <button
+                      key={tabItem.id}
+                      type="button"
+                      onClick={() => setRoleFilter(tabItem.id)}
+                      style={{
+                        padding: '0.35rem 0.8rem',
+                        borderRadius: '20px',
+                        fontSize: '0.75rem',
+                        fontWeight: '600',
+                        cursor: 'pointer',
+                        border: roleFilter === tabItem.id ? '1px solid #ffb300' : '1px solid var(--border-light)',
+                        backgroundColor: roleFilter === tabItem.id ? 'rgba(255, 179, 0, 0.15)' : 'var(--bg-primary)',
+                        color: roleFilter === tabItem.id ? '#ffb300' : 'var(--text-secondary)',
+                        transition: 'all 0.2s ease'
+                      }}
+                    >
+                      {tabItem.label}
+                    </button>
+                  ))}
+                </div>
+
+                {/* Input de Busca */}
+                <div style={{ position: 'relative', marginBottom: '1.25rem' }}>
+                  <input
+                    type="text"
+                    className="form-input"
+                    placeholder="🔍 Pesquisar dançarino por nome, nome artístico, e-mail ou crew..."
+                    value={searchUserQuery}
+                    onChange={(e) => setSearchUserQuery(e.target.value)}
+                    style={{ paddingLeft: '2.4rem', fontSize: '0.85rem' }}
+                  />
+                  <Search size={16} style={{ position: 'absolute', left: '0.8rem', top: '50%', transform: 'translateY(-50%)', color: 'var(--text-muted)' }} />
+                </div>
+
+                {/* Grid da Lista de Dançarinos */}
+                {loadingSystemUsers ? (
+                  <div style={{ padding: '2rem', textAlign: 'center', color: 'var(--text-muted)', fontSize: '0.85rem' }}>
+                    Carregando lista de dançarinos cadastrados no sistema...
+                  </div>
+                ) : (
+                  (() => {
+                    const filteredList = systemUsers.filter(u => {
+                      if (roleFilter === 'dancer' && u.role !== 'dancer' && u.role !== 'dancarino' && u.role !== 'user' && u.role) return false;
+                      if (roleFilter === 'judge' && u.role !== 'judge') return false;
+                      if (roleFilter === 'dj' && u.role !== 'dj') return false;
+                      if (roleFilter === 'mc' && u.role !== 'mc') return false;
+                      if (roleFilter === 'production' && u.role !== 'production' && u.role !== 'producao') return false;
+                      if (!searchUserQuery.trim()) return true;
+                      const query = searchUserQuery.toLowerCase();
+                      const nome = (u.nome || '').toLowerCase();
+                      const artistico = (u.nome_artistico || '').toLowerCase();
+                      const email = (u.email || '').toLowerCase();
+                      const crew = (u.crew_grupo || '').toLowerCase();
+                      return nome.includes(query) || artistico.includes(query) || email.includes(query) || crew.includes(query);
+                    });
+
+                    if (filteredList.length === 0) {
+                      return (
+                        <div style={{ padding: '1.5rem', textAlign: 'center', backgroundColor: 'var(--bg-primary)', borderRadius: '6px', border: '1px dashed var(--border-medium)', color: 'var(--text-muted)', fontSize: '0.85rem' }}>
+                          Nenhum dançarino encontrado com este filtro na lista do sistema.
+                        </div>
+                      );
+                    }
+
+                    return (
+                      <div style={{
+                        display: 'grid',
+                        gridTemplateColumns: 'repeat(auto-fill, minmax(250px, 1fr))',
+                        gap: '0.75rem',
+                        maxHeight: '380px',
+                        overflowY: 'auto',
+                        paddingRight: '0.3rem'
+                      }}>
+                        {filteredList.map(u => {
+                          const isAlreadyAdded = camp.participantes?.some(p =>
+                            p.detalhesUsuario?.email?.toLowerCase() === u.email?.toLowerCase() ||
+                            p.email?.toLowerCase() === u.email?.toLowerCase() ||
+                            p.usuario_id === u.id
+                          );
+                          const isSelected = selectedSystemUser?.id === u.id;
+
+                          return (
+                            <div
+                              key={u.id}
+                              style={{
+                                backgroundColor: isAlreadyAdded ? 'rgba(52, 199, 89, 0.08)' : isSelected ? 'rgba(255, 179, 0, 0.15)' : 'var(--bg-primary)',
+                                border: isAlreadyAdded ? '1px solid #34c759' : isSelected ? '2px solid #ffb300' : '1px solid var(--border-medium)',
+                                borderRadius: '8px',
+                                padding: '0.85rem',
+                                display: 'flex',
+                                flexDirection: 'column',
+                                justifyContent: 'space-between',
+                                gap: '0.75rem',
+                                transition: 'all 0.2s ease'
+                              }}
+                            >
+                              <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
+                                {u.foto_url ? (
+                                  <img
+                                    src={u.foto_url}
+                                    alt=""
+                                    style={{ width: '44px', height: '44px', borderRadius: '50%', objectFit: 'cover', border: '1px solid var(--border-medium)' }}
+                                  />
+                                ) : (
+                                  <div style={{
+                                    width: '44px',
+                                    height: '44px',
+                                    borderRadius: '50%',
+                                    background: 'linear-gradient(135deg, #2a2a40, #1f1f30)',
+                                    border: '1px solid var(--border-medium)',
+                                    display: 'flex',
+                                    alignItems: 'center',
+                                    justifyContent: 'center',
+                                    color: '#ffb300',
+                                    fontWeight: 'bold',
+                                    fontSize: '1rem'
+                                  }}>
+                                    {(u.nome_artistico || u.nome || 'U').charAt(0).toUpperCase()}
+                                  </div>
+                                )}
+                                <div style={{ overflow: 'hidden', flex: 1 }}>
+                                  <div style={{ fontWeight: '700', fontSize: '0.9rem', color: 'var(--text-primary)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                                    {u.nome_artistico || u.nome}
+                                  </div>
+                                  <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                                    {u.email}
+                                  </div>
+                                  {u.crew_grupo && (
+                                    <div style={{ fontSize: '0.7rem', color: '#ffb300', fontWeight: '500', marginTop: '2px' }}>
+                                      Crew: {u.crew_grupo}
+                                    </div>
+                                  )}
+                                </div>
+                              </div>
+
+                              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderTop: '1px solid var(--border-light)', paddingTop: '0.6rem' }}>
+                                <span style={{
+                                  fontSize: '0.68rem',
+                                  padding: '2px 6px',
+                                  borderRadius: '4px',
+                                  backgroundColor: 'rgba(255, 255, 255, 0.05)',
+                                  color: 'var(--text-secondary)',
+                                  textTransform: 'uppercase',
+                                  fontWeight: '600'
+                                }}>
+                                  {u.role === 'dancer' || u.role === 'dancarino' ? 'Dançarino' : u.role}
+                                </span>
+
+                                {isAlreadyAdded ? (
+                                  <span style={{
+                                    fontSize: '0.72rem',
+                                    color: '#34c759',
+                                    fontWeight: '700',
+                                    display: 'flex',
+                                    alignItems: 'center',
+                                    gap: '4px'
+                                  }}>
+                                    ✓ Já Adicionado
+                                  </span>
+                                ) : (
+                                  <div style={{ display: 'flex', gap: '0.4rem' }}>
+                                    <button
+                                      type="button"
+                                      onClick={() => handleSelectSystemUser(u)}
+                                      className="btn btn-secondary"
+                                      style={{ fontSize: '0.7rem', padding: '0.25rem 0.5rem', border: isSelected ? '1px solid #ffb300' : undefined }}
+                                      title="Selecionar para editar cache/detalhes no formulário abaixo"
+                                    >
+                                      {isSelected ? '✓ Selecionado' : 'Selecionar'}
+                                    </button>
+                                    <button
+                                      type="button"
+                                      onClick={() => handleQuickAddParticipant(u)}
+                                      className="btn btn-primary"
+                                      style={{ fontSize: '0.7rem', padding: '0.25rem 0.55rem', fontWeight: '700' }}
+                                      title="Adicionar instantaneamente à competição"
+                                    >
+                                      + Adicionar Direto
+                                    </button>
+                                  </div>
+                                )}
+                              </div>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    );
+                  })()
+                )}
+              </div>
+
+              <form onSubmit={handleAddParticipant} style={{
+                backgroundColor: 'var(--bg-secondary)',
+                padding: '1.25rem',
+                borderRadius: '6px',
+                border: '1px solid var(--border-medium)',
+                marginBottom: '1.5rem'
+              }}>
+                <h4 style={{ marginBottom: '1rem', fontSize: '0.9rem' }}>Adicionar ou Personalizar Colaborador / Dançarino</h4>
+                
+                <div className="form-group">
                 <label className="form-label">E-mail do Usuário</label>
                 <input
                   type="email"
@@ -893,7 +1223,9 @@ export default function ChampionshipDetails({ championshipId, navigateTo }) {
                 </button>
               </div>
             </form>
+            </div>
           )}
+
 
           {/* Participants List */}
           <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
@@ -976,6 +1308,29 @@ export default function ChampionshipDetails({ championshipId, navigateTo }) {
                             {copiedId === p.id ? <Check size={12} /> : <Copy size={12} />}
                             {copiedId === p.id ? 'Copiado!' : 'Copiar Link QR'}
                           </button>
+                          <span style={{ color: 'var(--text-muted)', fontSize: '0.75rem' }}>|</span>
+                          <a
+                            href={(() => {
+                              const origin = (camp?.localIp && camp.localIp !== 'localhost')
+                                ? `http://${camp.localIp}:5173`
+                                : window.location.origin;
+                              return `${origin}${window.location.pathname}#complete-registration/${p.id}`;
+                            })()}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            style={{
+                              color: '#ffb300',
+                              fontSize: '0.75rem',
+                              display: 'flex',
+                              alignItems: 'center',
+                              gap: '2px',
+                              textDecoration: 'underline',
+                              fontWeight: '600'
+                            }}
+                            title="Abrir perfil/cadastro em uma aba separada"
+                          >
+                            🔗 Abrir Link QR
+                          </a>
                           <span style={{ color: 'var(--text-muted)', fontSize: '0.75rem' }}>|</span>
                           <button
                             onClick={() => handleOpenManualRegistration(p)}
@@ -1812,6 +2167,46 @@ function ParticipationRequestsSection({ championshipId, token, showAlert, fetchD
   const [showSection, setShowSection] = useState(false);
   const [inviteEmail, setInviteEmail] = useState('');
   const [invitingAll, setInvitingAll] = useState(false);
+  const [showSystemDancers, setShowSystemDancers] = useState(false);
+  const [systemDancersList, setSystemDancersList] = useState([]);
+  const [searchDancerQuery, setSearchDancerQuery] = useState('');
+
+  const fetchSystemDancers = async () => {
+    try {
+      const res = await fetch('http://localhost:5000/api/users/all', {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      if (res.ok) {
+        const data = await res.json();
+        setSystemDancersList(data);
+      }
+    } catch (err) {
+      console.error(err);
+    }
+  };
+
+  const handleInviteDancerCard = async (u) => {
+    try {
+      const res = await fetch(`http://localhost:5000/api/championships/${championshipId}/invite`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`
+        },
+        body: JSON.stringify({ email: u.email })
+      });
+      if (res.ok) {
+        const data = await res.json();
+        showAlert('SUCESSO', `Convite enviado para ${u.nome_artistico || u.nome}!`);
+        fetchRequests();
+      } else {
+        const err = await res.json();
+        showAlert('ERRO', err.error || 'Erro ao convidar.');
+      }
+    } catch (err) {
+      console.error(err);
+    }
+  };
 
   const fetchRequests = async () => {
     try {
@@ -1965,7 +2360,96 @@ function ParticipationRequestsSection({ championshipId, token, showAlert, fetchD
             >
               {invitingAll ? 'Enviando...' : '📢 Convidar Todos os Usuários'}
             </button>
+            <button
+              className="btn btn-secondary"
+              style={{ fontSize: '0.75rem', padding: '0.4rem 0.8rem', whiteSpace: 'nowrap', borderColor: '#ffb300', color: '#ffb300' }}
+              onClick={() => {
+                if (!showSystemDancers && systemDancersList.length === 0) fetchSystemDancers();
+                setShowSystemDancers(!showSystemDancers);
+              }}
+            >
+              📋 Ver Lista de Dançarinos do Sistema
+            </button>
           </div>
+
+          {/* Lista de Dançarinos do Sistema em Convites */}
+          {showSystemDancers && (
+            <div style={{
+              backgroundColor: 'var(--bg-primary)',
+              border: '1px solid #ffb300',
+              borderRadius: '8px',
+              padding: '1rem',
+              marginBottom: '1.5rem'
+            }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.75rem' }}>
+                <h4 style={{ fontSize: '0.9rem', color: '#ffb300', fontFamily: 'var(--font-mono)' }}>
+                  💃 TODOS OS DANÇARINOS CADASTRADOS NO SISTEMA
+                </h4>
+                <button
+                  type="button"
+                  onClick={() => setShowSystemDancers(false)}
+                  className="btn btn-secondary"
+                  style={{ fontSize: '0.7rem', padding: '0.25rem 0.5rem' }}
+                >
+                  Fechar Lista
+                </button>
+              </div>
+              <input
+                type="text"
+                className="form-input"
+                placeholder="🔍 Pesquisar por nome ou e-mail..."
+                value={searchDancerQuery}
+                onChange={(e) => setSearchDancerQuery(e.target.value)}
+                style={{ marginBottom: '1rem', fontSize: '0.8rem' }}
+              />
+              <div style={{
+                display: 'grid',
+                gridTemplateColumns: 'repeat(auto-fill, minmax(230px, 1fr))',
+                gap: '0.75rem',
+                maxHeight: '280px',
+                overflowY: 'auto'
+              }}>
+                {systemDancersList
+                  .filter(u => {
+                    if (!searchDancerQuery.trim()) return true;
+                    const q = searchDancerQuery.toLowerCase();
+                    return (u.nome || '').toLowerCase().includes(q) || (u.nome_artistico || '').toLowerCase().includes(q) || (u.email || '').toLowerCase().includes(q);
+                  })
+                  .map(u => (
+                    <div
+                      key={u.id}
+                      style={{
+                        padding: '0.75rem',
+                        backgroundColor: 'var(--bg-secondary)',
+                        borderRadius: '6px',
+                        border: '1px solid var(--border-medium)',
+                        display: 'flex',
+                        flexDirection: 'column',
+                        justifyContent: 'space-between',
+                        gap: '0.5rem'
+                      }}
+                    >
+                      <div>
+                        <div style={{ fontWeight: '700', fontSize: '0.85rem' }}>
+                          {u.nome_artistico || u.nome}
+                        </div>
+                        <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)' }}>
+                          {u.email}
+                        </div>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => handleInviteDancerCard(u)}
+                        className="btn btn-primary"
+                        style={{ fontSize: '0.7rem', padding: '0.3rem 0.6rem', alignSelf: 'start' }}
+                      >
+                        ✉️ Convidar
+                      </button>
+                    </div>
+                  ))}
+              </div>
+            </div>
+          )}
 
           {/* Pending Requests */}
           {pendingRequests.length > 0 && (

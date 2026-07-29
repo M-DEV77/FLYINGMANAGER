@@ -20,7 +20,48 @@ const io = new Server(server, {
 // Middlewares
 app.use(cors());
 app.use(express.json());
-app.use('/uploads', express.static(path.join(__dirname, '../uploads')));
+
+// Ensure upload directories exist
+const fs = require('fs');
+['avatars', 'championships', 'leagues', 'general'].forEach(subDir => {
+  const dirPath = path.join(__dirname, '../uploads', subDir);
+  if (!fs.existsSync(dirPath)) {
+    fs.mkdirSync(dirPath, { recursive: true });
+  }
+});
+
+// CORS middleware for static assets
+app.use('/uploads', (req, res, next) => {
+  res.header('Access-Control-Allow-Origin', '*');
+  res.header('Access-Control-Allow-Headers', '*');
+  res.header('Access-Control-Allow-Methods', 'GET, OPTIONS');
+  if (req.method === 'OPTIONS') return res.sendStatus(200);
+  next();
+});
+
+// Serve root uploads and subdirectories
+const uploadsBasePath = path.join(__dirname, '../uploads');
+app.use('/uploads', express.static(uploadsBasePath));
+
+// Dynamic fallback route if express.static misses (handles path mismatches cleanly)
+app.get('/uploads/*', (req, res) => {
+  const filename = path.basename(req.params[0] || req.path);
+  const possiblePaths = [
+    path.join(uploadsBasePath, filename),
+    path.join(uploadsBasePath, 'avatars', filename),
+    path.join(uploadsBasePath, 'championships', filename),
+    path.join(uploadsBasePath, 'leagues', filename),
+    path.join(uploadsBasePath, 'general', filename)
+  ];
+
+  for (const filePath of possiblePaths) {
+    if (fs.existsSync(filePath) && fs.statSync(filePath).isFile()) {
+      return res.sendFile(filePath);
+    }
+  }
+
+  return res.status(404).send('Imagem não encontrada');
+});
 
 // Routes
 app.use('/api', apiRoutes);

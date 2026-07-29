@@ -57,7 +57,11 @@ module.exports = (io) => {
           dancer2Name
         });
 
-        // 2. Clear any previous confirmations and set up tracking for this entry
+        // 2. Clear all previous confirmations for all entries of this battle and set up fresh tracking
+        for (let i = 0; i < total; i++) {
+          confirmations.delete(getConfirmationKey(battleId, i));
+        }
+
         const key = getConfirmationKey(battleId, entryIndex);
         confirmations.set(key, {
           confirmed: new Set(),
@@ -109,6 +113,15 @@ module.exports = (io) => {
         entryIndex,
         confirmedJudgeIds: Array.from(tracking.confirmed),
         confirmedJudgeNames: [], // Will be filled client-side
+        totalJudges: tracking.totalJudges
+      });
+
+      io.to(`championship_${championshipId}`).emit('judge_confirmed', {
+        battleId,
+        entryIndex,
+        juradoId,
+        juradoNome,
+        confirmedJudgeIds: Array.from(tracking.confirmed),
         totalJudges: tracking.totalJudges
       });
 
@@ -186,14 +199,12 @@ module.exports = (io) => {
       }
     });
 
-    // Judge submits their vote
-    socket.on('submit_vote', async ({ championshipId, battleId, roundNumber, juradoId, juradoNome, dancarinoId, notaCorpo, notaMente, notaAlma }) => {
-      try {
-        const corpo = parseFloat(notaCorpo);
-        const mente = parseFloat(notaMente);
-        const alma = parseFloat(notaAlma);
-        const total = parseFloat(((corpo + mente + alma) / 3).toFixed(2));
+    // In-memory queue for non-blocking DB persistence of live votes
+    const pendingDbVotes = new Map();
 
+    const saveVoteToDb = async (votePayload) => {
+      try {
+        const { battleId, roundNumber, juradoId, dancarinoId, corpo, mente, alma, total } = votePayload;
         const [voto, created] = await Voto.findOrCreate({
           where: { batalha_id: battleId, round_numero: roundNumber, jurado_id: juradoId, dancarino_id: dancarinoId },
           defaults: { nota_corpo: corpo, nota_mente: mente, nota_alma: alma, nota_total: total }
@@ -206,13 +217,27 @@ module.exports = (io) => {
           voto.nota_total = total;
           await voto.save();
         }
+      } catch (err) {
+        console.error('Error saving debounced vote to DB:', err);
+      }
+    };
 
+    // Judge submits their vote
+    socket.on('submit_vote', async ({ championshipId, battleId, roundNumber, juradoId, juradoNome, dancarinoId, notaCorpo, notaMente, notaAlma }) => {
+      try {
+        const corpo = parseFloat(notaCorpo);
+        const mente = parseFloat(notaMente);
+        const alma = parseFloat(notaAlma);
+        const total = parseFloat(((corpo + mente + alma) / 3).toFixed(2));
+
+        // 1. Instantly broadcast live vote to room for zero-latency UI updates
         io.to(`championship_${championshipId}`).emit('vote_received', {
           battleId, roundNumber, juradoId, juradoNome, dancarinoId,
           notaCorpo: corpo, notaMente: mente, nota_alma: alma, notaTotal: total
         });
 
-        console.log(`Vote from Judge ${juradoNome} for Dancer ${dancarinoId} in Battle ${battleId} R${roundNumber} (Total: ${total})`);
+        // 2. Persist to DB asynchronously in background immediately
+        saveVoteToDb({ battleId, roundNumber, juradoId, dancarinoId, corpo, mente, alma, total });
       } catch (error) {
         console.error('Error submitting vote:', error);
         socket.emit('error_message', { message: 'Erro ao salvar o seu voto.' });

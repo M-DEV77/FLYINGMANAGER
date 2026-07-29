@@ -1,6 +1,7 @@
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 const { Usuario, SolicitacaoCreator } = require('../models');
+const { Op } = require('sequelize');
 
 const JWT_SECRET = process.env.JWT_SECRET || 'flyingmanager_secret_key_12345';
 
@@ -329,6 +330,37 @@ class AuthController {
     } catch (error) {
       console.error(error);
       return res.status(500).json({ error: 'Erro ao processar solicitação.' });
+    }
+  }
+
+  // Listar todos os dançarinos cadastrados no sistema (acessível por usuários autenticados)
+  async listDancers(req, res) {
+    try {
+      const dancarinos = await Usuario.findAll({
+        where: {
+          role: { [Op.in]: ['dancer', 'dancarino'] }
+        },
+        attributes: { exclude: ['senha_hash'] },
+        order: [['nome_artistico', 'ASC'], ['nome', 'ASC']]
+      });
+      return res.json(dancarinos);
+    } catch (error) {
+      console.error(error);
+      return res.status(500).json({ error: 'Erro ao listar dançarinos.' });
+    }
+  }
+
+  // Listar todos os usuários cadastrados (para painel de adição de participantes)
+  async listPublicUsers(req, res) {
+    try {
+      const usuarios = await Usuario.findAll({
+        attributes: { exclude: ['senha_hash'] },
+        order: [['nome', 'ASC']]
+      });
+      return res.json(usuarios);
+    } catch (error) {
+      console.error(error);
+      return res.status(500).json({ error: 'Erro ao listar usuários.' });
     }
   }
 }

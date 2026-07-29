@@ -13,6 +13,7 @@ export default function Presenter({ championshipId, navigateTo }) {
   // Modals state
   const [isGenerateEliminatoryModalOpen, setIsGenerateEliminatoryModalOpen] = useState(false);
   const [isGenerateBracketModalOpen, setIsGenerateBracketModalOpen] = useState(false);
+  const [isResetBracketModalOpen, setIsResetBracketModalOpen] = useState(false);
 
   // Championship & Battles state
   const [camp, setCamp] = useState(null);
@@ -347,6 +348,51 @@ export default function Presenter({ championshipId, navigateTo }) {
       viewMode: mode,
       activeBattleId: parseInt(activeBattleId)
     });
+  };
+
+  const handleAdvanceBracketWinners = async () => {
+    try {
+      const res = await fetch(`http://localhost:5000/api/championships/${championshipId}/advance-winners`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`
+        }
+      });
+      if (res.ok) {
+        showAlert('SUCESSO', 'Vencedores das chaves avançados com sucesso para a próxima fase!');
+        fetchBattles();
+      } else {
+        showAlert('ERRO', 'Erro ao avançar vencedores das chaves.');
+      }
+    } catch (err) {
+      console.error(err);
+      showAlert('ERRO', 'Erro de conexão ao avançar vencedores.');
+    }
+  };
+
+  const handleResetBracketConfirm = async () => {
+    try {
+      const res = await fetch(`http://localhost:5000/api/championships/${championshipId}/reset-bracket`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`
+        }
+      });
+      if (res.ok) {
+        showAlert('SUCESSO', 'Campeonato resetado com sucesso! O chaveamento foi reiniciado do zero.');
+        setIsResetBracketModalOpen(false);
+        setActiveBattleId(null);
+        fetchBattles();
+      } else {
+        const err = await res.json();
+        showAlert('ERRO', err.error || 'Erro ao resetar o chaveamento.');
+      }
+    } catch (err) {
+      console.error(err);
+      showAlert('ERRO', 'Erro de conexão ao resetar chaveamento.');
+    }
   };
 
   // Modals callbacks
@@ -897,6 +943,22 @@ export default function Presenter({ championshipId, navigateTo }) {
                     </button>
 
                     <button
+                      onClick={() => handleViewChange('champion')}
+                      className="btn"
+                      style={{
+                        justifyContent: 'start',
+                        backgroundColor: viewMode === 'champion' ? '#ffb300' : 'var(--bg-secondary)',
+                        color: viewMode === 'champion' ? '#000' : '#ffb300',
+                        border: '1px solid #ffb300',
+                        padding: '0.6rem 0.8rem',
+                        fontSize: '0.8rem',
+                        fontWeight: 'bold'
+                      }}
+                    >
+                      <Trophy size={14} style={{ marginRight: '0.25rem' }} /> 🏆 Mostrar Tela do Campeão / Pódio
+                    </button>
+
+                    <button
                       onClick={() => handleViewChange('live_camera')}
                       className="btn"
                       style={{
@@ -1051,6 +1113,22 @@ export default function Presenter({ championshipId, navigateTo }) {
                 >
                   <Trophy size={14} /> Finalizar Classificatória & Gerar Bracket
                 </button>
+
+                <button
+                  onClick={handleAdvanceBracketWinners}
+                  className="btn btn-secondary"
+                  style={{ display: 'flex', gap: '4px', alignItems: 'center', padding: '0.5rem 1rem', fontSize: '0.8rem', borderColor: '#ffb300', color: '#ffb300', fontWeight: 'bold' }}
+                >
+                  <Trophy size={14} /> 🏆 Avançar Vencedores das Chaves
+                </button>
+
+                <button
+                  onClick={() => setIsResetBracketModalOpen(true)}
+                  className="btn btn-secondary"
+                  style={{ display: 'flex', gap: '4px', alignItems: 'center', padding: '0.5rem 1rem', fontSize: '0.8rem', borderColor: '#ef4444', color: '#ef4444', fontWeight: 'bold' }}
+                >
+                  <RefreshCw size={14} /> 🔄 Resetar Campeonato / Do Zero
+                </button>
               </div>
             </div>
           )}
@@ -1074,6 +1152,14 @@ export default function Presenter({ championshipId, navigateTo }) {
         onConfirm={handleGenerateBracketConfirm}
         title="Iniciar Chaves Oficiais" 
         message="Deseja iniciar as chaves oficiais para esta competição (seeding dos dançarinos bypass + classificados por pontuação)?" 
+      />
+
+      <ConfirmModal 
+        isOpen={isResetBracketModalOpen} 
+        onClose={() => setIsResetBracketModalOpen(false)} 
+        onConfirm={handleResetBracketConfirm}
+        title="Resetar Campeonato do Zero" 
+        message="ATENÇÃO: Deseja REALMENTE resetar todo o campeonato? Todas as batalhas, notas e votos acumulados serão apagados permanentemente para começar o chaveamento do zero!" 
       />
 
       {/* Embedded Animations helper styles */}

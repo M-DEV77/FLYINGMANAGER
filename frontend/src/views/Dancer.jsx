@@ -3,9 +3,10 @@ import { useAuth } from '../context/AuthContext';
 import { useSocket } from '../context/SocketContext';
 import { ShieldAlert, User, Music, HelpCircle, Zap, Trophy } from 'lucide-react';
 import { useModal } from '../context/ModalContext';
+import { getImgUrl } from '../utils/imageUrl';
 
 export default function Dancer({ championshipId }) {
-  const { user, token } = useAuth();
+  const { user, setUser, token } = useAuth();
   const socket = useSocket();
   const { showAlert } = useModal();
 
@@ -191,6 +192,7 @@ export default function Dancer({ championshipId }) {
 
     const formData = new FormData();
     formData.append('image', file);
+    formData.append('type', 'avatars');
 
     try {
       const res = await fetch('http://localhost:5000/api/upload', {
@@ -233,6 +235,7 @@ export default function Dancer({ championshipId }) {
       });
 
       if (res.ok) {
+        if (setUser) setUser(prev => prev ? { ...prev, foto_url: fotoUrl } : prev);
         showAlert('SUCESSO', 'Perfil atualizado com sucesso!');
         setShowEditProfile(false);
         fetchChampionshipDetails();
@@ -306,7 +309,7 @@ export default function Dancer({ championshipId }) {
 
           {user.foto_url ? (
             <img
-              src={user.foto_url}
+              src={getImgUrl(user.foto_url)}
               alt={user.nome}
               style={{ 
                 width: '90px', 
@@ -604,92 +607,204 @@ export default function Dancer({ championshipId }) {
       {activeTab === 'arena' ? (
         isFighting && activeBattle ? (
           // Active battle view
-          <div style={{ display: 'flex', flexDirection: 'column', flex: 1, justifyContent: 'space-between', animation: 'fadeIn 0.3s ease' }}>
-            <div className="card" style={{ border: '2px solid #ff453a', padding: '1.5rem', textAlign: 'center', backgroundColor: '#2c0f0f' }}>
-              <span style={{ fontFamily: 'var(--font-mono)', fontSize: '0.9rem', color: '#ff453a', fontWeight: '800', textTransform: 'uppercase', letterSpacing: '0.1em' }}>
-                ⚡ SUA BATALHA ESTÁ ATIVA AGORA! ⚡
-              </span>
-              <h1 style={{ fontSize: '2.5rem', fontWeight: '900', margin: '1rem 0' }}>
-                PISQUE NA PISTA!
-              </h1>
-              
-              {opponent && (
-                <div style={{ margin: '1.5rem 0', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '0.5rem' }}>
-                  <span style={{ fontSize: '0.85rem', color: 'var(--text-secondary)' }}>SEU OPONENTE:</span>
-                  {opponent.foto_url ? (
-                    <img
-                      src={opponent.foto_url}
-                      alt={opponent.nome}
-                      style={{ width: '80px', height: '80px', borderRadius: '50%', objectFit: 'cover', border: '2px solid var(--border-medium)' }}
-                    />
-                  ) : (
-                    <div style={{ width: '80px', height: '80px', borderRadius: '50%', backgroundColor: 'var(--bg-secondary)', display: 'flex', justifyContent: 'center', alignItems: 'center' }}>
-                      <User size={36} style={{ color: 'var(--text-secondary)' }} />
+          (() => {
+            const isSideA = activeBattle?.competidores?.[0]?.usuario_id === user.id;
+            const colorSide = isSideA ? (championship?.cor_lado_a || '#ff9500') : (championship?.cor_lado_b || '#007aff');
+            const sideLabel = isSideA ? 'LADO A' : 'LADO B';
+            const N = championship?.tamanho_chaveamento || 8;
+            const bracketSlot = activeBattle?.bracket_slot;
+
+            const getFaseName = (s) => {
+              if (!s) return 'Fase de Chaves';
+              if (s === N - 1) return 'Grande Final 🏆';
+              if (N <= 4) return 'Semi-Final';
+              if (N <= 8) return s <= 4 ? 'Quartas de Final' : 'Semi-Final';
+              if (N <= 16) return s <= 8 ? 'Oitavas de Final' : s <= 12 ? 'Quartas de Final' : 'Semi-Final';
+              if (N <= 32) return s <= 16 ? 'Fase de 32' : s <= 24 ? 'Oitavas de Final' : s <= 28 ? 'Quartas de Final' : 'Semi-Final';
+              return `Slot #${s}`;
+            };
+
+            const faseName = getFaseName(bracketSlot);
+
+            return (
+              <div style={{ display: 'flex', flexDirection: 'column', flex: 1, justifyContent: 'space-between', animation: 'fadeIn 0.3s ease' }}>
+                
+                {/* Voting Color & Bracket Position Badge */}
+                <div style={{
+                  backgroundColor: colorSide,
+                  color: '#000',
+                  padding: '1.25rem 1rem',
+                  borderRadius: '12px',
+                  marginBottom: '1rem',
+                  textAlign: 'center',
+                  boxShadow: `0 0 24px ${colorSide}88`,
+                  border: '2px solid rgba(255,255,255,0.6)'
+                }}>
+                  <span style={{ fontSize: '0.75rem', textTransform: 'uppercase', fontWeight: '900', letterSpacing: '0.1em', opacity: 0.85 }}>
+                    SUA COR NA VOTAÇÃO DOS JURADOS
+                  </span>
+                  <h2 style={{ fontSize: '2rem', fontWeight: '900', margin: '0.25rem 0', fontFamily: 'var(--font-mono)' }}>
+                    {sideLabel}
+                  </h2>
+                  <div style={{
+                    display: 'inline-block',
+                    backgroundColor: 'rgba(0, 0, 0, 0.3)',
+                    color: '#ffffff',
+                    padding: '0.4rem 1rem',
+                    borderRadius: '20px',
+                    fontSize: '0.85rem',
+                    fontWeight: '800',
+                    marginTop: '0.35rem'
+                  }}>
+                    📍 Posição: Batalha #{bracketSlot || 1} — {faseName}
+                  </div>
+                </div>
+
+                <div className="card" style={{ border: `2px solid ${colorSide}`, padding: '1.25rem', textAlign: 'center', backgroundColor: '#141416' }}>
+                  <span style={{ fontFamily: 'var(--font-mono)', fontSize: '0.9rem', color: colorSide, fontWeight: '800', textTransform: 'uppercase', letterSpacing: '0.1em' }}>
+                    ⚡ SUA BATALHA ESTÁ ATIVA AGORA! ⚡
+                  </span>
+                  <h1 style={{ fontSize: '2.2rem', fontWeight: '900', margin: '0.75rem 0' }}>
+                    PISQUE NA PISTA!
+                  </h1>
+                  
+                  {opponent && (
+                    <div style={{ margin: '1.25rem 0', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '0.5rem' }}>
+                      <span style={{ fontSize: '0.85rem', color: 'var(--text-secondary)' }}>SEU OPONENTE:</span>
+                      {opponent.foto_url ? (
+                        <img
+                          src={getImgUrl(opponent.foto_url)}
+                          alt={opponent.nome}
+                          style={{ width: '75px', height: '75px', borderRadius: '50%', objectFit: 'cover', border: '2px solid var(--border-medium)' }}
+                        />
+                      ) : (
+                        <div style={{ width: '75px', height: '75px', borderRadius: '50%', backgroundColor: 'var(--bg-secondary)', display: 'flex', justifyContent: 'center', alignItems: 'center' }}>
+                          <User size={34} style={{ color: 'var(--text-secondary)' }} />
+                        </div>
+                      )}
+                      <strong style={{ fontSize: '1.2rem' }}>{opponent.nome}</strong>
                     </div>
                   )}
-                  <strong style={{ fontSize: '1.25rem' }}>{opponent.nome}</strong>
                 </div>
-              )}
-            </div>
 
-            {/* Active Battle Info */}
-            <div className="card" style={{ margin: '1.5rem 0', textAlign: 'center' }}>
-              <span style={{ fontSize: '0.85rem', color: 'var(--text-secondary)' }}>ROUND {roundNumber}</span>
-              <div style={{ fontSize: '4rem', fontWeight: '900', fontFamily: 'var(--font-mono)', margin: '0.5rem 0', color: timer <= 10 ? '#ff453a' : 'var(--text-primary)' }}>
-                {timer}s
+                {/* Active Battle Info */}
+                <div className="card" style={{ margin: '1rem 0', textAlign: 'center' }}>
+                  <span style={{ fontSize: '0.85rem', color: 'var(--text-secondary)' }}>ROUND {roundNumber}</span>
+                  <div style={{ fontSize: '3.5rem', fontWeight: '900', fontFamily: 'var(--font-mono)', margin: '0.25rem 0', color: timer <= 10 ? '#ff453a' : 'var(--text-primary)' }}>
+                    {timer}s
+                  </div>
+                  {musica && (
+                    <p style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.5rem', fontSize: '0.85rem', color: 'var(--text-secondary)' }}>
+                      <Music size={14} /> Música: {musica}
+                    </p>
+                  )}
+                </div>
+
+                <div style={{ padding: '0.75rem', textAlign: 'center', color: 'var(--text-secondary)', fontSize: '0.8rem' }}>
+                  Aguarde o encerramento do round pelo DJ e MC. Suas notas serão computadas automaticamente.
+                </div>
               </div>
-              {musica && (
-                <p style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.5rem', fontSize: '0.9rem', color: 'var(--text-secondary)' }}>
-                  <Music size={14} /> Música: {musica}
-                </p>
-              )}
-            </div>
-
-            <div style={{ padding: '1rem', textAlign: 'center', color: 'var(--text-secondary)', fontSize: '0.85rem' }}>
-              Aguarde o encerramento do round pelo DJ e MC. Suas notas serão computadas automaticamente.
-            </div>
-          </div>
+            );
+          })()
         ) : (
           // Waiting view
-          <div style={{ display: 'flex', flexDirection: 'column', flex: 1, justifyContent: 'center', gap: '1.5rem' }}>
-            <div className="card" style={{ textAlign: 'center', padding: '3rem 1.5rem' }}>
-              {user.foto_url ? (
-                <img
-                  src={user.foto_url}
-                  alt={user.nome}
-                  style={{ width: '100px', height: '100px', borderRadius: '50%', objectFit: 'cover', margin: '0 auto 1.5rem', border: '3px solid var(--border-medium)' }}
-                />
-              ) : (
-                <div style={{ width: '100px', height: '100px', borderRadius: '50%', backgroundColor: 'var(--bg-secondary)', display: 'flex', justifyContent: 'center', alignItems: 'center', margin: '0 auto 1.5rem' }}>
-                  <User size={48} style={{ color: 'var(--text-secondary)' }} />
-                </div>
-              )}
-              
-              <h3 style={{ fontFamily: 'var(--font-mono)', fontSize: '1.25rem', marginBottom: '0.5rem' }}>
-                TELA DE ESPERA
-              </h3>
-              <p style={{ color: 'var(--text-secondary)', fontSize: '0.9rem', lineHeight: '1.5', marginBottom: '1.5rem' }}>
-                Você está na lista de participantes. Aguarde a produção alocar você em uma eliminatória ou na fase de chaveamento principal.
-              </p>
-              <div style={{ fontSize: '0.8rem', color: 'var(--text-secondary)', backgroundColor: 'var(--bg-secondary)', padding: '0.75rem', borderRadius: '6px', border: '1px solid var(--border-light)' }}>
-                Consulte o status da sua inscrição e seu perfil na aba <strong>Meu Perfil</strong>.
-              </div>
-            </div>
+          (() => {
+            const N = championship?.tamanho_chaveamento || 8;
+            const getFaseName = (s) => {
+              if (!s) return 'Fase de Chaves';
+              if (s === N - 1) return 'Grande Final 🏆';
+              if (N <= 4) return 'Semi-Final';
+              if (N <= 8) return s <= 4 ? 'Quartas de Final' : 'Semi-Final';
+              if (N <= 16) return s <= 8 ? 'Oitavas de Final' : s <= 12 ? 'Quartas de Final' : 'Semi-Final';
+              if (N <= 32) return s <= 16 ? 'Fase de 32' : s <= 24 ? 'Oitavas de Final' : s <= 28 ? 'Quartas de Final' : 'Semi-Final';
+              return `Slot #${s}`;
+            };
 
-            {activeBattle && (
-              <div className="card" style={{ border: '1px solid var(--border-medium)', padding: '1rem' }}>
-                <span style={{ fontSize: '0.75rem', textTransform: 'uppercase', color: '#ffb300', fontWeight: '700' }}>
-                  Batalha Atual no Telão:
-                </span>
-                <p style={{ fontWeight: '600', fontSize: '0.95rem', marginTop: '0.25rem' }}>
-                  {activeBattle.competidores?.[0]?.dançarino?.nome || 'Dançarino 1'} vs {activeBattle.competidores?.[1]?.dançarino?.nome || 'Dançarino 2'}
-                </p>
-                <p style={{ fontSize: '0.8rem', color: 'var(--text-secondary)', marginTop: '0.25rem' }}>
-                  Round {roundNumber} - Restando: {timer}s
-                </p>
+            const myBracketBattle = championship?.batalhas?.find(b => 
+              b.fase === 'chaves' && b.competidores?.some(c => c.usuario_id === user.id)
+            );
+
+            const isSideA = myBracketBattle?.competidores?.[0]?.usuario_id === user.id;
+            const myColor = myBracketBattle ? (isSideA ? (championship?.cor_lado_a || '#ff9500') : (championship?.cor_lado_b || '#007aff')) : null;
+
+            return (
+              <div style={{ display: 'flex', flexDirection: 'column', flex: 1, justifyContent: 'center', gap: '1.25rem' }}>
+                <div className="card" style={{ textAlign: 'center', padding: '2rem 1.5rem' }}>
+                  {user.foto_url ? (
+                    <img
+                      src={getImgUrl(user.foto_url)}
+                      alt={user.nome}
+                      style={{ width: '90px', height: '90px', borderRadius: '50%', objectFit: 'cover', margin: '0 auto 1.25rem', border: '3px solid var(--border-medium)' }}
+                    />
+                  ) : (
+                    <div style={{ width: '90px', height: '90px', borderRadius: '50%', backgroundColor: 'var(--bg-secondary)', display: 'flex', justifyContent: 'center', alignItems: 'center', margin: '0 auto 1.25rem' }}>
+                      <User size={44} style={{ color: 'var(--text-secondary)' }} />
+                    </div>
+                  )}
+                  
+                  <h3 style={{ fontFamily: 'var(--font-mono)', fontSize: '1.2rem', marginBottom: '0.5rem' }}>
+                    TELA DE ESPERA
+                  </h3>
+
+                  {myBracketBattle ? (
+                    <div style={{
+                      backgroundColor: 'rgba(255, 179, 0, 0.1)',
+                      border: `2px solid ${myColor}`,
+                      borderRadius: '12px',
+                      padding: '1.25rem 1rem',
+                      marginTop: '1rem',
+                      display: 'flex',
+                      flexDirection: 'column',
+                      alignItems: 'center',
+                      gap: '0.5rem'
+                    }}>
+                      <span style={{ fontSize: '0.75rem', textTransform: 'uppercase', color: '#ffb300', fontWeight: '800', letterSpacing: '0.08em' }}>
+                        📍 SUA ALOCAÇÃO NO CHAVEAMENTO
+                      </span>
+                      <h4 style={{ fontSize: '1.3rem', fontWeight: '900', color: '#fff', margin: 0, fontFamily: 'var(--font-mono)' }}>
+                        Batalha #{myBracketBattle.bracket_slot} ({getFaseName(myBracketBattle.bracket_slot)})
+                      </h4>
+                      <div style={{
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: '0.5rem',
+                        backgroundColor: myColor,
+                        color: '#000',
+                        padding: '0.35rem 0.9rem',
+                        borderRadius: '20px',
+                        fontWeight: '800',
+                        fontSize: '0.85rem'
+                      }}>
+                        Representando: {isSideA ? 'LADO A' : 'LADO B'}
+                      </div>
+                    </div>
+                  ) : (
+                    <p style={{ color: 'var(--text-secondary)', fontSize: '0.85rem', lineHeight: '1.5', marginBottom: '1rem' }}>
+                      Você está na lista de participantes. Aguarde a produção alocar você em uma eliminatória ou na fase de chaveamento principal.
+                    </p>
+                  )}
+
+                  <div style={{ fontSize: '0.75rem', color: 'var(--text-secondary)', backgroundColor: 'var(--bg-secondary)', padding: '0.75rem', borderRadius: '6px', border: '1px solid var(--border-light)', marginTop: '1rem' }}>
+                    Consulte o status da sua inscrição e seu perfil na aba <strong>Meu Perfil</strong>.
+                  </div>
+                </div>
+
+                {activeBattle && (
+                  <div className="card" style={{ border: '1px solid var(--border-medium)', padding: '1rem' }}>
+                    <span style={{ fontSize: '0.75rem', textTransform: 'uppercase', color: '#ffb300', fontWeight: '700' }}>
+                      Batalha Atual no Telão:
+                    </span>
+                    <p style={{ fontWeight: '600', fontSize: '0.95rem', marginTop: '0.25rem' }}>
+                      {activeBattle.competidores?.[0]?.dançarino?.nome || 'Dançarino 1'} vs {activeBattle.competidores?.[1]?.dançarino?.nome || 'Dançarino 2'}
+                    </p>
+                    <p style={{ fontSize: '0.8rem', color: 'var(--text-secondary)', marginTop: '0.25rem' }}>
+                      Round {roundNumber} - Restando: {timer}s
+                    </p>
+                  </div>
+                )}
               </div>
-            )}
-          </div>
+            );
+          })()
         )
       ) : (
         renderDashboard()

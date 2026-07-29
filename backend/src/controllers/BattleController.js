@@ -146,12 +146,14 @@ class BattleController {
         await b.destroy();
       }
 
-      // Create first round of bracket battles
+      // Create ALL (bracketSize - 1) battles for full bracket tree upfront
       const createdBattles = [];
+      const totalBracketBattles = bracketSize - 1;
       const numBattlesRound1 = bracketSize / 2;
 
-      for (let i = 0; i < numBattlesRound1; i++) {
-        const slotId = i + 1;
+      for (let slotId = 1; slotId <= totalBracketBattles; slotId++) {
+        const isRound1 = slotId <= numBattlesRound1;
+
         const battle = await Batalha.create({
           campeonato_id,
           fase: 'chaves',
@@ -160,22 +162,25 @@ class BattleController {
           round_atual: 1
         });
 
-        // Seed competitors: Seed i vs Seed (bracketSize - 1 - i)
-        const competitor1 = selectedDancers[i];
-        const competitor2 = selectedDancers[bracketSize - 1 - i];
+        // Seed competitors for Round 1
+        if (isRound1) {
+          const i = slotId - 1;
+          const competitor1 = selectedDancers[i];
+          const competitor2 = selectedDancers[bracketSize - 1 - i];
 
-        if (competitor1) {
-          await BatalhaParticipante.create({
-            batalha_id: battle.id,
-            usuario_id: competitor1.usuario_id
-          });
-        }
+          if (competitor1) {
+            await BatalhaParticipante.create({
+              batalha_id: battle.id,
+              usuario_id: competitor1.usuario_id
+            });
+          }
 
-        if (competitor2) {
-          await BatalhaParticipante.create({
-            batalha_id: battle.id,
-            usuario_id: competitor2.usuario_id
-          });
+          if (competitor2) {
+            await BatalhaParticipante.create({
+              batalha_id: battle.id,
+              usuario_id: competitor2.usuario_id
+            });
+          }
         }
 
         createdBattles.push(battle);
@@ -262,6 +267,202 @@ class BattleController {
     }
   }
 
+  // Calcula o slot pai no chaveamento com fórmula padrão
+  // Para N jogadores, slot pai de slot s = floor((s-1)/2) + N/2 + 1
+  getParentSlot(slotId, N) {
+    return Math.floor((slotId - 1) / 2) + Math.floor(N / 2) + 1;
+  }
+
+  // Calcula a pontuação somada por dançarino numa batalha
+  async computeWinner(batalha) {
+    const votos = await Voto.findAll({ where: { batalha_id: batalha.id } });
+    const competidores = await BatalhaParticipante.findAll({ where: { batalha_id: batalha.id } });
+
+    if (competidores.length === 0) return null;
+
+    const pointsPerDancer = {};
+    competidores.forEach(c => {
+      pointsPerDancer[c.usuario_id] = 0;
+    });
+
+    votos.forEach(v => {
+      if (pointsPerDancer[v.dancarino_id] !== undefined) {
+        pointsPerDancer[v.dancarino_id] += parseFloat(v.nota_total || 0);
+      }
+    });
+
+    let winnerId = competidores[0].usuario_id;
+    let maxPoints = -1;
+    Object.keys(pointsPerDancer).forEach(uId => {
+      const pts = pointsPerDancer[uId];
+      if (pts > maxPoints) {
+        maxPoints = pts;
+        winnerId = parseInt(uId);
+      }
+    });
+
+    return { winnerId, maxPoints, pointsPerDancer, competidores };
+  }
+
+  // Helper: Advance winner of a bracket battle to next bracket slot
+  async advanceBracketWinner(batalha) {
+    try {
+      if (batalha.fase !== 'chaves' || !batalha.bracket_slot) return null;
+
+      const campeonato = await Campeonato.findByPk(batalha.campeonato_id);
+      if (!campeonato) return null;
+
+      const N = campeonato.tamanho_chaveamento || 8;
+      const slotId = batalha.bracket_slot;
+      const totalSlots = N - 1; // total de batalhas = N - 1
+
+      const result = await this.computeWinner(batalha);
+      if (!result) return null;
+      const { winnerId } = result;
+
+      // Salvar vencedor na batalha
+      if (batalha.vencedor_id !== winnerId) {
+        batalha.vencedor_id = winnerId;
+        await batalha.save();
+      }
+
+      // Se não é a final, avança para o slot pai
+      if (slotId < totalSlots) {
+        const parentSlotId = this.getParentSlot(slotId, N);
+
+        if (parentSlotId <= totalSlots) {
+          const parentBattle = await Batalha.findOne({
+            where: { campeonato_id: batalha.campeonato_id, fase: 'chaves', bracket_slot: parentSlotId }
+          });
+
+          if (parentBattle) {
+            const existing = await BatalhaParticipante.findOne({
+              where: { batalha_id: parentBattle.id, usuario_id: winnerId }
+            });
+
+            if (!existing) {
+              await BatalhaParticipante.create({
+                batalha_id: parentBattle.id,
+                usuario_id: winnerId
+              });
+            }
+          }
+        }
+      } else {
+        // BATALHA FINAL ENCERRADA! Acionar automático a tela de campeão/pódio no Telão
+        const competitorObjects = result.competidores;
+        const winnerObj = competitorObjects.find(c => c.usuario_id === winnerId);
+        const runnerUpObj = competitorObjects.find(c => c.usuario_id !== winnerId);
+        const runnerUpId = runnerUpObj ? runnerUpObj.usuario_id : null;
+
+        const championUser = await Usuario.findByPk(winnerId, { attributes: ['id', 'nome', 'foto_url'] });
+        const runnerUpUser = runnerUpId ? await Usuario.findByPk(runnerUpId, { attributes: ['id', 'nome', 'foto_url'] }) : null;
+
+        try {
+          const io = req.app.get('io');
+          if (io) {
+            io.to(`championship_${batalha.campeonato_id}`).emit('champion_crowned', {
+              campeonatoId: batalha.campeonato_id,
+              champion: championUser,
+              runnerUp: runnerUpUser,
+              finalBattleId: batalha.id
+            });
+            io.to(`championship_${batalha.campeonato_id}`).emit('telao_view_changed', {
+              viewMode: 'champion',
+              activeBattleId: batalha.id
+            });
+          }
+        } catch (wsErr) {
+          console.error('Error emitting champion crowned socket event:', wsErr);
+        }
+      }
+
+      return winnerId;
+    } catch (err) {
+      console.error('Error advancing bracket winner:', err);
+      return null;
+    }
+  }
+
+  // Sync and advance winners for all closed bracket battles in a championship
+  async advanceAllBracketWinners(campeonato_id) {
+    try {
+      const campeonato = await Campeonato.findByPk(campeonato_id);
+      if (!campeonato) return;
+
+      const N = campeonato.tamanho_chaveamento || 8;
+      const totalSlots = N - 1;
+
+      // Buscar todas as batalhas do chaveamento ordenadas por slot (menores primeiro)
+      const battles = await Batalha.findAll({
+        where: { campeonato_id, fase: 'chaves' },
+        order: [['bracket_slot', 'ASC']]
+      });
+
+      for (const b of battles) {
+        if (!b.bracket_slot || b.status !== 'encerrada') continue;
+
+        const result = await this.computeWinner(b);
+        if (!result || result.competidores.length < 2) continue;
+
+        const { winnerId } = result;
+
+        // Atualizar vencedor se mudou
+        if (b.vencedor_id !== winnerId) {
+          b.vencedor_id = winnerId;
+          await b.save();
+        }
+
+        // Avançar para o slot pai (exceto se for a final)
+        const slotId = b.bracket_slot;
+        if (slotId < totalSlots) {
+          const parentSlotId = this.getParentSlot(slotId, N);
+
+          if (parentSlotId <= totalSlots) {
+            const parentBattle = battles.find(pb => pb.bracket_slot === parentSlotId);
+            if (parentBattle) {
+              const existing = await BatalhaParticipante.findOne({
+                where: { batalha_id: parentBattle.id, usuario_id: winnerId }
+              });
+
+              if (!existing) {
+                await BatalhaParticipante.create({
+                  batalha_id: parentBattle.id,
+                  usuario_id: winnerId
+                });
+              }
+            }
+          }
+        }
+      }
+    } catch (err) {
+      console.error('Error advancing all bracket winners:', err);
+    }
+  }
+
+  // API Route handler for advancing all winners in a championship
+  async advanceWinnersRoute(req, res) {
+    try {
+      const { campeonato_id } = req.params;
+      await this.advanceAllBracketWinners(campeonato_id);
+
+      try {
+        const io = req.app.get('io');
+        if (io) {
+          io.to(`championship_${campeonato_id}`).emit('participant_updated', {});
+          io.to(`championship_${campeonato_id}`).emit('bracket_updated', {});
+        }
+      } catch (wsErr) {
+        console.error(wsErr);
+      }
+
+      return res.json({ message: 'Vencedores das chaves avançados com sucesso para a próxima fase!' });
+    } catch (error) {
+      console.error(error);
+      return res.status(500).json({ error: 'Erro ao avançar vencedores das chaves.' });
+    }
+  }
+
   // Update battle status (e.g. from active to closed)
   async updateStatus(req, res) {
     try {
@@ -276,11 +477,18 @@ class BattleController {
       batalha.status = status;
       await batalha.save();
 
+      // Automatically advance winner when bracket battle is closed
+      if (status === 'encerrada' && batalha.fase === 'chaves') {
+        await this.advanceBracketWinner(batalha);
+        await this.advanceAllBracketWinners(batalha.campeonato_id);
+      }
+
       // Emit WebSocket event to update clients
       try {
         const io = req.app.get('io');
         if (io) {
           io.to(`championship_${batalha.campeonato_id}`).emit('participant_updated', {});
+          io.to(`championship_${batalha.campeonato_id}`).emit('bracket_updated', {});
           io.to(`championship_${batalha.campeonato_id}`).emit('battle_status_updated', {
             battleId: batalha.id,
             status: status
@@ -294,6 +502,47 @@ class BattleController {
     } catch (error) {
       console.error(error);
       return res.status(500).json({ error: 'Erro ao atualizar status da batalha.' });
+    }
+  }
+  // Reset entire bracket + eliminatories: delete all battles and scores, restart from zero
+  async resetBracket(req, res) {
+    try {
+      const { campeonato_id } = req.params;
+
+      // 1. Find all battles (chaves + eliminatoria) for this championship
+      const allBattles = await Batalha.findAll({
+        where: { campeonato_id }
+      });
+
+      // 2. Delete all votos and participantes linked to those battles
+      for (const b of allBattles) {
+        await BatalhaParticipante.destroy({ where: { batalha_id: b.id } });
+        await Voto.destroy({ where: { batalha_id: b.id } });
+        await b.destroy();
+      }
+
+      // 3. Reset vencedor_id on all championship participants
+      await CampeonatoParticipante.update(
+        { is_bypass: false },
+        { where: { campeonato_id, role: { [Op.in]: ['dancer', 'dancarino'] } } }
+      );
+
+      // 4. Notify all connected clients via WebSocket
+      try {
+        const io = req.app.get('io');
+        if (io) {
+          io.to(`championship_${campeonato_id}`).emit('participant_updated', {});
+          io.to(`championship_${campeonato_id}`).emit('bracket_updated', {});
+          io.to(`championship_${campeonato_id}`).emit('telao_view_changed', { viewMode: 'brackets' });
+        }
+      } catch (wsErr) {
+        console.error(wsErr);
+      }
+
+      return res.json({ message: 'Chaveamento resetado com sucesso! Todas as batalhas e votos foram removidos.' });
+    } catch (error) {
+      console.error('RESET BRACKET ERROR:', error);
+      return res.status(500).json({ error: 'Erro ao resetar o chaveamento.', details: error.message });
     }
   }
 }

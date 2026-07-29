@@ -1,30 +1,46 @@
 import React, { useEffect, useState, useRef } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { useSocket } from '../context/SocketContext';
-import { Play, List, Music, User, Mic, SkipForward, ChevronRight, CheckCircle2, Clock, Zap } from 'lucide-react';
+import { Play, Pause, List, Music, User, Mic, SkipForward, ChevronRight, CheckCircle2, Clock, Zap, AlertTriangle, Check } from 'lucide-react';
+import { useModal } from '../context/ModalContext';
+import { getImgUrl } from '../utils/imageUrl';
 
 export default function Mc({ championshipId }) {
   const { token, user } = useAuth();
   const socket = useSocket();
+  const { showAlert, showConfirm } = useModal();
 
-  const [activeBattle, setActiveBattle] = useState(null);
-  const [allBattles, setAllBattles] = useState([]);
+  // Championship & Battle Data
   const [camp, setCamp] = useState(null);
+  const [allBattles, setAllBattles] = useState([]);
+  const [activeBattle, setActiveBattle] = useState(null);
+  const [selectedBattleId, setSelectedBattleId] = useState('');
   const [loading, setLoading] = useState(true);
 
-  // Entry tracking state
-  const [entryIndex, setEntryIndex] = useState(0);       // Which entry we're on (0-based)
-  const [totalEntries, setTotalEntries] = useState(2);   // Total entries = rounds * 2
-  const [totalRounds, setTotalRounds] = useState(1);
-  const [roundNumber, setRoundNumber] = useState(1);
-  const [dancerSlot, setDancerSlot] = useState(0);       // 0 = dancer1, 1 = dancer2
+  // Config Controls for Starting Rounds (Matching Photo)
+  const [roundsConfig, setRoundsConfig] = useState(1);
+  const [timerConfig, setTimerConfig] = useState(45);
+  const [indefiniteTimer, setIndefiniteTimer] = useState(false);
   const [musica, setMusica] = useState('');
 
-  // Round notification banner
+  // Active Round Tracking & Real-time State
+  const [paused, setPaused] = useState(false);
+  const [isRoundActive, setIsRoundActive] = useState(false);
+  const [entryIndex, setEntryIndex] = useState(0);
+  const [totalEntries, setTotalEntries] = useState(2);
+  const [totalRounds, setTotalRounds] = useState(1);
+  const [roundNumber, setRoundNumber] = useState(1);
+  const [dancerSlot, setDancerSlot] = useState(0); // 0 = dancer1, 1 = dancer2
+
+  // Judge Gate Status
+  const [totalJudges, setTotalJudges] = useState(0);
+  const [confirmedJudgeIds, setConfirmedJudgeIds] = useState([]);
+
+  // Round Notification Banner
   const [roundNotification, setRoundNotification] = useState(null);
 
   // Timer state
-  const [timerSeconds, setTimerSeconds] = useState(0);  // 0 = indefinite
+  const [timerSeconds, setTimerSeconds] = useState(45);
   const [timer, setTimer] = useState(0);
   const timerRef = useRef(null);
 
@@ -37,6 +53,9 @@ export default function Mc({ championshipId }) {
         const data = await res.json();
         setCamp(data);
         setAllBattles(data.batalhas || []);
+
+        const judges = data.participantes?.filter(p => p.role === 'judge' || p.role === 'jurado') || [];
+        setTotalJudges(judges.length);
       }
     } catch (err) {
       console.error(err);
@@ -47,7 +66,7 @@ export default function Mc({ championshipId }) {
 
   const startTimer = (seconds) => {
     if (timerRef.current) clearInterval(timerRef.current);
-    if (!seconds || seconds <= 0) { setTimer(0); return; } // indefinite
+    if (!seconds || seconds <= 0) { setTimer(0); return; }
     setTimer(seconds);
     timerRef.current = setInterval(() => {
       setTimer((prev) => {
@@ -67,8 +86,9 @@ export default function Mc({ championshipId }) {
       setRoundNotification({ battleId, roundNumber, dancer1Name, dancer2Name });
     });
 
+    // Sync round started
     socket.on('round_started', ({ battleId, roundNumber, totalRounds, totalEntries, entryIndex, dancerSlot, timerSeconds, musica }) => {
-      setRoundNotification(null); // Clear notification when round starts
+      setRoundNotification(null);
       setEntryIndex(entryIndex ?? 0);
       setTotalEntries(totalEntries ?? 2);
       setTotalRounds(totalRounds ?? 1);
@@ -76,13 +96,25 @@ export default function Mc({ championshipId }) {
       setDancerSlot(dancerSlot ?? 0);
       setTimerSeconds(timerSeconds ?? 0);
       setMusica(musica || '');
+      setIsRoundActive(true);
+      setPaused(false);
+      setConfirmedJudgeIds([]);
       startTimer(timerSeconds);
 
       fetch(`http://localhost:5000/api/battles/${battleId}`)
         .then(res => res.json())
-        .then(data => setActiveBattle(data));
+        .then(data => {
+          setActiveBattle(data);
+          if (data) setSelectedBattleId(data.id);
+        });
     });
 
+    // Sync pause state
+    socket.on('pause_toggled', ({ paused }) => {
+      setPaused(paused);
+    });
+
+    // Sync entry advance
     socket.on('entry_advanced', ({ battleId, roundNumber, totalRounds, entryIndex, totalEntries, dancerSlot, timerSeconds, musica }) => {
       setEntryIndex(entryIndex);
       setTotalEntries(totalEntries);
@@ -91,6 +123,7 @@ export default function Mc({ championshipId }) {
       setDancerSlot(dancerSlot);
       setTimerSeconds(timerSeconds ?? 0);
       setMusica(musica || '');
+      setConfirmedJudgeIds([]);
       startTimer(timerSeconds);
 
       fetch(`http://localhost:5000/api/battles/${battleId}`)
@@ -98,6 +131,31 @@ export default function Mc({ championshipId }) {
         .then(data => setActiveBattle(data));
     });
 
+    // Sync judge confirmation status from backend
+    socket.on('judge_confirmation_status', ({ battleId, confirmedJudgeIds: ids, totalJudges: total }) => {
+      if (ids && Array.isArray(ids)) {
+        setConfirmedJudgeIds(ids);
+      }
+      if (total > 0) setTotalJudges(total);
+    });
+
+    socket.on('judge_confirmed', ({ juradoId, jurado_id, judgeId, confirmedJudgeIds: ids, totalJudges: total }) => {
+      if (ids && Array.isArray(ids)) {
+        setConfirmedJudgeIds(ids);
+      } else {
+        const id = juradoId || jurado_id || judgeId;
+        if (id) {
+          setConfirmedJudgeIds(prev => prev.some(existing => String(existing) === String(id)) ? prev : [...prev, id]);
+        }
+      }
+      if (total > 0) setTotalJudges(total);
+    });
+
+    socket.on('advance_blocked', ({ message, pendingCount }) => {
+      if (showAlert) showAlert('VOTAÇÃO PENDENTE', message || `Faltam ${pendingCount} jurado(s) confirmar.`);
+    });
+
+    // Sync telao view changes
     socket.on('telao_view_changed', ({ viewMode, activeBattleId }) => {
       if (viewMode === 'battle' && activeBattleId) {
         fetch(`http://localhost:5000/api/battles/${activeBattleId}`)
@@ -105,6 +163,7 @@ export default function Mc({ championshipId }) {
           .then(data => setActiveBattle(data));
       } else if (viewMode !== 'battle') {
         setActiveBattle(null);
+        setIsRoundActive(false);
       }
     });
 
@@ -112,7 +171,9 @@ export default function Mc({ championshipId }) {
 
     return () => {
       socket.off('round_started');
+      socket.off('pause_toggled');
       socket.off('entry_advanced');
+      socket.off('judge_confirmed');
       socket.off('telao_view_changed');
       socket.off('participant_updated');
       socket.off('round_notification');
@@ -120,33 +181,165 @@ export default function Mc({ championshipId }) {
     };
   }, [socket, championshipId, token]);
 
-  // Auto-dismiss notification after 5 seconds
+  // Auto-dismiss notification banner
   useEffect(() => {
     if (!roundNotification) return;
     const timer = setTimeout(() => setRoundNotification(null), 5000);
     return () => clearTimeout(timer);
   }, [roundNotification]);
 
+  // Handle Start Round (Matching Photo)
+  const handleStartRound = async () => {
+    const targetId = selectedBattleId || activeBattle?.id;
+    if (!targetId) {
+      showAlert('SELEÇÃO', 'Selecione uma batalha na Lista de Chamada abaixo para iniciar.');
+      return;
+    }
+
+    try {
+      const res = await fetch(`http://localhost:5000/api/battles/${targetId}/status`, {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`
+        },
+        body: JSON.stringify({ status: 'ativa' })
+      });
+
+      if (!res.ok) {
+        showAlert('ERRO', 'Erro ao ativar batalha no servidor.');
+        return;
+      }
+
+      const judgeCount = camp?.participantes?.filter(p => p.role === 'judge' || p.role === 'jurado').length || 0;
+      setTotalJudges(judgeCount);
+      setConfirmedJudgeIds([]);
+
+      const sec = indefiniteTimer ? 0 : parseInt(timerConfig);
+      const rds = parseInt(roundsConfig) || 1;
+
+      if (socket) {
+        socket.emit('start_battle_round', {
+          championshipId,
+          battleId: parseInt(targetId),
+          roundNumber: 1,
+          totalRounds: rds,
+          timerSeconds: sec,
+          musica,
+          totalJudges: judgeCount
+        });
+
+        socket.emit('change_telao_view', {
+          championshipId,
+          viewMode: 'battle',
+          activeBattleId: parseInt(targetId)
+        });
+      }
+
+      setEntryIndex(0);
+      setTotalEntries(rds * 2);
+      setTotalRounds(rds);
+      setRoundNumber(1);
+      setDancerSlot(0);
+      setTimerSeconds(sec);
+      setIsRoundActive(true);
+      setPaused(false);
+      startTimer(sec);
+      fetchDetails();
+    } catch (err) {
+      console.error(err);
+      showAlert('ERRO', 'Erro de conexão ao iniciar batalha.');
+    }
+  };
+
+  // Handle Toggle Pause (Matching Photo)
+  const handleTogglePause = () => {
+    if (!socket) return;
+    const newPaused = !paused;
+    setPaused(newPaused);
+    socket.emit('toggle_pause', {
+      championshipId,
+      paused: newPaused
+    });
+  };
+
+  // Handle Next Entry
   const handleNextEntry = () => {
     if (!socket || !activeBattle) return;
     const nextIndex = entryIndex + 1;
-    if (nextIndex >= totalEntries) return; // already at last entry
+    if (nextIndex >= totalEntries) return;
 
     socket.emit('next_entry', {
       championshipId,
       battleId: activeBattle.id,
       entryIndex: nextIndex,
-      totalRounds,
+      totalRounds: parseInt(totalRounds) || 1,
       totalEntries,
-      timerSeconds,
-      musica
+      timerSeconds: indefiniteTimer ? 0 : parseInt(timerConfig),
+      musica,
+      forceAdvance: false
     });
   };
 
-  const isLastEntry = entryIndex >= totalEntries - 1;
-  const currentDancer = activeBattle?.competidores?.[dancerSlot];
-  const dancer1 = activeBattle?.competidores?.[0];
-  const dancer2 = activeBattle?.competidores?.[1];
+  // Handle Force Advance
+  const handleForceAdvance = async () => {
+    if (!socket || !activeBattle) return;
+    const nextIndex = entryIndex + 1;
+    if (nextIndex >= totalEntries) return;
+
+    const confirmed = await showConfirm('FORÇAR AVANÇO', 'Nem todos os jurados confirmaram suas notas. Deseja forçar o avanço da entrada mesmo assim?');
+    if (!confirmed) return;
+
+    socket.emit('next_entry', {
+      championshipId,
+      battleId: activeBattle.id,
+      entryIndex: nextIndex,
+      totalRounds: parseInt(totalRounds) || 1,
+      totalEntries,
+      timerSeconds: indefiniteTimer ? 0 : parseInt(timerConfig),
+      musica,
+      forceAdvance: true
+    });
+  };
+
+  // Handle Finish Battle
+  const handleFinishBattle = async (battleIdToFinish) => {
+    const targetId = battleIdToFinish || activeBattle?.id || selectedBattleId;
+    if (!targetId) return;
+
+    const confirmed = await showConfirm('ENCERRAR BATALHA', 'Deseja encerrar oficialmente esta batalha? O vencedor será computado e avançado no chaveamento.');
+    if (!confirmed) return;
+
+    try {
+      const res = await fetch(`http://localhost:5000/api/battles/${targetId}/status`, {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`
+        },
+        body: JSON.stringify({ status: 'encerrada' })
+      });
+
+      if (res.ok) {
+        showAlert('SUCESSO', 'Batalha encerrada com sucesso!');
+        setActiveBattle(null);
+        setIsRoundActive(false);
+        if (socket) {
+          socket.emit('change_telao_view', {
+            championshipId,
+            viewMode: 'brackets',
+            activeBattleId: parseInt(targetId)
+          });
+        }
+        fetchDetails();
+      } else {
+        showAlert('ERRO', 'Erro ao encerrar batalha.');
+      }
+    } catch (err) {
+      console.error(err);
+      showAlert('ERRO', 'Erro de conexão ao encerrar batalha.');
+    }
+  };
 
   if (loading) {
     return (
@@ -158,6 +351,9 @@ export default function Mc({ championshipId }) {
 
   const colorA = camp?.cor_lado_a || '#ff9500';
   const colorB = camp?.cor_lado_b || '#007aff';
+  const dancer1 = activeBattle?.competidores?.[0];
+  const dancer2 = activeBattle?.competidores?.[1];
+  const currentDancer = activeBattle?.competidores?.[dancerSlot];
 
   return (
     <div style={{ padding: '1.5rem', maxWidth: '640px', margin: '0 auto', minHeight: '100vh', display: 'flex', flexDirection: 'column', gap: '1rem' }}>
@@ -166,9 +362,7 @@ export default function Mc({ championshipId }) {
       {roundNotification && (
         <div style={{
           position: 'fixed',
-          top: 0,
-          left: 0,
-          right: 0,
+          top: 0, left: 0, right: 0,
           zIndex: 9999,
           padding: '1rem 1.5rem',
           background: 'linear-gradient(135deg, #ff9500, #ff6b00)',
@@ -199,231 +393,370 @@ export default function Mc({ championshipId }) {
         </h2>
       </div>
 
-      {activeBattle ? (
-        <>
-          {/* Progress bar */}
-          <div className="card" style={{ padding: '1rem' }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.5rem' }}>
-              <span style={{ fontSize: '0.75rem', fontFamily: 'var(--font-mono)', color: 'var(--text-secondary)', textTransform: 'uppercase' }}>
-                Entrada {entryIndex + 1} de {totalEntries}
-              </span>
-              <span style={{ fontSize: '0.75rem', fontFamily: 'var(--font-mono)', color: '#ffb300', fontWeight: 'bold' }}>
-                Round {roundNumber}/{totalRounds}
-              </span>
-            </div>
+      {/* ─── CONTROLE DO MC (CRONÔMETRO) - EXATAMENTE IGUAL À FOTO ─── */}
+      <div className="card" style={{ padding: '1.25rem' }}>
+        <h3 style={{ fontFamily: 'var(--font-mono)', fontSize: '1.1rem', marginBottom: '1rem', display: 'flex', alignItems: 'center', gap: '8px', letterSpacing: '0.03em' }}>
+          <Music size={18} /> 🎤 CONTROLE DO MC (CRONÔMETRO)
+        </h3>
 
-            {/* Progress bar visual */}
-            <div style={{ display: 'flex', gap: '4px', marginBottom: '0.75rem' }}>
-              {Array.from({ length: totalEntries }).map((_, i) => (
-                <div
-                  key={i}
-                  style={{
-                    flex: 1,
-                    height: '8px',
-                    borderRadius: '4px',
-                    backgroundColor: i < entryIndex ? '#34c759' : i === entryIndex ? '#ffb300' : 'var(--border-medium)',
-                    transition: 'background-color 0.3s ease'
-                  }}
-                />
-              ))}
-            </div>
-
-            {/* Round labels */}
-            <div style={{ display: 'flex', gap: '4px' }}>
-              {Array.from({ length: totalRounds }).map((_, r) => (
-                <div key={r} style={{ flex: 2, textAlign: 'center', fontSize: '0.65rem', color: r + 1 === roundNumber ? '#ffb300' : 'var(--text-muted)', fontFamily: 'var(--font-mono)', textTransform: 'uppercase' }}>
-                  R{r + 1}
-                </div>
-              ))}
-            </div>
-          </div>
-
-          {/* Active dancer spotlight */}
-          <div className="card" style={{
-            border: `2px solid ${dancerSlot === 0 ? colorA : colorB}`,
-            padding: '1.5rem',
-            textAlign: 'center',
-            background: `linear-gradient(135deg, ${dancerSlot === 0 ? colorA + '20' : colorB + '20'}, var(--bg-secondary))`,
-            transition: 'all 0.4s ease'
-          }}>
-            <span style={{
-              display: 'inline-block',
-              fontSize: '0.7rem',
-              fontFamily: 'var(--font-mono)',
-              fontWeight: 'bold',
-              textTransform: 'uppercase',
-              color: dancerSlot === 0 ? colorA : colorB,
-              backgroundColor: dancerSlot === 0 ? colorA + '26' : colorB + '26',
-              padding: '3px 10px',
-              borderRadius: '20px',
-              marginBottom: '0.75rem'
-            }}>
-              🎤 VEZ DO DANÇARINO {dancerSlot + 1}
-            </span>
-
-            {currentDancer?.dançarino?.foto_url ? (
-              <img
-                src={currentDancer.dançarino.foto_url}
-                alt=""
-                style={{ width: '80px', height: '80px', borderRadius: '50%', objectFit: 'cover', margin: '0 auto 0.75rem', display: 'block', border: `3px solid ${dancerSlot === 0 ? colorA : colorB}` }}
-              />
-            ) : (
-              <div style={{ width: '80px', height: '80px', borderRadius: '50%', backgroundColor: 'var(--border-medium)', display: 'flex', justifyContent: 'center', alignItems: 'center', margin: '0 auto 0.75rem', border: `3px solid ${dancerSlot === 0 ? colorA : colorB}` }}>
-                <User size={32} style={{ color: 'var(--text-secondary)' }} />
-              </div>
-            )}
-
-            <h2 style={{ fontSize: '1.75rem', fontWeight: '900', margin: '0 0 0.25rem' }}>
-              {currentDancer?.dançarino?.nome || `Dançarino ${dancerSlot + 1}`}
-            </h2>
-
-            {musica && (
-              <p style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '4px', fontSize: '0.85rem', color: 'var(--text-secondary)', marginTop: '0.25rem' }}>
-                <Music size={13} /> {musica}
-              </p>
-            )}
-
-            {/* Timer display */}
-            {timerSeconds > 0 ? (
-              <div style={{
-                marginTop: '1rem',
-                fontSize: '3.5rem',
-                fontWeight: '900',
-                fontFamily: 'var(--font-mono)',
-                color: timer <= 5 && timer > 0 ? '#ff3b30' : timer === 0 ? '#34c759' : 'var(--text-primary)',
-                transition: 'color 0.3s ease'
-              }}>
-                {timer}s
-              </div>
-            ) : (
-              <div style={{ marginTop: '1rem', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '6px', color: 'var(--text-secondary)', fontSize: '0.9rem' }}>
-                <Clock size={16} /> Sem limite de tempo
-              </div>
-            )}
-          </div>
-
-          {/* Dancers summary row */}
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem' }}>
-            {[dancer1, dancer2].map((d, i) => (
-              <div key={i} className="card" style={{
-                padding: '0.75rem',
-                flex: 1,
-                border: `1px solid ${dancerSlot === i ? (i === 0 ? colorA : colorB) : 'var(--border-light)'}`,
-                borderRadius: '8px',
-                padding: '0.75rem',
-                backgroundColor: 'var(--bg-secondary)',
-                textAlign: 'center'
-              }}>
-                <div style={{ fontSize: '0.65rem', fontFamily: 'var(--font-mono)', textTransform: 'uppercase', color: i === 0 ? colorA : colorB, marginBottom: '0.25rem' }}>
-                  Dançarino {i + 1}
-                </div>
-                <strong style={{ fontSize: '0.9rem' }}>{d?.dançarino?.nome || '—'}</strong>
-              </div>
-            ))}
-          </div>
-
-          {/* MC Action buttons */}
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
-            {!isLastEntry ? (
-              <button
-                onClick={handleNextEntry}
-                className="btn btn-primary"
-                style={{
-                  padding: '1rem 1.5rem',
-                  fontSize: '1rem',
-                  fontWeight: '700',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  gap: '0.5rem',
-                  letterSpacing: '0.03em'
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
+          {/* Row 1: N DE ROUNDS & TEMPO/ENTRADA (SEG) */}
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.85rem' }}>
+            <div className="form-group">
+              <label className="form-label" style={{ fontSize: '0.7rem', color: 'var(--text-secondary)', textTransform: 'uppercase', fontWeight: 'bold' }}>
+                Nº DE ROUNDS
+              </label>
+              <input
+                type="number"
+                min="1"
+                max="10"
+                className="form-input"
+                value={roundsConfig}
+                onChange={(e) => {
+                  const val = parseInt(e.target.value) || 1;
+                  setRoundsConfig(val);
+                  setTotalRounds(val);
+                  setTotalEntries(val * 2);
                 }}
-              >
-                <ChevronRight size={20} />
-                PRÓXIMA ENTRADA
-                <span style={{ fontSize: '0.75rem', opacity: 0.75, fontWeight: '400' }}>
-                  ({dancerSlot === 0 ? `→ Dançarino 2` : `→ Round ${roundNumber + 1}`})
+                style={{ padding: '0.6rem', fontSize: '1rem', fontWeight: 'bold', fontFamily: 'var(--font-mono)' }}
+              />
+            </div>
+
+            <div className="form-group">
+              <label className="form-label" style={{ fontSize: '0.7rem', color: 'var(--text-secondary)', textTransform: 'uppercase', fontWeight: 'bold' }}>
+                TEMPO/ENTRADA (SEG)
+              </label>
+              <input
+                type="number"
+                min="5"
+                max="300"
+                className="form-input"
+                disabled={indefiniteTimer}
+                value={timerConfig}
+                onChange={(e) => {
+                  const val = parseInt(e.target.value) || 30;
+                  setTimerConfig(val);
+                  setTimerSeconds(val);
+                }}
+                style={{ padding: '0.6rem', fontSize: '1rem', fontWeight: 'bold', fontFamily: 'var(--font-mono)' }}
+              />
+            </div>
+          </div>
+
+          {/* Checkbox: Tempo indefinido */}
+          <div className="form-group" style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginTop: '0.2rem' }}>
+            <input
+              type="checkbox"
+              id="indefinite-timer-mc"
+              checked={indefiniteTimer}
+              onChange={(e) => setIndefiniteTimer(e.target.checked)}
+              style={{ width: '16px', height: '16px', cursor: 'pointer' }}
+            />
+            <label htmlFor="indefinite-timer-mc" style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', cursor: 'pointer' }}>
+              Tempo indefinido (MC controla a passagem)
+            </label>
+          </div>
+
+          {/* Summary Box */}
+          <div style={{ padding: '0.6rem 0.85rem', backgroundColor: 'var(--bg-secondary)', borderRadius: '6px', fontSize: '0.8rem', color: 'var(--text-secondary)', border: '1px solid var(--border-light)' }}>
+            <strong style={{ color: 'var(--text-primary)' }}>{roundsConfig} round{roundsConfig > 1 ? 's' : ''}</strong> = <strong style={{ color: '#ffb300' }}>{roundsConfig * 2} entradas</strong> totais
+            {indefiniteTimer ? ' · Sem timer — MC avança manualmente' : ` · ${timerConfig}s por entrada`}
+          </div>
+
+          {/* Input Faixa de Música */}
+          <div className="form-group">
+            <label className="form-label" style={{ fontSize: '0.75rem', textTransform: 'uppercase', color: 'var(--text-secondary)' }}>FAIXA DE MÚSICA</label>
+            <input
+              type="text"
+              className="form-input"
+              value={musica}
+              onChange={(e) => setMusica(e.target.value)}
+              placeholder="Nome da música..."
+              style={{ padding: '0.6rem', fontSize: '0.9rem' }}
+            />
+          </div>
+        </div>
+
+        {/* Buttons Row 1: Iniciar Round & Pausar */}
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '0.6rem', marginTop: '1.25rem' }}>
+          <div style={{ display: 'flex', gap: '0.6rem' }}>
+            <button
+              onClick={handleStartRound}
+              className="btn"
+              style={{
+                flex: 1,
+                padding: '0.7rem',
+                fontSize: '0.9rem',
+                fontWeight: 'bold',
+                display: 'flex',
+                gap: '6px',
+                alignItems: 'center',
+                justifyContent: 'center',
+                backgroundColor: '#ffffff',
+                color: '#000000',
+                borderRadius: '6px',
+                border: '1px solid #ffffff'
+              }}
+            >
+              <Play size={16} /> Iniciar Round
+            </button>
+
+            <button
+              onClick={handleTogglePause}
+              className="btn"
+              style={{
+                flex: 1,
+                padding: '0.7rem',
+                fontSize: '0.9rem',
+                fontWeight: 'bold',
+                display: 'flex',
+                gap: '6px',
+                alignItems: 'center',
+                justifyContent: 'center',
+                backgroundColor: paused ? '#34c759' : '#1f0d0d',
+                borderColor: paused ? '#34c759' : '#ef4444',
+                color: paused ? '#ffffff' : '#ef4444',
+                borderRadius: '6px',
+                border: '1px solid'
+              }}
+            >
+              {paused ? <Play size={16} /> : <Pause size={16} />}
+              {paused ? 'Retomar' : 'Pausar'}
+            </button>
+          </div>
+
+          {/* Button Row 2: Avançar Entrada */}
+          <button
+            onClick={handleNextEntry}
+            disabled={!isRoundActive || entryIndex >= totalEntries - 1 || (totalJudges > 0 && confirmedJudgeIds.length < totalJudges)}
+            className="btn"
+            style={{
+              width: '100%',
+              padding: '0.7rem',
+              fontSize: '0.85rem',
+              fontWeight: 'bold',
+              display: 'flex',
+              gap: '6px',
+              alignItems: 'center',
+              justifyContent: 'center',
+              opacity: (!isRoundActive || entryIndex >= totalEntries - 1 || (totalJudges > 0 && confirmedJudgeIds.length < totalJudges)) ? 0.4 : 1,
+              backgroundColor: 'var(--bg-secondary)',
+              color: '#ffb300',
+              borderRadius: '6px',
+              border: '1px solid var(--border-medium)'
+            }}
+          >
+            <SkipForward size={16} /> Avançar Entrada {isRoundActive ? `(${entryIndex + 1}/${totalEntries})` : '(0/0)'}
+          </button>
+
+          {/* Status Box: Jurados Confirmation (Matching Photo Green Container) */}
+          {totalJudges > 0 && (
+            <div style={{
+              padding: '0.85rem',
+              backgroundColor: confirmedJudgeIds.length >= totalJudges ? 'rgba(52, 199, 89, 0.12)' : 'rgba(255, 149, 0, 0.12)',
+              border: `2px solid ${confirmedJudgeIds.length >= totalJudges ? '#22c55e' : '#ff9500'}`,
+              borderRadius: '8px',
+              display: 'flex',
+              flexDirection: 'column',
+              gap: '0.6rem',
+              marginTop: '0.25rem',
+              transition: 'all 0.3s ease'
+            }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                <span style={{ fontSize: '0.8rem', fontFamily: 'var(--font-mono)', fontWeight: '900', textTransform: 'uppercase', color: confirmedJudgeIds.length >= totalJudges ? '#22c55e' : '#ff9500', letterSpacing: '0.05em' }}>
+                  {confirmedJudgeIds.length >= totalJudges ? '✅ TODOS OS JURADOS CONFIRMARAM' : `⏳ AGUARDANDO JURADOS (${confirmedJudgeIds.length}/${totalJudges})`}
                 </span>
-              </button>
-            ) : (
-              <div style={{
-                padding: '1rem',
-                backgroundColor: 'rgba(52, 199, 89, 0.1)',
-                border: '1px solid #34c759',
-                borderRadius: '8px',
+              </div>
+              <div style={{ display: 'flex', gap: '0.4rem', flexWrap: 'wrap' }}>
+                {camp?.participantes?.filter(p => p.role === 'judge' || p.role === 'jurado').map(judge => {
+                  const isConfirmed = confirmedJudgeIds.some(id => String(id) === String(judge.usuario_id));
+                  return (
+                    <span key={judge.usuario_id} style={{
+                      fontSize: '0.75rem',
+                      padding: '4px 12px',
+                      borderRadius: '20px',
+                      fontWeight: '800',
+                      backgroundColor: isConfirmed ? '#22c55e' : 'var(--bg-secondary)',
+                      color: isConfirmed ? '#000000' : 'var(--text-secondary)',
+                      border: `1px solid ${isConfirmed ? '#22c55e' : 'var(--border-light)'}`,
+                      transition: 'all 0.3s ease'
+                    }}>
+                      {isConfirmed ? '✓' : '⏳'} {judge.nome_artistico || judge.detalhesUsuario?.nome || `jurado${judge.usuario_id}`}
+                    </span>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
+          {/* Force Advance button (Emergency) */}
+          {isRoundActive && totalJudges > 0 && confirmedJudgeIds.length < totalJudges && entryIndex < totalEntries - 1 && (
+            <button
+              onClick={handleForceAdvance}
+              className="btn"
+              style={{
+                width: '100%',
+                padding: '0.5rem',
+                fontSize: '0.75rem',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
-                gap: '0.5rem',
-                color: '#34c759',
-                fontWeight: '700',
-                fontFamily: 'var(--font-mono)',
-                fontSize: '0.9rem'
-              }}>
-                <CheckCircle2 size={18} /> ÚLTIMA ENTRADA — USE ENCERRAR BATALHA NO PAINEL
-              </div>
-            )}
-          </div>
-        </>
-      ) : (
-        <div className="card" style={{ textAlign: 'center', padding: '3rem 2rem', color: 'var(--text-secondary)' }}>
-          <Mic size={40} style={{ margin: '0 auto 1rem', opacity: 0.3 }} />
-          <p>Nenhuma batalha ativa no telão.</p>
-          <p style={{ fontSize: '0.8rem', marginTop: '0.5rem' }}>Aguardando o DJ iniciar uma batalha...</p>
+                gap: '4px',
+                backgroundColor: 'rgba(255, 149, 0, 0.1)',
+                color: '#ff9500',
+                border: '1px solid #ff9500'
+              }}
+            >
+              <AlertTriangle size={14} /> Forçar Avanço (Emergência)
+            </button>
+          )}
+
+          {/* Encerrar Batalha (Red Button - Matching Photo) */}
+          <button
+            onClick={() => handleFinishBattle()}
+            className="btn"
+            style={{
+              width: '100%',
+              padding: '0.75rem',
+              fontSize: '0.85rem',
+              fontWeight: 'bold',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              gap: '4px',
+              backgroundColor: '#1f0d0d',
+              borderColor: '#ef4444',
+              color: '#ef4444',
+              borderRadius: '6px',
+              border: '1px solid #ef4444',
+              marginTop: '0.25rem'
+            }}
+          >
+            <Check size={16} /> Encerrar Batalha
+          </button>
+        </div>
+      </div>
+
+      {/* Active Battle Spotlight (When Fighting) */}
+      {activeBattle && (
+        <div className="card" style={{
+          border: `2px solid ${dancerSlot === 0 ? colorA : colorB}`,
+          padding: '1.25rem',
+          textAlign: 'center',
+          background: `linear-gradient(135deg, ${dancerSlot === 0 ? colorA + '20' : colorB + '20'}, var(--bg-secondary))`,
+          transition: 'all 0.4s ease'
+        }}>
+          <span style={{
+            display: 'inline-block',
+            fontSize: '0.7rem',
+            fontFamily: 'var(--font-mono)',
+            fontWeight: 'bold',
+            textTransform: 'uppercase',
+            color: dancerSlot === 0 ? colorA : colorB,
+            backgroundColor: dancerSlot === 0 ? colorA + '26' : colorB + '26',
+            padding: '3px 10px',
+            borderRadius: '20px',
+            marginBottom: '0.5rem'
+          }}>
+            🎤 VEZ DO DANÇARINO {dancerSlot + 1}
+          </span>
+
+          {currentDancer?.dançarino?.foto_url ? (
+            <img
+              src={getImgUrl(currentDancer.dançarino.foto_url)}
+              alt=""
+              style={{ width: '70px', height: '70px', borderRadius: '50%', objectFit: 'cover', margin: '0 auto 0.5rem', display: 'block', border: `3px solid ${dancerSlot === 0 ? colorA : colorB}` }}
+            />
+          ) : (
+            <div style={{ width: '70px', height: '70px', borderRadius: '50%', backgroundColor: 'var(--border-medium)', display: 'flex', justifyContent: 'center', alignItems: 'center', margin: '0 auto 0.5rem', border: `3px solid ${dancerSlot === 0 ? colorA : colorB}` }}>
+              <User size={30} style={{ color: 'var(--text-secondary)' }} />
+            </div>
+          )}
+
+          <h2 style={{ fontSize: '1.5rem', fontWeight: '900', margin: '0 0 0.25rem' }}>
+            {currentDancer?.dançarino?.nome || `Dançarino ${dancerSlot + 1}`}
+          </h2>
+
+          {/* Timer display */}
+          {timerSeconds > 0 ? (
+            <div style={{
+              marginTop: '0.5rem',
+              fontSize: '3rem',
+              fontWeight: '900',
+              fontFamily: 'var(--font-mono)',
+              color: timer <= 5 && timer > 0 ? '#ff3b30' : timer === 0 ? '#34c759' : 'var(--text-primary)'
+            }}>
+              {timer}s
+            </div>
+          ) : (
+            <div style={{ marginTop: '0.5rem', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '6px', color: 'var(--text-secondary)', fontSize: '0.85rem' }}>
+              <Clock size={16} /> Sem limite de tempo
+            </div>
+          )}
         </div>
       )}
 
-      {/* Schedule list */}
+      {/* Schedule List / Lista de Chamada */}
       <div className="card">
         <h3 style={{ fontFamily: 'var(--font-mono)', fontSize: '1rem', marginBottom: '1rem', display: 'flex', alignItems: 'center', gap: '6px' }}>
-          <List size={16} /> LISTA DE CHAMADA
+          <List size={16} /> LISTA DE CHAMADA (SELECIONAR BATALHA)
         </h3>
         <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
           {allBattles.length === 0 ? (
-            <p style={{ fontSize: '0.9rem', color: 'var(--text-muted)' }}>Nenhuma batalha gerada ainda.</p>
+            <p style={{ fontSize: '0.85rem', color: 'var(--text-muted)' }}>Nenhuma batalha gerada ainda.</p>
           ) : (
-            allBattles.map((b) => (
-              <div key={b.id} style={{
-                padding: '0.6rem 0.9rem',
-                border: `1px solid ${b.id === activeBattle?.id ? '#ffb300' : 'var(--border-light)'}`,
-                borderRadius: '6px',
-                backgroundColor: b.id === activeBattle?.id ? 'rgba(255,179,0,0.06)' : 'var(--bg-secondary)',
-                display: 'flex',
-                justifyContent: 'space-between',
-                alignItems: 'center',
-                transition: 'all 0.2s ease'
-              }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+            allBattles.map((b) => {
+              const isSelected = selectedBattleId === b.id || (activeBattle && activeBattle.id === b.id);
+              return (
+                <div
+                  key={b.id}
+                  onClick={() => setSelectedBattleId(b.id)}
+                  style={{
+                    padding: '0.6rem 0.9rem',
+                    border: `1px solid ${isSelected ? '#ffb300' : 'var(--border-light)'}`,
+                    borderRadius: '8px',
+                    backgroundColor: isSelected ? 'rgba(255,179,0,0.08)' : 'var(--bg-secondary)',
+                    display: 'flex',
+                    justifyContent: 'space-between',
+                    alignItems: 'center',
+                    cursor: 'pointer',
+                    transition: 'all 0.2s ease'
+                  }}
+                >
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                    <span style={{
+                      fontSize: '0.65rem',
+                      textTransform: 'uppercase',
+                      padding: '2px 6px',
+                      borderRadius: '4px',
+                      backgroundColor: b.fase === 'eliminatoria' ? '#ff9500' : '#34c759',
+                      color: '#fff',
+                      fontWeight: 'bold'
+                    }}>
+                      {b.fase === 'eliminatoria' ? 'Elim' : 'Chave'}
+                    </span>
+                    <span style={{ fontSize: '0.85rem', fontWeight: '600' }}>
+                      Batalha #{b.id} {b.bracket_slot ? `(Slot ${b.bracket_slot})` : ''}
+                    </span>
+                  </div>
+
                   <span style={{
-                    fontSize: '0.65rem',
+                    fontSize: '0.7rem',
+                    fontFamily: 'var(--font-mono)',
+                    color: b.status === 'ativa' ? '#ffb300' : b.status === 'encerrada' ? '#34c759' : 'var(--text-muted)',
                     textTransform: 'uppercase',
-                    padding: '2px 6px',
-                    borderRadius: '4px',
-                    backgroundColor: b.fase === 'eliminatoria' ? '#ff9500' : '#34c759',
-                    color: '#fff',
                     fontWeight: 'bold'
                   }}>
-                    {b.fase === 'eliminatoria' ? 'Elim' : 'Chave'}
-                  </span>
-                  <span style={{ fontSize: '0.85rem', fontWeight: '600' }}>
-                    Batalha #{b.id} {b.bracket_slot ? `(Slot ${b.bracket_slot})` : ''}
+                    {b.status === 'ativa' ? '● AO VIVO' : b.status === 'encerrada' ? '✓ FIM' : '○ PENDENTE'}
                   </span>
                 </div>
-                <span style={{
-                  fontSize: '0.7rem',
-                  fontFamily: 'var(--font-mono)',
-                  color: b.status === 'ativa' ? '#ffb300' : b.status === 'encerrada' ? '#34c759' : 'var(--text-muted)',
-                  textTransform: 'uppercase',
-                  fontWeight: 'bold'
-                }}>
-                  {b.status}
-                </span>
-              </div>
-            ))
+              );
+            })
           )}
         </div>
       </div>
-      {/* Notification animation styles */}
+
+      {/* Animation styles */}
       <style dangerouslySetInnerHTML={{__html: `
         @keyframes slideDown {
           from { transform: translateY(-100%); opacity: 0; }

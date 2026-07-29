@@ -1,4 +1,5 @@
 import React from 'react';
+import { getImgUrl } from '../utils/imageUrl';
 
 /**
  * Componente de upload de foto reutilizável
@@ -8,7 +9,8 @@ export default function PhotoUpload({
   photoUrl, 
   setPhotoUrl, 
   previewSize = 40,
-  label = 'Foto / Avatar' 
+  label = 'Foto / Avatar',
+  type = 'general'
 }) {
   const handleFileUpload = async (e) => {
     const file = e.target.files[0];
@@ -16,6 +18,7 @@ export default function PhotoUpload({
 
     const formData = new FormData();
     formData.append('image', file);
+    formData.append('type', type);
 
     try {
       const res = await fetch('http://localhost:5000/api/upload', {
@@ -54,8 +57,12 @@ export default function PhotoUpload({
       {photoUrl && (
         <div style={{ marginTop: '0.5rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
           <img 
-            src={photoUrl} 
+            src={getImgUrl(photoUrl)} 
             alt="Preview" 
+            onError={(e) => {
+              e.target.onerror = null;
+              e.target.src = 'https://ui-avatars.com/api/?name=User&background=181818&color=ffb300';
+            }}
             style={{ 
               width: `${previewSize}px`, 
               height: `${previewSize}px`, 

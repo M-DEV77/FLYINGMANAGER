@@ -16,7 +16,8 @@ router.post('/upload', upload.single('image'), (req, res) => {
     if (!req.file) {
       return res.status(400).json({ error: 'Nenhum arquivo enviado.' });
     }
-    const imageUrl = `http://localhost:5000/uploads/${req.file.filename}`;
+    const folder = req.file.targetFolder || 'general';
+    const imageUrl = `http://localhost:5000/uploads/${folder}/${req.file.filename}`;
     return res.json({ imageUrl });
   } catch (error) {
     console.error(error);
@@ -29,6 +30,8 @@ router.post('/auth/register', AuthController.register);
 router.post('/auth/login', AuthController.login);
 router.get('/auth/me', auth, AuthController.getMe);
 router.put('/auth/profile', auth, AuthController.updateProfile);
+router.get('/users/dancers', auth, AuthController.listDancers);
+router.get('/users/all', auth, AuthController.listPublicUsers);
 
 // Championship Routes
 router.post('/championships', auth, requireCreator, ChampionshipController.create);
@@ -60,9 +63,11 @@ router.post('/championships/:id/generate-eliminatory', auth, ChampionshipControl
 // Battle / Bracket Routes
 router.post('/battles', auth, BattleController.create);
 router.get('/battles/:id', BattleController.getBattle);
-router.put('/battles/:id/status', auth, BattleController.updateStatus);
-router.post('/battles/generate-bracket', auth, BattleController.generateBracket);
-router.get('/championships/:campeonato_id/eliminatory-scoreboard', auth, BattleController.getEliminatoryScoreboard);
+router.put('/battles/:id/status', auth, (req, res) => BattleController.updateStatus(req, res));
+router.post('/battles/generate-bracket', auth, (req, res) => BattleController.generateBracket(req, res));
+router.post('/championships/:campeonato_id/advance-winners', auth, (req, res) => BattleController.advanceWinnersRoute(req, res));
+router.post('/championships/:campeonato_id/reset-bracket', auth, (req, res) => BattleController.resetBracket(req, res));
+router.get('/championships/:campeonato_id/eliminatory-scoreboard', auth, (req, res) => BattleController.getEliminatoryScoreboard(req, res));
 
 // League Routes
 router.post('/leagues', auth, requireCreator, LeagueController.create);
