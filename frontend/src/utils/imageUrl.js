@@ -12,7 +12,9 @@ export const getImgUrl = (url) => {
     return url;
   }
   
-  // Prepend backend base URL if it's a relative path
+  // Prepend backend base URL if it's a relative path using dynamic hostname & protocol
   const cleanPath = url.startsWith('/') ? url : `/${url}`;
-  return `http://localhost:5000${cleanPath}`;
+  const hostName = typeof window !== 'undefined' ? window.location.hostname : 'localhost';
+  const protocol = typeof window !== 'undefined' ? window.location.protocol : 'http:';
+  return `${protocol}//${hostName}:5000${cleanPath}`;
 };

@@ -4,8 +4,9 @@ const fs = require('fs');
 
 const storage = multer.diskStorage({
   destination: (req, file, cb) => {
-    // Determina o tipo pelo corpo da requisição ou parâmetro da URL
-    const uploadType = (req.body?.type || req.query?.type || 'general').toLowerCase();
+    // Determina o tipo por parâmetro de URL (query), header ou corpo da requisição
+    const rawType = req.query?.type || req.headers?.['x-upload-type'] || req.body?.type || 'general';
+    const uploadType = String(rawType).toLowerCase();
 
     let folder = 'general';
     if (['avatar', 'avatars', 'dancer', 'dancers', 'perfil', 'user', 'profile'].includes(uploadType)) {

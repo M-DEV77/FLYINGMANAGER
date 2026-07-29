@@ -943,6 +943,22 @@ export default function Presenter({ championshipId, navigateTo }) {
                     </button>
 
                     <button
+                      onClick={() => handleViewChange('sponsors')}
+                      className="btn"
+                      style={{
+                        justifyContent: 'start',
+                        backgroundColor: viewMode === 'sponsors' ? '#34c759' : 'var(--bg-secondary)',
+                        color: viewMode === 'sponsors' ? '#000' : '#34c759',
+                        border: '1px solid #34c759',
+                        padding: '0.6rem 0.8rem',
+                        fontSize: '0.8rem',
+                        fontWeight: 'bold'
+                      }}
+                    >
+                      <Award size={14} style={{ marginRight: '0.25rem' }} /> 🤝 Patrocinadores (Slider)
+                    </button>
+
+                    <button
                       onClick={() => handleViewChange('champion')}
                       className="btn"
                       style={{

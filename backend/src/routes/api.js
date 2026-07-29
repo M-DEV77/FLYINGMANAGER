@@ -17,8 +17,11 @@ router.post('/upload', upload.single('image'), (req, res) => {
       return res.status(400).json({ error: 'Nenhum arquivo enviado.' });
     }
     const folder = req.file.targetFolder || 'general';
-    const imageUrl = `http://localhost:5000/uploads/${folder}/${req.file.filename}`;
-    return res.json({ imageUrl });
+    const host = req.get('host') || 'localhost:5000';
+    const protocol = req.protocol || 'http';
+    const imageUrl = `${protocol}://${host}/uploads/${folder}/${req.file.filename}`;
+    const relativeUrl = `/uploads/${folder}/${req.file.filename}`;
+    return res.json({ imageUrl, relativeUrl });
   } catch (error) {
     console.error(error);
     return res.status(500).json({ error: 'Erro ao fazer upload da imagem.' });
@@ -40,7 +43,7 @@ router.get('/championships/public', auth, ChampionshipController.listAll);
 router.get('/championships/:id', ChampionshipController.getDetails);
 router.put('/championships/:id', auth, ChampionshipController.update);
 router.delete('/championships/:id', auth, ChampionshipController.delete);
-router.post('/championships/:id/sponsors', auth, requireSuperAdmin, ChampionshipController.addSponsor);
+router.post('/championships/:id/sponsors', auth, ChampionshipController.addSponsor);
 router.post('/championships/:id/participants', auth, ChampionshipController.addParticipant);
 router.get('/championships/:id/finance', auth, ChampionshipController.getFinancialSummary);
 

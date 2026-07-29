@@ -3,6 +3,7 @@ import { useAuth } from '../context/AuthContext';
 import { useSocket } from '../context/SocketContext';
 import { ArrowLeft, UserPlus, DollarSign, Tv, Play, Award, ShieldAlert, Heart, Copy, Check, Star, StarOff, Image, User, Edit, Trash2, List, Settings, Search, Users, Plus, CheckCircle2 } from 'lucide-react';
 import { useModal } from '../context/ModalContext';
+import { getImgUrl } from '../utils/imageUrl';
 
 export default function ChampionshipDetails({ championshipId, navigateTo }) {
   const { token, user } = useAuth();
@@ -490,11 +491,13 @@ export default function ChampionshipDetails({ championshipId, navigateTo }) {
 
     const formData = new FormData();
     formData.append('image', file);
-    formData.append('type', type);
 
     try {
-      const res = await fetch('http://localhost:5000/api/upload', {
+      const res = await fetch(`http://localhost:5000/api/upload?type=${type}`, {
         method: 'POST',
+        headers: {
+          'x-upload-type': type
+        },
         body: formData
       });
       if (res.ok) {
@@ -747,12 +750,12 @@ export default function ChampionshipDetails({ championshipId, navigateTo }) {
             </div>
 
             <div className="form-group" style={{ gridColumn: 'span 2' }}>
-              <label className="form-label">Arte de Fundo do Telão</label>
+              <label className="form-label">Arte de Fundo / Banner do Campeonato</label>
               <div style={{ display: 'flex', gap: '0.75rem', alignItems: 'center' }}>
                 <input
                   type="file"
                   accept="image/*"
-                  onChange={(e) => handleFileUpload(e, setEditArteUrl)}
+                  onChange={(e) => handleFileUpload(e, setEditArteUrl, 'championships')}
                   style={{ fontSize: '0.85rem' }}
                 />
                 <span style={{ fontSize: '0.8rem', color: 'var(--text-secondary)' }}>ou insira URL:</span>
@@ -762,13 +765,17 @@ export default function ChampionshipDetails({ championshipId, navigateTo }) {
                   style={{ flex: 1 }}
                   value={editArteUrl}
                   onChange={(e) => setEditArteUrl(e.target.value)}
-                  placeholder="Ex: https://exemplo.com/banner-background.jpg"
+                  placeholder="https://exemplo.com/banner-background.jpg"
                 />
               </div>
               {editArteUrl && (
-                <div style={{ marginTop: '0.5rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                  <img src={editArteUrl} alt="Preview" style={{ width: '80px', height: '45px', objectFit: 'cover', borderRadius: '4px', border: '1px solid var(--border-medium)' }} />
-                  <span style={{ fontSize: '0.75rem', color: '#34c759' }}>Imagem carregada com sucesso!</span>
+                <div style={{ marginTop: '0.5rem', display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
+                  <img
+                    src={getImgUrl(editArteUrl)}
+                    alt="Preview Banner"
+                    style={{ height: '60px', width: '120px', borderRadius: '6px', objectFit: 'cover', border: '1px solid var(--border-medium)' }}
+                  />
+                  <span style={{ fontSize: '0.75rem', color: '#34c759' }}>Banner/Arte de fundo carregado com sucesso!</span>
                 </div>
               )}
             </div>
@@ -1389,16 +1396,16 @@ export default function ChampionshipDetails({ championshipId, navigateTo }) {
         <div className="card">
           <div style={{ display: 'flex', justifyContent: 'between', alignItems: 'center', marginBottom: '1.5rem' }}>
             <h3 style={{ fontFamily: 'var(--font-mono)', fontSize: '1.25rem' }}>PATROCINADORES / APOIOS</h3>
-            {/* Botão de adicionar patrocinador — exclusivo do superadmin */}
-            {user?.role === 'superadmin' && (
+            {/* Botão de adicionar patrocinador */}
+            {(user?.role === 'superadmin' || user?.role === 'admin' || user?.id === camp?.criador_id) && (
               <button onClick={() => setShowAddSponsor(!showAddSponsor)} className="btn btn-secondary" style={{ padding: '0.4rem 0.8rem', fontSize: '0.8rem' }}>
                 <Heart size={14} /> Adicionar
               </button>
             )}
           </div>
 
-          {/* Formulário de adicionar patrocinador — exclusivo do superadmin */}
-          {showAddSponsor && user?.role === 'superadmin' && (
+          {/* Formulário de adicionar patrocinador */}
+          {showAddSponsor && (user?.role === 'superadmin' || user?.role === 'admin' || user?.id === camp?.criador_id) && (
             <form onSubmit={handleAddSponsor} style={{
               backgroundColor: 'var(--bg-secondary)',
               padding: '1.25rem',

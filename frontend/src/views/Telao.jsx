@@ -68,6 +68,9 @@ export default function Telao({ championshipId }) {
   // Standings state (for scoreboard mode)
   const [scoreboardData, setScoreboardData] = useState([]);
 
+  // Sponsors Carousel State
+  const [sponsorIndex, setSponsorIndex] = useState(0);
+
   const fetchChampionship = async () => {
     try {
       const res = await fetch(`http://localhost:5000/api/championships/${championshipId}`, {
@@ -856,13 +859,303 @@ export default function Telao({ championshipId }) {
     );
   };
 
+  const defaultSponsors = [
+    {
+      id: 1,
+      nome: 'RED BULL',
+      categoria: 'PATROCINADOR MASTER',
+      cor: '#ff1744',
+      tagline: 'Energia oficial e apoiador principal do campeonato',
+      logoUrl: 'https://images.unsplash.com/photo-1551024709-8f23befc6f87?w=300&q=80',
+      instagram: '@redbullbr'
+    },
+    {
+      id: 2,
+      nome: 'NIKE STREETWEAR',
+      categoria: 'VESTUÁRIO OFICIAL',
+      cor: '#ffb300',
+      tagline: 'Estilo, conforto e alta performance para os dançarinos',
+      logoUrl: 'https://images.unsplash.com/photo-1542291026-7eec264c27ff?w=300&q=80',
+      instagram: '@nikesportswear'
+    },
+    {
+      id: 3,
+      nome: 'BEATS BY DRE',
+      categoria: 'ÁUDIO & SOM OFICIAL',
+      cor: '#00e676',
+      tagline: 'Qualidade sonora impecável nas batalhas de dança',
+      logoUrl: 'https://images.unsplash.com/photo-1505740420928-5e560c06d30e?w=300&q=80',
+      instagram: '@beatsbydre'
+    },
+    {
+      id: 4,
+      nome: 'FLYINGMANAGER PRO',
+      categoria: 'PLATAFORMA OFICIAL',
+      cor: '#007aff',
+      tagline: 'Sistema completo de gestão de campeonatos e batalhas urbanas',
+      logoUrl: 'https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?w=300&q=80',
+      instagram: '@flyingmanager'
+    }
+  ];
+
+  const getSponsorsList = () => {
+    // 1. Official sponsors linked in championship database
+    if (camp?.patrocinadoresVinculados && camp.patrocinadoresVinculados.length > 0) {
+      return camp.patrocinadoresVinculados.map((item, index) => {
+        const s = item.detalhesSponsor || {};
+        const colors = ['#ffb300', '#34c759', '#ff1744', '#007aff', '#a855f7', '#ec4899'];
+        const chosenColor = colors[index % colors.length];
+
+        return {
+          id: item.id || s.id || index + 1,
+          nome: s.nome_social || item.nome_social || item.nome || `PATROCINADOR #${index + 1}`,
+          categoria: item.tipo_apoio ? `APOIO: ${item.tipo_apoio.toUpperCase()}` : 'PATROCINADOR OFICIAL',
+          cor: chosenColor,
+          tagline: item.descricao_ajuda || (item.valor_apoio > 0 ? `Apoio Oficial de R$ ${parseFloat(item.valor_apoio).toFixed(2)}` : 'Parceiro oficial do evento'),
+          logoUrl: s.logo_url || item.logo_url || item.logoUrl || '',
+          instagram: s.link_social || item.link_social || ''
+        };
+      });
+    }
+
+    // 2. Direct patrocinadores array if passed
+    if (camp?.patrocinadores && camp.patrocinadores.length > 0) {
+      return camp.patrocinadores.map((item, index) => ({
+        id: item.id || index + 1,
+        nome: item.nome_social || item.nome || `PATROCINADOR #${index + 1}`,
+        categoria: item.categoria || item.tipo_apoio || 'PATROCINADOR OFICIAL',
+        cor: item.cor || (index % 2 === 0 ? '#ffb300' : '#34c759'),
+        tagline: item.tagline || item.descricao_ajuda || 'Parceiro oficial do evento',
+        logoUrl: item.logoUrl || item.logo_url || '',
+        instagram: item.instagram || item.link_social || ''
+      }));
+    }
+
+    // 3. Fallback default sponsors list
+    return defaultSponsors;
+  };
+
+  // Auto-play Sponsors Slider every 4 seconds when in 'sponsors' mode
+  useEffect(() => {
+    if (viewMode !== 'sponsors') return;
+    const list = getSponsorsList();
+    
+    const interval = setInterval(() => {
+      setSponsorIndex((prev) => (prev + 1) % list.length);
+    }, 4000);
+
+    return () => clearInterval(interval);
+  }, [viewMode, camp]);
+
+  const renderSponsorsScreen = () => {
+    const sponsorsList = getSponsorsList();
+    const currentSponsor = sponsorsList[sponsorIndex % sponsorsList.length] || defaultSponsors[0];
+
+    return (
+      <div style={{
+        display: 'flex',
+        flexDirection: 'column',
+        alignItems: 'center',
+        justifyContent: 'center',
+        padding: '2rem 1rem',
+        animation: 'fadeIn 0.5s ease'
+      }}>
+        {/* Header Title */}
+        <div style={{ textAlign: 'center', marginBottom: '2rem' }}>
+          <span style={{
+            fontSize: '0.85rem',
+            color: '#34c759',
+            fontFamily: 'var(--font-mono)',
+            letterSpacing: '0.2em',
+            textTransform: 'uppercase',
+            fontWeight: 'bold',
+            backgroundColor: 'rgba(52, 199, 89, 0.12)',
+            border: '1px solid #34c759',
+            padding: '4px 16px',
+            borderRadius: '20px'
+          }}>
+            🤝 PARCEIROS & PATROCINADORES OFICIAIS
+          </span>
+          <h2 style={{ fontSize: '2.5rem', fontWeight: '900', color: '#ffffff', marginTop: '0.75rem', fontFamily: 'var(--font-mono)', letterSpacing: '0.05em' }}>
+            APOIO AO MOVIMENTO
+          </h2>
+        </div>
+
+        {/* Sponsor Spotlight Card */}
+        <div
+          key={`sponsor_card_${currentSponsor.id}_${sponsorIndex}`}
+          style={{
+            position: 'relative',
+            width: '100%',
+            maxWidth: '750px',
+            backgroundColor: 'rgba(15, 15, 15, 0.95)',
+            borderRadius: '20px',
+            border: `3px solid ${currentSponsor.cor || '#ffb300'}`,
+            boxShadow: `0 0 45px ${currentSponsor.cor || '#ffb300'}55`,
+            padding: '2.5rem 2rem',
+            display: 'flex',
+            flexDirection: 'column',
+            alignItems: 'center',
+            textAlign: 'center',
+            gap: '1.25rem',
+            backdropFilter: 'blur(10px)',
+            animation: 'sponsorSlideIn 0.7s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards'
+          }}
+        >
+          {/* Category Badge */}
+          <span style={{
+            fontSize: '0.8rem',
+            fontWeight: '900',
+            fontFamily: 'var(--font-mono)',
+            textTransform: 'uppercase',
+            letterSpacing: '0.12em',
+            color: '#000000',
+            backgroundColor: currentSponsor.cor || '#ffb300',
+            padding: '5px 16px',
+            borderRadius: '20px',
+            boxShadow: `0 0 15px ${currentSponsor.cor || '#ffb300'}88`
+          }}>
+            {currentSponsor.categoria || 'PATROCINADOR OFICIAL'}
+          </span>
+
+          {/* Logo / Image Display */}
+          {currentSponsor.logoUrl ? (
+            <img
+              src={formatImgUrl(currentSponsor.logoUrl)}
+              alt={currentSponsor.nome}
+              onError={(e) => {
+                e.target.onerror = null;
+                e.target.style.display = 'none';
+              }}
+              style={{
+                maxHeight: '140px',
+                maxWidth: '280px',
+                objectFit: 'contain',
+                borderRadius: '12px',
+                margin: '0.5rem 0'
+              }}
+            />
+          ) : (
+            <div style={{
+              width: '110px',
+              height: '110px',
+              borderRadius: '50%',
+              backgroundColor: (currentSponsor.cor || '#ffb300') + '22',
+              border: `2px solid ${currentSponsor.cor || '#ffb300'}`,
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center'
+            }}>
+              <Award size={54} style={{ color: currentSponsor.cor || '#ffb300' }} />
+            </div>
+          )}
+
+          {/* Sponsor Name */}
+          <h1 style={{ fontSize: '3rem', fontWeight: '900', margin: 0, color: '#ffffff', letterSpacing: '0.04em', textShadow: '0 2px 10px rgba(0,0,0,0.8)' }}>
+            {currentSponsor.nome}
+          </h1>
+
+          {/* Tagline / Description */}
+          {currentSponsor.tagline && (
+            <p style={{ fontSize: '1.2rem', color: 'var(--text-secondary)', maxWidth: '580px', margin: 0, lineHeight: 1.5 }}>
+              "{currentSponsor.tagline}"
+            </p>
+          )}
+
+          {/* Instagram / Handle */}
+          {currentSponsor.instagram && (
+            <span style={{ fontSize: '0.95rem', color: currentSponsor.cor || '#ffb300', fontWeight: '700', fontFamily: 'var(--font-mono)' }}>
+              {currentSponsor.instagram}
+            </span>
+          )}
+        </div>
+
+        {/* Carousel Pagination & Manual Controls */}
+        <div style={{ display: 'flex', alignItems: 'center', gap: '1.5rem', marginTop: '2rem' }}>
+          <button
+            onClick={() => setSponsorIndex((prev) => (prev === 0 ? sponsorsList.length - 1 : prev - 1))}
+            style={{
+              backgroundColor: 'rgba(255,255,255,0.08)',
+              border: '1px solid var(--border-medium)',
+              color: '#fff',
+              borderRadius: '50%',
+              width: '45px',
+              height: '45px',
+              cursor: 'pointer',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              fontSize: '1.2rem'
+            }}
+          >
+            ‹
+          </button>
+
+          {/* Pagination Dots */}
+          <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
+            {sponsorsList.map((s, idx) => (
+              <div
+                key={idx}
+                onClick={() => setSponsorIndex(idx)}
+                style={{
+                  width: idx === (sponsorIndex % sponsorsList.length) ? '28px' : '10px',
+                  height: '10px',
+                  borderRadius: '5px',
+                  backgroundColor: idx === (sponsorIndex % sponsorsList.length) ? (currentSponsor.cor || '#34c759') : '#333',
+                  cursor: 'pointer',
+                  transition: 'all 0.3s ease'
+                }}
+              />
+            ))}
+          </div>
+
+          <button
+            onClick={() => setSponsorIndex((prev) => (prev + 1) % sponsorsList.length)}
+            style={{
+              backgroundColor: 'rgba(255,255,255,0.08)',
+              border: '1px solid var(--border-medium)',
+              color: '#fff',
+              borderRadius: '50%',
+              width: '45px',
+              height: '45px',
+              cursor: 'pointer',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              fontSize: '1.2rem'
+            }}
+          >
+            ›
+          </button>
+        </div>
+
+        {/* Keyframe animation for slide in */}
+        <style>{`
+          @keyframes sponsorSlideIn {
+            from {
+              transform: translateY(35px) scale(0.94);
+              opacity: 0;
+            }
+            to {
+              transform: translateY(0) scale(1);
+              opacity: 1;
+            }
+          }
+        `}</style>
+      </div>
+    );
+  };
+
   const formatImgUrl = (url) => {
     if (!url) return '';
+    if (typeof url !== 'string') return '';
     if (url.startsWith('http://') || url.startsWith('https://') || url.startsWith('data:') || url.startsWith('blob:')) {
       return url;
     }
     const cleanPath = url.startsWith('/') ? url : `/${url}`;
-    return `http://localhost:5000${cleanPath}`;
+    const hostName = typeof window !== 'undefined' ? window.location.hostname : 'localhost';
+    const protocol = typeof window !== 'undefined' ? window.location.protocol : 'http:';
+    return `${protocol}//${hostName}:5000${cleanPath}`;
   };
 
   const colorA = camp?.cor_lado_a || '#ff9500';
@@ -1222,6 +1515,9 @@ export default function Telao({ championshipId }) {
         
         {/* Grand Champion / Podium Screen */}
         {viewMode === 'champion' && renderChampionScreen()}
+
+        {/* Sponsors Slider Screen */}
+        {viewMode === 'sponsors' && renderSponsorsScreen()}
 
         {/* Active Battle Scoreboard */}
         {viewMode === 'battle' && activeBattle && (

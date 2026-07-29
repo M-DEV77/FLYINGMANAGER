@@ -21,8 +21,11 @@ export default function PhotoUpload({
     formData.append('type', type);
 
     try {
-      const res = await fetch('http://localhost:5000/api/upload', {
+      const res = await fetch(`http://localhost:5000/api/upload?type=${type}`, {
         method: 'POST',
+        headers: {
+          'x-upload-type': type
+        },
         body: formData
       });
       if (res.ok) {

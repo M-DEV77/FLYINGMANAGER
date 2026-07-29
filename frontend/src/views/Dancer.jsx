@@ -195,8 +195,11 @@ export default function Dancer({ championshipId }) {
     formData.append('type', 'avatars');
 
     try {
-      const res = await fetch('http://localhost:5000/api/upload', {
+      const res = await fetch('http://localhost:5000/api/upload?type=avatars', {
         method: 'POST',
+        headers: {
+          'x-upload-type': 'avatars'
+        },
         body: formData
       });
       if (res.ok) {
