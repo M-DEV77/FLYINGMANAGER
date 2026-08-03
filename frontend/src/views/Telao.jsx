@@ -3,6 +3,8 @@ import { useSocket } from '../context/SocketContext';
 import { useAuth } from '../context/AuthContext';
 import { ShieldAlert, Trophy, Music, Award, User, Shield, CheckCircle2, Video, VideoOff } from 'lucide-react';
 import QRCode from 'qrcode';
+import SponsorHeaderSlider from '../components/SponsorHeaderSlider';
+import { getApiBaseUrl } from '../utils/apiConfig';
 
 function LocalQRCode({ value, size = 130, style }) {
   const [qrUrl, setQrUrl] = useState('');
@@ -73,7 +75,7 @@ export default function Telao({ championshipId }) {
 
   const fetchChampionship = async () => {
     try {
-      const res = await fetch(`http://localhost:5000/api/championships/${championshipId}`, {
+      const res = await fetch(`${getApiBaseUrl()}/api/championships/${championshipId}`, {
         headers: { Authorization: `Bearer ${token}` }
       });
       if (res.ok) {
@@ -87,7 +89,7 @@ export default function Telao({ championshipId }) {
 
   const fetchScoreboard = async () => {
     try {
-      const res = await fetch(`http://localhost:5000/api/championships/${championshipId}/eliminatory-scoreboard`, {
+      const res = await fetch(`${getApiBaseUrl()}/api/championships/${championshipId}/eliminatory-scoreboard`, {
         headers: { Authorization: `Bearer ${token}` }
       });
       if (res.ok) {
@@ -122,7 +124,7 @@ export default function Telao({ championshipId }) {
       setDancerSlot(dancerSlot ?? 0);
       setMusica(musica || '');
       setTimer(timerSeconds || 0);
-      fetch(`http://localhost:5000/api/battles/${battleId}`, {
+      fetch(`${getApiBaseUrl()}/api/battles/${battleId}`, {
         headers: { Authorization: `Bearer ${token}` }
       })
         .then(res => res.json())
@@ -176,7 +178,7 @@ export default function Telao({ championshipId }) {
         }, 1000);
       }
 
-      fetch(`http://localhost:5000/api/battles/${battleId}`, {
+      fetch(`${getApiBaseUrl()}/api/battles/${battleId}`, {
         headers: { Authorization: `Bearer ${token}` }
       })
         .then(res => res.json())
@@ -241,7 +243,7 @@ export default function Telao({ championshipId }) {
         fetchScoreboard();
       }
       if (newMode === 'battle' && activeBattleId) {
-        fetch(`http://localhost:5000/api/battles/${activeBattleId}`, {
+        fetch(`${getApiBaseUrl()}/api/battles/${activeBattleId}`, {
           headers: { Authorization: `Bearer ${token}` }
         })
           .then(res => res.json())
@@ -1481,6 +1483,7 @@ export default function Telao({ championshipId }) {
           </h1>
         </div>
         <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
+          <SponsorHeaderSlider sponsors={camp?.patrocinadoresVinculados} intervalSeconds={camp?.tempo_slider_patrocinadores || 5} />
           {bgStreamEnabled && !bgStreamError && bgStream && (
             <div style={{
               display: 'flex',

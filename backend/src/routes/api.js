@@ -44,6 +44,8 @@ router.get('/championships/:id', ChampionshipController.getDetails);
 router.put('/championships/:id', auth, ChampionshipController.update);
 router.delete('/championships/:id', auth, ChampionshipController.delete);
 router.post('/championships/:id/sponsors', auth, ChampionshipController.addSponsor);
+router.put('/championships/:id/sponsors/:linkId', auth, ChampionshipController.updateSponsor);
+router.delete('/championships/:id/sponsors/:linkId', auth, ChampionshipController.deleteSponsor);
 router.post('/championships/:id/participants', auth, ChampionshipController.addParticipant);
 router.get('/championships/:id/finance', auth, ChampionshipController.getFinancialSummary);
 

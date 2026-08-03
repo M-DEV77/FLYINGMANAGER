@@ -114,6 +114,11 @@ const Campeonato = sequelize.define('Campeonato', {
     type: DataTypes.ENUM('aberto', 'fechado', 'em_andamento', 'finalizado'),
     allowNull: false,
     defaultValue: 'aberto'
+  },
+  tempo_slider_patrocinadores: {
+    type: DataTypes.INTEGER,
+    allowNull: false,
+    defaultValue: 5
   }
 }, {
   tableName: 'campeonatos'

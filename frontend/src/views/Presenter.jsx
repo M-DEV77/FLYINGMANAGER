@@ -4,6 +4,8 @@ import { useSocket } from '../context/SocketContext';
 import { Play, Pause, List, Eye, Music, SkipForward, ArrowLeft, Trophy, ShieldAlert, Users, Award, Clock, ChevronRight, User, Activity, RefreshCw, Check, Video, VideoOff, AlertTriangle } from 'lucide-react';
 import ConfirmModal from '../components/ConfirmModal';
 import { useModal } from '../context/ModalContext';
+import SponsorHeaderSlider from '../components/SponsorHeaderSlider';
+import { getApiBaseUrl } from '../utils/apiConfig';
 
 export default function Presenter({ championshipId, navigateTo }) {
   const { token } = useAuth();
@@ -50,7 +52,7 @@ export default function Presenter({ championshipId, navigateTo }) {
 
   const fetchBattles = async () => {
     try {
-      const res = await fetch(`http://localhost:5000/api/championships/${championshipId}`, {
+      const res = await fetch(`${getApiBaseUrl()}/api/championships/${championshipId}`, {
         headers: { Authorization: `Bearer ${token}` }
       });
       if (res.ok) {
@@ -83,7 +85,7 @@ export default function Presenter({ championshipId, navigateTo }) {
   // Fetch battle details when selected battle ID changes
   useEffect(() => {
     if (activeBattleId) {
-      fetch(`http://localhost:5000/api/battles/${activeBattleId}`, {
+      fetch(`${getApiBaseUrl()}/api/battles/${activeBattleId}`, {
         headers: { Authorization: `Bearer ${token}` }
       })
         .then(res => res.ok ? res.json() : null)
@@ -218,7 +220,7 @@ export default function Presenter({ championshipId, navigateTo }) {
 
     try {
       // 1. Update status to active in backend
-      const res = await fetch(`http://localhost:5000/api/battles/${activeBattleId}/status`, {
+      const res = await fetch(`${getApiBaseUrl()}/api/battles/${activeBattleId}/status`, {
         method: 'PUT',
         headers: {
           'Content-Type': 'application/json',
@@ -313,7 +315,7 @@ export default function Presenter({ championshipId, navigateTo }) {
     if (!confirmed) return;
 
     try {
-      const res = await fetch(`http://localhost:5000/api/battles/${activeBattleId}/status`, {
+      const res = await fetch(`${getApiBaseUrl()}/api/battles/${activeBattleId}/status`, {
         method: 'PUT',
         headers: {
           'Content-Type': 'application/json',
@@ -352,7 +354,7 @@ export default function Presenter({ championshipId, navigateTo }) {
 
   const handleAdvanceBracketWinners = async () => {
     try {
-      const res = await fetch(`http://localhost:5000/api/championships/${championshipId}/advance-winners`, {
+      const res = await fetch(`${getApiBaseUrl()}/api/championships/${championshipId}/advance-winners`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -373,7 +375,7 @@ export default function Presenter({ championshipId, navigateTo }) {
 
   const handleResetBracketConfirm = async () => {
     try {
-      const res = await fetch(`http://localhost:5000/api/championships/${championshipId}/reset-bracket`, {
+      const res = await fetch(`${getApiBaseUrl()}/api/championships/${championshipId}/reset-bracket`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -398,7 +400,7 @@ export default function Presenter({ championshipId, navigateTo }) {
   // Modals callbacks
   const handleGenerateEliminatoryConfirm = async () => {
     try {
-      const res = await fetch(`http://localhost:5000/api/championships/${championshipId}/generate-eliminatory`, {
+      const res = await fetch(`${getApiBaseUrl()}/api/championships/${championshipId}/generate-eliminatory`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -420,7 +422,7 @@ export default function Presenter({ championshipId, navigateTo }) {
 
   const handleGenerateBracketConfirm = async () => {
     try {
-      const res = await fetch(`http://localhost:5000/api/battles/generate-bracket`, {
+      const res = await fetch(`${getApiBaseUrl()}/api/battles/generate-bracket`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -489,9 +491,12 @@ export default function Presenter({ championshipId, navigateTo }) {
             Controle de DJ/MC, rounds, telão e classificação em tempo real do campeonato <strong>{camp?.nome}</strong>.
           </p>
         </div>
-        <button onClick={fetchBattles} className="btn btn-secondary" style={{ padding: '0.5rem 1rem', fontSize: '0.85rem' }}>
-          <RefreshCw size={14} /> Atualizar Tudo
-        </button>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
+          <SponsorHeaderSlider sponsors={camp?.patrocinadoresVinculados} intervalSeconds={camp?.tempo_slider_patrocinadores || 5} />
+          <button onClick={fetchBattles} className="btn btn-secondary" style={{ padding: '0.5rem 1rem', fontSize: '0.85rem' }}>
+            <RefreshCw size={14} /> Atualizar Tudo
+          </button>
+        </div>
       </div>
 
       <div className="grid" style={{ display: 'grid', gridTemplateColumns: '340px 1fr', gap: '1.5rem', alignItems: 'start' }}>

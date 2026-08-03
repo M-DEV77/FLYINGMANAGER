@@ -201,6 +201,15 @@ class ChampionshipController {
       const { id } = req.params; // campeonato_id
       const { nome_social, logo_url, link_social, tipo_apoio, valor_apoio, descricao_ajuda } = req.body;
 
+      const campeonato = await Campeonato.findByPk(id);
+      if (!campeonato) {
+        return res.status(404).json({ error: 'Campeonato não encontrado.' });
+      }
+
+      if (req.user.role !== 'superadmin' && campeonato.criador_id !== req.user.id) {
+        return res.status(403).json({ error: 'Sem permissão para adicionar patrocinadores a este campeonato.' });
+      }
+
       if (!nome_social) {
         return res.status(400).json({ error: 'Nome do patrocinador é obrigatório.' });
       }
@@ -221,6 +230,84 @@ class ChampionshipController {
     } catch (error) {
       console.error(error);
       return res.status(500).json({ error: 'Erro ao adicionar patrocinador.' });
+    }
+  }
+
+  // Update Sponsor of Championship
+  async updateSponsor(req, res) {
+    try {
+      const { id, linkId } = req.params;
+      const { nome_social, logo_url, link_social, tipo_apoio, valor_apoio, descricao_ajuda } = req.body;
+
+      const campeonato = await Campeonato.findByPk(id);
+      if (!campeonato) {
+        return res.status(404).json({ error: 'Campeonato não encontrado.' });
+      }
+
+      if (req.user.role !== 'superadmin' && campeonato.criador_id !== req.user.id) {
+        return res.status(403).json({ error: 'Sem permissão para alterar patrocinadores deste campeonato.' });
+      }
+
+      const link = await CampeonatoPatrocinador.findOne({
+        where: { id: linkId, campeonato_id: id }
+      });
+      if (!link) {
+        return res.status(404).json({ error: 'Patrocinador vinculado não encontrado.' });
+      }
+
+      if (tipo_apoio !== undefined) link.tipo_apoio = tipo_apoio;
+      if (valor_apoio !== undefined) link.valor_apoio = parseFloat(valor_apoio) || 0;
+      if (descricao_ajuda !== undefined) link.descricao_ajuda = descricao_ajuda;
+      await link.save();
+
+      const sponsor = await Sponsor.findByPk(link.sponsor_id);
+      if (sponsor) {
+        if (nome_social !== undefined) sponsor.nome_social = nome_social;
+        if (logo_url !== undefined) sponsor.logo_url = logo_url;
+        if (link_social !== undefined) sponsor.link_social = link_social;
+        await sponsor.save();
+      }
+
+      return res.json({ message: 'Patrocinador atualizado com sucesso!', sponsor, link });
+    } catch (error) {
+      console.error(error);
+      return res.status(500).json({ error: 'Erro ao atualizar patrocinador.' });
+    }
+  }
+
+  // Delete Sponsor from Championship
+  async deleteSponsor(req, res) {
+    try {
+      const { id, linkId } = req.params;
+
+      const campeonato = await Campeonato.findByPk(id);
+      if (!campeonato) {
+        return res.status(404).json({ error: 'Campeonato não encontrado.' });
+      }
+
+      if (req.user.role !== 'superadmin' && campeonato.criador_id !== req.user.id) {
+        return res.status(403).json({ error: 'Sem permissão para remover patrocinadores deste campeonato.' });
+      }
+
+      const link = await CampeonatoPatrocinador.findOne({
+        where: { id: linkId, campeonato_id: id }
+      });
+      if (!link) {
+        return res.status(404).json({ error: 'Patrocinador não encontrado.' });
+      }
+
+      const sponsorId = link.sponsor_id;
+      await link.destroy();
+
+      const otherLinks = await CampeonatoPatrocinador.count({ where: { sponsor_id: sponsorId } });
+      if (otherLinks === 0) {
+        await Sponsor.destroy({ where: { id: sponsorId } });
+      }
+
+      return res.json({ message: 'Patrocinador removido com sucesso!' });
+    } catch (error) {
+      console.error(error);
+      return res.status(500).json({ error: 'Erro ao excluir patrocinador.' });
     }
   }
 
@@ -585,15 +672,15 @@ class ChampionshipController {
   async update(req, res) {
     try {
       const { id } = req.params;
-      const { nome, data, local, tipo_danca, formato_disputa, duracao_horas, preco_inscricao, formato_premiacao, tamanho_chaveamento, taxa_rateio_organizacao, arte_url, cor_lado_a, cor_lado_b } = req.body;
+      const { nome, data, local, tipo_danca, formato_disputa, duracao_horas, preco_inscricao, formato_premiacao, tamanho_chaveamento, taxa_rateio_organizacao, arte_url, cor_lado_a, cor_lado_b, tempo_slider_patrocinadores } = req.body;
 
       const campeonato = await Campeonato.findByPk(id);
       if (!campeonato) {
         return res.status(404).json({ error: 'Campeonato não encontrado.' });
       }
 
-      // Check owner
-      if (campeonato.criador_id !== req.user.id) {
+      // Check owner / superadmin
+      if (req.user.role !== 'superadmin' && campeonato.criador_id !== req.user.id) {
         return res.status(403).json({ error: 'Sem permissão para alterar este campeonato.' });
       }
 
@@ -610,6 +697,7 @@ class ChampionshipController {
       if (arte_url !== undefined) campeonato.arte_url = arte_url;
       if (cor_lado_a !== undefined) campeonato.cor_lado_a = cor_lado_a;
       if (cor_lado_b !== undefined) campeonato.cor_lado_b = cor_lado_b;
+      if (tempo_slider_patrocinadores !== undefined) campeonato.tempo_slider_patrocinadores = parseInt(tempo_slider_patrocinadores) || 5;
 
       await campeonato.save();
       return res.json({ message: 'Campeonato atualizado com sucesso!', campeonato });

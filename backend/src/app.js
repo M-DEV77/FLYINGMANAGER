@@ -115,6 +115,11 @@ async function startServer() {
       console.log("Column 'cor_lado_b' successfully added to 'campeonatos'.");
     } catch (colErr) {}
 
+    try {
+      await sequelize.query("ALTER TABLE campeonatos ADD COLUMN tempo_slider_patrocinadores INTEGER DEFAULT 5;");
+      console.log("Column 'tempo_slider_patrocinadores' successfully added to 'campeonatos'.");
+    } catch (colErr) {}
+
     // Add unified profile columns to usuarios table
     const profileColumns = [
       { name: 'apelido', type: 'VARCHAR(255)' },

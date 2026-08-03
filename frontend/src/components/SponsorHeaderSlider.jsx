@@ -1,0 +1,171 @@
+import React, { useState, useEffect } from 'react';
+import { ExternalLink, Award } from 'lucide-react';
+
+export default function SponsorHeaderSlider({ sponsors = [], intervalSeconds = 5, style = {} }) {
+  const [currentIndex, setCurrentIndex] = useState(0);
+  const [isFading, setIsFading] = useState(false);
+
+  // Normalize list of sponsors (extract details if inside 'detalhesSponsor')
+  const sponsorList = React.useMemo(() => {
+    if (!sponsors || sponsors.length === 0) return [];
+    return sponsors.map((item) => {
+      const details = item.detalhesSponsor || item.sponsor || item;
+      return {
+        id: item.id || details.id,
+        nome: details.nome_social || details.nome || 'Patrocinador Oficial',
+        logo: details.logo_url || null,
+        link: details.link_social || null,
+        tipo: item.tipo_apoio || 'Apoio Oficial'
+      };
+    });
+  }, [sponsors]);
+
+  // Interval timer for slider
+  useEffect(() => {
+    if (sponsorList.length <= 1) return;
+
+    const duration = Math.max((intervalSeconds || 5) * 1000, 1000);
+    const interval = setInterval(() => {
+      setIsFading(true);
+      setTimeout(() => {
+        setCurrentIndex((prev) => (prev + 1) % sponsorList.length);
+        setIsFading(false);
+      }, 300); // 300ms fade transition
+    }, duration);
+
+    return () => clearInterval(interval);
+  }, [sponsorList.length, intervalSeconds]);
+
+  if (sponsorList.length === 0) {
+    return null;
+  }
+
+  const current = sponsorList[currentIndex % sponsorList.length];
+
+  return (
+    <div
+      style={{
+        display: 'flex',
+        alignItems: 'center',
+        gap: '0.75rem',
+        backgroundColor: 'rgba(255, 255, 255, 0.05)',
+        backdropFilter: 'blur(8px)',
+        border: '1px solid var(--border-medium, rgba(255, 255, 255, 0.12))',
+        borderRadius: '10px',
+        padding: '0.4rem 0.85rem',
+        maxWidth: '320px',
+        transition: 'all 0.3s ease',
+        ...style
+      }}
+    >
+      <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flex: 1, minWidth: 0 }}>
+        {/* Logo or Icon */}
+        {current.logo ? (
+          <img
+            src={current.logo}
+            alt={current.nome}
+            style={{
+              width: '28px',
+              height: '28px',
+              borderRadius: '6px',
+              objectFit: 'contain',
+              backgroundColor: '#fff',
+              padding: '2px',
+              transition: 'opacity 0.3s ease',
+              opacity: isFading ? 0 : 1
+            }}
+          />
+        ) : (
+          <div
+            style={{
+              width: '28px',
+              height: '28px',
+              borderRadius: '6px',
+              backgroundColor: 'rgba(255, 179, 0, 0.15)',
+              color: '#ffb300',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              transition: 'opacity 0.3s ease',
+              opacity: isFading ? 0 : 1
+            }}
+          >
+            <Award size={16} />
+          </div>
+        )}
+
+        {/* Sponsor Name & Type */}
+        <div style={{ display: 'flex', flexDirection: 'column', overflow: 'hidden', transition: 'opacity 0.3s ease', opacity: isFading ? 0 : 1 }}>
+          <span
+            style={{
+              fontSize: '0.65rem',
+              color: '#ffb300',
+              fontWeight: 700,
+              textTransform: 'uppercase',
+              letterSpacing: '0.05em',
+              lineHeight: 1.1,
+              whiteSpace: 'nowrap',
+              textOverflow: 'ellipsis',
+              overflow: 'hidden'
+            }}
+          >
+            PATROCINADOR • {current.tipo}
+          </span>
+          <span
+            style={{
+              fontSize: '0.825rem',
+              fontWeight: 700,
+              color: 'var(--text-primary, #ffffff)',
+              whiteSpace: 'nowrap',
+              textOverflow: 'ellipsis',
+              overflow: 'hidden'
+            }}
+          >
+            {current.nome}
+          </span>
+        </div>
+      </div>
+
+      {/* External link icon if present */}
+      {current.link && (
+        <a
+          href={current.link}
+          target="_blank"
+          rel="noopener noreferrer"
+          title={`Visitar ${current.nome}`}
+          style={{
+            color: 'var(--text-secondary, #a1a1aa)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            padding: '2px',
+            borderRadius: '4px',
+            transition: 'color 0.2s'
+          }}
+          onMouseOver={(e) => (e.currentTarget.style.color = '#ffb300')}
+          onMouseOut={(e) => (e.currentTarget.style.color = 'var(--text-secondary, #a1a1aa)')}
+        >
+          <ExternalLink size={14} />
+        </a>
+      )}
+
+      {/* Slide indicator dots if multiple sponsors */}
+      {sponsorList.length > 1 && (
+        <div style={{ display: 'flex', gap: '3px', alignItems: 'center', marginLeft: '0.25rem' }}>
+          {sponsorList.map((_, idx) => (
+            <div
+              key={idx}
+              style={{
+                width: idx === (currentIndex % sponsorList.length) ? '12px' : '4px',
+                height: '4px',
+                borderRadius: '2px',
+                backgroundColor: idx === (currentIndex % sponsorList.length) ? '#ffb300' : 'rgba(255, 255, 255, 0.2)',
+                transition: 'all 0.3s ease'
+              }}
+            />
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}

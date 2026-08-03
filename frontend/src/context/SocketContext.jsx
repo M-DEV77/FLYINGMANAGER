@@ -1,5 +1,6 @@
 import React, { createContext, useContext, useEffect, useState } from 'react';
 import { io } from 'socket.io-client';
+import { getApiBaseUrl } from '../utils/apiConfig';
 
 const SocketContext = createContext(null);
 
@@ -7,7 +8,7 @@ export const SocketProvider = ({ children }) => {
   const [socket, setSocket] = useState(null);
 
   useEffect(() => {
-    const newSocket = io(`http://${window.location.hostname}:5000`);
+    const newSocket = io(getApiBaseUrl());
     setSocket(newSocket);
 
     newSocket.on('connect', () => {

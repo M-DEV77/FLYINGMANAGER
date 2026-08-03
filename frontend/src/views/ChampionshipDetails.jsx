@@ -4,6 +4,8 @@ import { useSocket } from '../context/SocketContext';
 import { ArrowLeft, UserPlus, DollarSign, Tv, Play, Award, ShieldAlert, Heart, Copy, Check, Star, StarOff, Image, User, Edit, Trash2, List, Settings, Search, Users, Plus, CheckCircle2 } from 'lucide-react';
 import { useModal } from '../context/ModalContext';
 import { getImgUrl } from '../utils/imageUrl';
+import { getApiBaseUrl } from '../utils/apiConfig';
+import SponsorHeaderSlider from '../components/SponsorHeaderSlider';
 
 export default function ChampionshipDetails({ championshipId, navigateTo }) {
   const { token, user } = useAuth();
@@ -48,6 +50,17 @@ export default function ChampionshipDetails({ championshipId, navigateTo }) {
   const [sponTipo, setSponTipo] = useState('Financeiro');
   const [sponValor, setSponValor] = useState(0);
   const [sponDesc, setSponDesc] = useState('');
+
+  // Sponsor Edit state & slider tempo
+  const [showEditSponsorModal, setShowEditSponsorModal] = useState(false);
+  const [editSponLinkId, setEditSponLinkId] = useState(null);
+  const [editSponNome, setEditSponNome] = useState('');
+  const [editSponLogo, setEditSponLogo] = useState('');
+  const [editSponLink, setEditSponLink] = useState('');
+  const [editSponTipo, setEditSponTipo] = useState('Financeiro');
+  const [editSponValor, setEditSponValor] = useState(0);
+  const [editSponDesc, setEditSponDesc] = useState('');
+  const [tempoSliderSponsors, setTempoSliderSponsors] = useState(5);
 
   // Copy status
   const [copiedId, setCopiedId] = useState(null);
@@ -105,11 +118,11 @@ export default function ChampionshipDetails({ championshipId, navigateTo }) {
     if (!token) return;
     setLoadingSystemUsers(true);
     try {
-      let res = await fetch('http://localhost:5000/api/users/all', {
+      let res = await fetch(`${getApiBaseUrl()}/api/users/all`, {
         headers: { Authorization: `Bearer ${token}` }
       });
       if (!res.ok) {
-        res = await fetch('http://localhost:5000/api/users/dancers', {
+        res = await fetch(`${getApiBaseUrl()}/api/users/dancers`, {
           headers: { Authorization: `Bearer ${token}` }
         });
       }
@@ -151,7 +164,7 @@ export default function ChampionshipDetails({ championshipId, navigateTo }) {
         : u.role === 'mc' ? 'mc'
         : 'producao';
 
-      const res = await fetch(`http://localhost:5000/api/championships/${championshipId}/participants`, {
+      const res = await fetch(`${getApiBaseUrl()}/api/championships/${championshipId}/participants`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -183,12 +196,15 @@ export default function ChampionshipDetails({ championshipId, navigateTo }) {
 
   const fetchDetails = async () => {
     try {
-      const res = await fetch(`http://localhost:5000/api/championships/${championshipId}`, {
+      const res = await fetch(`${getApiBaseUrl()}/api/championships/${championshipId}`, {
         headers: { Authorization: `Bearer ${token}` }
       });
       if (res.ok) {
         const data = await res.json();
         setCamp(data);
+        if (data.tempo_slider_patrocinadores) {
+          setTempoSliderSponsors(data.tempo_slider_patrocinadores);
+        }
       }
     } catch (err) {
       console.error(err);
@@ -217,7 +233,7 @@ export default function ChampionshipDetails({ championshipId, navigateTo }) {
 
   const toggleBypass = async (participantId) => {
     try {
-      const res = await fetch(`http://localhost:5000/api/participants/${participantId}/toggle-bypass`, {
+      const res = await fetch(`${getApiBaseUrl()}/api/participants/${participantId}/toggle-bypass`, {
         method: 'POST',
         headers: { Authorization: `Bearer ${token}` }
       });
@@ -232,7 +248,7 @@ export default function ChampionshipDetails({ championshipId, navigateTo }) {
   const handleAddParticipant = async (e) => {
     e.preventDefault();
     try {
-      const res = await fetch(`http://localhost:5000/api/championships/${championshipId}/participants`, {
+      const res = await fetch(`${getApiBaseUrl()}/api/championships/${championshipId}/participants`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -269,7 +285,7 @@ export default function ChampionshipDetails({ championshipId, navigateTo }) {
   const handleAddSponsor = async (e) => {
     e.preventDefault();
     try {
-      const res = await fetch(`http://localhost:5000/api/championships/${championshipId}/sponsors`, {
+      const res = await fetch(`${getApiBaseUrl()}/api/championships/${championshipId}/sponsors`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -296,6 +312,102 @@ export default function ChampionshipDetails({ championshipId, navigateTo }) {
       }
     } catch (err) {
       console.error(err);
+    }
+  };
+
+  const handleSaveTempoSlider = async () => {
+    try {
+      const res = await fetch(`${getApiBaseUrl()}/api/championships/${championshipId}`, {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`
+        },
+        body: JSON.stringify({
+          tempo_slider_patrocinadores: parseInt(tempoSliderSponsors) || 5
+        })
+      });
+
+      if (res.ok) {
+        showAlert('SUCESSO', 'Tempo do slider de patrocinadores atualizado com sucesso!');
+        fetchDetails();
+      } else {
+        const err = await res.json();
+        showAlert('ERRO', err.error || 'Erro ao atualizar tempo do slider.');
+      }
+    } catch (err) {
+      console.error(err);
+      showAlert('ERRO', 'Erro de conexão.');
+    }
+  };
+
+  const handleOpenEditSponsor = (pat) => {
+    const details = pat.detalhesSponsor || pat;
+    setEditSponLinkId(pat.id);
+    setEditSponNome(details.nome_social || '');
+    setEditSponLogo(details.logo_url || '');
+    setEditSponLink(details.link_social || '');
+    setEditSponTipo(pat.tipo_apoio || 'Financeiro');
+    setEditSponValor(pat.valor_apoio || 0);
+    setEditSponDesc(pat.descricao_ajuda || '');
+    setShowEditSponsorModal(true);
+  };
+
+  const handleUpdateSponsor = async (e) => {
+    e.preventDefault();
+    try {
+      const res = await fetch(`${getApiBaseUrl()}/api/championships/${championshipId}/sponsors/${editSponLinkId}`, {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`
+        },
+        body: JSON.stringify({
+          nome_social: editSponNome,
+          logo_url: editSponLogo,
+          link_social: editSponLink,
+          tipo_apoio: editSponTipo,
+          valor_apoio: parseFloat(editSponValor) || 0,
+          descricao_ajuda: editSponDesc
+        })
+      });
+
+      if (res.ok) {
+        showAlert('SUCESSO', 'Patrocinador atualizado com sucesso!');
+        setShowEditSponsorModal(false);
+        fetchDetails();
+      } else {
+        const err = await res.json();
+        showAlert('ERRO', err.error || 'Erro ao atualizar patrocinador.');
+      }
+    } catch (err) {
+      console.error(err);
+      showAlert('ERRO', 'Erro de conexão.');
+    }
+  };
+
+  const handleDeleteSponsor = async (linkId) => {
+    const confirmed = await showConfirm('REMOVER PATROCINADOR', 'Tem certeza que deseja remover este patrocinador?');
+    if (!confirmed) return;
+
+    try {
+      const res = await fetch(`${getApiBaseUrl()}/api/championships/${championshipId}/sponsors/${linkId}`, {
+        method: 'DELETE',
+        headers: {
+          Authorization: `Bearer ${token}`
+        }
+      });
+
+      if (res.ok) {
+        showAlert('SUCESSO', 'Patrocinador removido com sucesso!');
+        fetchDetails();
+      } else {
+        const err = await res.json();
+        showAlert('ERRO', err.error || 'Erro ao remover patrocinador.');
+      }
+    } catch (err) {
+      console.error(err);
+      showAlert('ERRO', 'Erro de conexão.');
     }
   };
 
@@ -340,7 +452,7 @@ export default function ChampionshipDetails({ championshipId, navigateTo }) {
   const handleUpdateParticipant = async (e) => {
     e.preventDefault();
     try {
-      const res = await fetch(`http://localhost:5000/api/participants/${editPartId}`, {
+      const res = await fetch(`${getApiBaseUrl()}/api/participants/${editPartId}`, {
         method: 'PUT',
         headers: {
           'Content-Type': 'application/json',
@@ -386,7 +498,7 @@ export default function ChampionshipDetails({ championshipId, navigateTo }) {
     if (!confirmed) return;
 
     try {
-      const res = await fetch(`http://localhost:5000/api/participants/${participantId}`, {
+      const res = await fetch(`${getApiBaseUrl()}/api/participants/${participantId}`, {
         method: 'DELETE',
         headers: {
           Authorization: `Bearer ${token}`
@@ -428,7 +540,7 @@ export default function ChampionshipDetails({ championshipId, navigateTo }) {
     e.preventDefault();
     setManLoading(true);
     try {
-      const res = await fetch(`http://localhost:5000/api/participants/${manPartId}/complete`, {
+      const res = await fetch(`${getApiBaseUrl()}/api/participants/${manPartId}/complete`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -468,7 +580,7 @@ export default function ChampionshipDetails({ championshipId, navigateTo }) {
     const confirmed = await showConfirm('PLAYOFFS', 'Deseja inicializar as chaves oficiais para esta competição?');
     if (!confirmed) return;
     try {
-      const res = await fetch(`http://localhost:5000/api/battles/generate-bracket`, {
+      const res = await fetch(`${getApiBaseUrl()}/api/battles/generate-bracket`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -493,7 +605,7 @@ export default function ChampionshipDetails({ championshipId, navigateTo }) {
     formData.append('image', file);
 
     try {
-      const res = await fetch(`http://localhost:5000/api/upload?type=${type}`, {
+      const res = await fetch(`${getApiBaseUrl()}/api/upload?type=${type}`, {
         method: 'POST',
         headers: {
           'x-upload-type': type
@@ -533,7 +645,7 @@ export default function ChampionshipDetails({ championshipId, navigateTo }) {
   const handleUpdateChampionship = async (e) => {
     e.preventDefault();
     try {
-      const res = await fetch(`http://localhost:5000/api/championships/${championshipId}`, {
+      const res = await fetch(`${getApiBaseUrl()}/api/championships/${championshipId}`, {
         method: 'PUT',
         headers: {
           'Content-Type': 'application/json',
@@ -573,7 +685,7 @@ export default function ChampionshipDetails({ championshipId, navigateTo }) {
     const confirmed = await showConfirm('EXCLUIR CAMPEONATO', 'AVISO: Tem certeza de que deseja excluir este campeonato? Esta ação é irreversível e excluirá todas as batalhas, votos, patrocinadores e inscrições vinculadas!');
     if (!confirmed) return;
     try {
-      const res = await fetch(`http://localhost:5000/api/championships/${championshipId}`, {
+      const res = await fetch(`${getApiBaseUrl()}/api/championships/${championshipId}`, {
         method: 'DELETE',
         headers: {
           Authorization: `Bearer ${token}`
@@ -603,13 +715,15 @@ export default function ChampionshipDetails({ championshipId, navigateTo }) {
   return (
     <div style={{ padding: '2rem 1.5rem', maxWidth: '1200px', margin: '0 auto' }}>
       {/* Navigation */}
-      <button
-        onClick={() => navigateTo('dashboard')}
-        className="btn btn-secondary"
-        style={{ marginBottom: '1.5rem' }}
-      >
-        <ArrowLeft size={16} /> Voltar ao Painel
-      </button>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.5rem', flexWrap: 'wrap', gap: '1rem' }}>
+        <button
+          onClick={() => navigateTo('dashboard')}
+          className="btn btn-secondary"
+        >
+          <ArrowLeft size={16} /> Voltar ao Painel
+        </button>
+        <SponsorHeaderSlider sponsors={camp.patrocinadoresVinculados} intervalSeconds={camp.tempo_slider_patrocinadores || 5} />
+      </div>
 
       {/* Edit form modal-like view */}
       {showEditForm && (
@@ -1394,7 +1508,7 @@ export default function ChampionshipDetails({ championshipId, navigateTo }) {
 
         {/* Sponsors Side */}
         <div className="card">
-          <div style={{ display: 'flex', justifyContent: 'between', alignItems: 'center', marginBottom: '1.5rem' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.5rem' }}>
             <h3 style={{ fontFamily: 'var(--font-mono)', fontSize: '1.25rem' }}>PATROCINADORES / APOIOS</h3>
             {/* Botão de adicionar patrocinador */}
             {(user?.role === 'superadmin' || user?.role === 'admin' || user?.id === camp?.criador_id) && (
@@ -1403,6 +1517,59 @@ export default function ChampionshipDetails({ championshipId, navigateTo }) {
               </button>
             )}
           </div>
+
+          {/* Configuração de tempo do slider */}
+          {(user?.role === 'superadmin' || user?.role === 'admin' || user?.id === camp?.criador_id) && (
+            <div style={{
+              backgroundColor: 'var(--bg-secondary)',
+              padding: '0.75rem 1rem',
+              borderRadius: '8px',
+              border: '1px solid var(--border-light)',
+              marginBottom: '1.25rem',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              gap: '1rem',
+              flexWrap: 'wrap'
+            }}>
+              <div>
+                <span style={{ fontSize: '0.85rem', fontWeight: '600', color: '#ffb300', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+                  ⏱️ Tempo do Slider
+                </span>
+                <p style={{ fontSize: '0.75rem', color: 'var(--text-secondary)', margin: 0 }}>
+                  Intervalo em segundos entre patrocinadores no topo e no telão.
+                </p>
+              </div>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                <input
+                  type="number"
+                  min="1"
+                  max="60"
+                  value={tempoSliderSponsors}
+                  onChange={(e) => setTempoSliderSponsors(e.target.value)}
+                  style={{
+                    width: '65px',
+                    padding: '0.35rem 0.5rem',
+                    borderRadius: '6px',
+                    border: '1px solid var(--border-medium)',
+                    backgroundColor: 'var(--bg-card)',
+                    color: 'var(--text-primary)',
+                    textAlign: 'center',
+                    fontWeight: 'bold'
+                  }}
+                />
+                <span style={{ fontSize: '0.85rem', color: 'var(--text-secondary)' }}>seg</span>
+                <button
+                  type="button"
+                  onClick={handleSaveTempoSlider}
+                  className="btn btn-primary"
+                  style={{ padding: '0.35rem 0.75rem', fontSize: '0.8rem', height: 'auto' }}
+                >
+                  Salvar
+                </button>
+              </div>
+            </div>
+          )}
 
           {/* Formulário de adicionar patrocinador */}
           {showAddSponsor && (user?.role === 'superadmin' || user?.role === 'admin' || user?.id === camp?.criador_id) && (
@@ -1525,24 +1692,72 @@ export default function ChampionshipDetails({ championshipId, navigateTo }) {
                   borderRadius: '6px',
                   backgroundColor: 'var(--bg-secondary)',
                   display: 'flex',
-                  justifyContent: 'between',
+                  justifyContent: 'space-between',
                   alignItems: 'center'
                 }}>
-                  <div>
-                    <h5 style={{ fontSize: '0.95rem', fontWeight: '600' }}>
-                      {pat.detalhesSponsor?.nome_social}
-                    </h5>
-                    <p style={{ fontSize: '0.8rem', color: 'var(--text-secondary)' }}>
-                      Tipo: {pat.tipo_apoio} {pat.descricao_ajuda ? `(${pat.descricao_ajuda})` : ''}
-                    </p>
-                    {pat.detalhesSponsor?.link_social && (
-                      <a href={pat.detalhesSponsor.link_social} target="_blank" rel="noreferrer" style={{ fontSize: '0.75rem', color: 'var(--accent-gray)', textDecoration: 'underline' }}>
-                        Ver link
-                      </a>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
+                    {pat.detalhesSponsor?.logo_url && (
+                      <img
+                        src={pat.detalhesSponsor.logo_url}
+                        alt={pat.detalhesSponsor.nome_social}
+                        style={{ width: '36px', height: '36px', objectFit: 'contain', borderRadius: '4px', backgroundColor: '#fff', padding: '2px' }}
+                      />
                     )}
+                    <div>
+                      <h5 style={{ fontSize: '0.95rem', fontWeight: '600' }}>
+                        {pat.detalhesSponsor?.nome_social}
+                      </h5>
+                      <p style={{ fontSize: '0.8rem', color: 'var(--text-secondary)' }}>
+                        Tipo: {pat.tipo_apoio} {pat.descricao_ajuda ? `(${pat.descricao_ajuda})` : ''}
+                      </p>
+                      {pat.detalhesSponsor?.link_social && (
+                        <a href={pat.detalhesSponsor.link_social} target="_blank" rel="noreferrer" style={{ fontSize: '0.75rem', color: 'var(--accent-gray)', textDecoration: 'underline' }}>
+                          Ver link
+                        </a>
+                      )}
+                    </div>
                   </div>
-                  <div style={{ textAlign: 'right', fontSize: '0.9rem', fontWeight: '600' }}>
-                    {pat.tipo_apoio === 'Financeiro' ? `R$ ${pat.valor_apoio}` : 'Apoio Físico'}
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
+                    <div style={{ textAlign: 'right', fontSize: '0.9rem', fontWeight: '600' }}>
+                      {pat.tipo_apoio === 'Financeiro' ? `R$ ${pat.valor_apoio}` : 'Apoio Físico'}
+                    </div>
+
+                    {(user?.role === 'superadmin' || user?.role === 'admin' || user?.id === camp?.criador_id) && (
+                      <div style={{ display: 'flex', gap: '0.35rem', alignItems: 'center' }}>
+                        <button
+                          onClick={() => handleOpenEditSponsor(pat)}
+                          title="Editar Patrocinador"
+                          style={{
+                            background: 'rgba(255, 255, 255, 0.08)',
+                            border: '1px solid var(--border-medium)',
+                            borderRadius: '4px',
+                            color: 'var(--text-primary)',
+                            padding: '0.35rem',
+                            cursor: 'pointer',
+                            display: 'flex',
+                            alignItems: 'center'
+                          }}
+                        >
+                          <Edit size={14} />
+                        </button>
+                        <button
+                          onClick={() => handleDeleteSponsor(pat.id)}
+                          title="Remover Patrocinador"
+                          style={{
+                            background: 'rgba(255, 69, 58, 0.15)',
+                            border: '1px solid rgba(255, 69, 58, 0.4)',
+                            borderRadius: '4px',
+                            color: '#ff453a',
+                            padding: '0.35rem',
+                            cursor: 'pointer',
+                            display: 'flex',
+                            alignItems: 'center'
+                          }}
+                        >
+                          <Trash2 size={14} />
+                        </button>
+                      </div>
+                    )}
                   </div>
                 </div>
               ))
@@ -2164,6 +2379,122 @@ export default function ChampionshipDetails({ championshipId, navigateTo }) {
           </div>
         </div>
       )}
+
+      {/* Modal Editar Patrocinador */}
+      {showEditSponsorModal && (
+        <div style={{
+          position: 'fixed', inset: 0, backgroundColor: 'rgba(0, 0, 0, 0.75)',
+          backdropFilter: 'blur(4px)', display: 'flex', justifyContent: 'center',
+          alignItems: 'center', zIndex: 9999, padding: '1.5rem'
+        }}>
+          <div style={{
+            backgroundColor: 'var(--bg-card)', border: '1px solid var(--border-medium)',
+            borderRadius: '10px', padding: '1.75rem', maxWidth: '500px', width: '100%',
+            color: 'var(--text-primary)', fontFamily: 'var(--font-sans)', boxShadow: 'var(--shadow-lg)',
+            animation: 'modalFadeIn 0.2s ease-out'
+          }}>
+            <h3 style={{ fontFamily: 'var(--font-mono)', fontSize: '1.1rem', marginBottom: '1.25rem', color: '#ffb300', textTransform: 'uppercase' }}>
+              ✏️ Editar Patrocinador
+            </h3>
+            <form onSubmit={handleUpdateSponsor} style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+              <div className="form-group">
+                <label className="form-label">Nome / Razão Social</label>
+                <input
+                  type="text"
+                  className="form-input"
+                  value={editSponNome}
+                  onChange={(e) => setEditSponNome(e.target.value)}
+                  required
+                />
+              </div>
+
+              <div className="form-group">
+                <label className="form-label">Link ou Rede Social</label>
+                <input
+                  type="text"
+                  className="form-input"
+                  value={editSponLink}
+                  onChange={(e) => setEditSponLink(e.target.value)}
+                  placeholder="https://instagram.com/marca"
+                />
+              </div>
+
+              <div className="form-group">
+                <label className="form-label">Logo / Imagem do Apoiador</label>
+                <div style={{ display: 'flex', gap: '0.75rem', alignItems: 'center' }}>
+                  <input
+                    type="file"
+                    accept="image/*"
+                    onChange={(e) => handleFileUpload(e, setEditSponLogo)}
+                    style={{ fontSize: '0.85rem' }}
+                  />
+                  <input
+                    type="text"
+                    className="form-input"
+                    style={{ flex: 1 }}
+                    value={editSponLogo}
+                    onChange={(e) => setEditSponLogo(e.target.value)}
+                    placeholder="Ou insira a URL da logo"
+                  />
+                </div>
+                {editSponLogo && (
+                  <div style={{ marginTop: '0.5rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                    <img src={editSponLogo} alt="Preview" style={{ width: '40px', height: '40px', objectFit: 'contain', border: '1px solid var(--border-medium)', padding: '2px', borderRadius: '4px', backgroundColor: '#fff' }} />
+                    <span style={{ fontSize: '0.75rem', color: '#34c759' }}>Logo configurada!</span>
+                  </div>
+                )}
+              </div>
+
+              <div className="grid grid-cols-2" style={{ gap: '1rem' }}>
+                <div className="form-group">
+                  <label className="form-label">Tipo de Apoio</label>
+                  <select
+                    className="form-input"
+                    value={editSponTipo}
+                    onChange={(e) => setEditSponTipo(e.target.value)}
+                    style={{ backgroundColor: 'var(--bg-primary)', color: 'var(--text-primary)' }}
+                  >
+                    <option value="Financeiro">Apoio Financeiro</option>
+                    <option value="Material">Material / Infra</option>
+                    <option value="Alimentação">Alimentação</option>
+                    <option value="Som">Equipamento de Som</option>
+                    <option value="Divulgação">Divulgação / Mídia</option>
+                  </select>
+                </div>
+
+                <div className="form-group">
+                  <label className="form-label">Valor (se Financeiro)</label>
+                  <input
+                    type="number"
+                    className="form-input"
+                    value={editSponValor}
+                    onChange={(e) => setEditSponValor(e.target.value)}
+                  />
+                </div>
+              </div>
+
+              <div className="form-group">
+                <label className="form-label">Descrição da Ajuda</label>
+                <textarea
+                  className="form-input"
+                  value={editSponDesc}
+                  onChange={(e) => setEditSponDesc(e.target.value)}
+                  rows={2}
+                />
+              </div>
+
+              <div style={{ display: 'flex', gap: '0.75rem', justifyContent: 'end', marginTop: '1rem' }}>
+                <button type="button" className="btn btn-secondary" onClick={() => setShowEditSponsorModal(false)}>
+                  Cancelar
+                </button>
+                <button type="submit" className="btn btn-primary">
+                  Salvar Alterações
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
@@ -2180,7 +2511,7 @@ function ParticipationRequestsSection({ championshipId, token, showAlert, fetchD
 
   const fetchSystemDancers = async () => {
     try {
-      const res = await fetch('http://localhost:5000/api/users/all', {
+      const res = await fetch('${getApiBaseUrl()}/api/users/all', {
         headers: { Authorization: `Bearer ${token}` }
       });
       if (res.ok) {
@@ -2194,7 +2525,7 @@ function ParticipationRequestsSection({ championshipId, token, showAlert, fetchD
 
   const handleInviteDancerCard = async (u) => {
     try {
-      const res = await fetch(`http://localhost:5000/api/championships/${championshipId}/invite`, {
+      const res = await fetch(`${getApiBaseUrl()}/api/championships/${championshipId}/invite`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -2217,7 +2548,7 @@ function ParticipationRequestsSection({ championshipId, token, showAlert, fetchD
 
   const fetchRequests = async () => {
     try {
-      const res = await fetch(`http://localhost:5000/api/championships/${championshipId}/participation-requests`, {
+      const res = await fetch(`${getApiBaseUrl()}/api/championships/${championshipId}/participation-requests`, {
         headers: { Authorization: `Bearer ${token}` }
       });
       if (res.ok) {
@@ -2235,7 +2566,7 @@ function ParticipationRequestsSection({ championshipId, token, showAlert, fetchD
 
   const handleRespond = async (requestId, status) => {
     try {
-      const res = await fetch(`http://localhost:5000/api/participation-requests/${requestId}/respond`, {
+      const res = await fetch(`${getApiBaseUrl()}/api/participation-requests/${requestId}/respond`, {
         method: 'PUT',
         headers: {
           'Content-Type': 'application/json',
@@ -2259,7 +2590,7 @@ function ParticipationRequestsSection({ championshipId, token, showAlert, fetchD
   const handleInviteUser = async (e) => {
     e.preventDefault();
     try {
-      const res = await fetch(`http://localhost:5000/api/championships/${championshipId}/invite`, {
+      const res = await fetch(`${getApiBaseUrl()}/api/championships/${championshipId}/invite`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -2284,7 +2615,7 @@ function ParticipationRequestsSection({ championshipId, token, showAlert, fetchD
   const handleInviteAll = async () => {
     setInvitingAll(true);
     try {
-      const res = await fetch(`http://localhost:5000/api/championships/${championshipId}/invite-all`, {
+      const res = await fetch(`${getApiBaseUrl()}/api/championships/${championshipId}/invite-all`, {
         method: 'POST',
         headers: { Authorization: `Bearer ${token}` }
       });
