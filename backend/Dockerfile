@@ -1,5 +1,5 @@
-# Node.js 18 base image
-FROM node:18-alpine
+# Node.js 20 LTS base image
+FROM node:20-alpine
 
 # Instalar dependências de build para módulos nativos (sqlite3)
 RUN apk add --no-cache python3 make g++ sqlite-dev
@@ -9,7 +9,7 @@ WORKDIR /app
 
 # Copy package files and install production dependencies
 COPY package*.json ./
-RUN npm install --production
+RUN npm install --production --legacy-peer-deps
 
 # Copy application source code
 COPY . .
