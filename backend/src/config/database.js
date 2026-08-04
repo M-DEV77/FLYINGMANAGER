@@ -28,7 +28,7 @@ if (Sequelize && !Sequelize.Op) {
 
 const sequelize = new Sequelize({
   dialect: 'sqlite',
-  storage: path.join(__dirname, '../../database.sqlite'),
+  storage: process.env.DB_PATH || path.join(__dirname, '../../database.sqlite'),
   logging: false, // Set to console.log to see SQL queries in dev
   dialectModule: sqlite3Mock,
   define: {

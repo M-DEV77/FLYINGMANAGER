@@ -14,8 +14,8 @@ RUN npm install --production --legacy-peer-deps
 # Copy application source code
 COPY . .
 
-# Ensure uploads folder exists
-RUN mkdir -p uploads
+# Ensure uploads and data folders exist
+RUN mkdir -p uploads data
 
 # Expose port 5000
 EXPOSE 5000
