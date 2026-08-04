@@ -5,6 +5,7 @@ import { ShieldAlert, Trophy, Music, Award, User, Shield, CheckCircle2, Video, V
 import QRCode from 'qrcode';
 import SponsorHeaderSlider from '../components/SponsorHeaderSlider';
 import { getApiBaseUrl } from '../utils/apiConfig';
+import { getImgUrl } from '../utils/imageUrl';
 
 function LocalQRCode({ value, size = 130, style }) {
   const [qrUrl, setQrUrl] = useState('');
@@ -1149,15 +1150,7 @@ export default function Telao({ championshipId }) {
   };
 
   const formatImgUrl = (url) => {
-    if (!url) return '';
-    if (typeof url !== 'string') return '';
-    if (url.startsWith('http://') || url.startsWith('https://') || url.startsWith('data:') || url.startsWith('blob:')) {
-      return url;
-    }
-    const cleanPath = url.startsWith('/') ? url : `/${url}`;
-    const hostName = typeof window !== 'undefined' ? window.location.hostname : 'localhost';
-    const protocol = typeof window !== 'undefined' ? window.location.protocol : 'http:';
-    return `${protocol}//${hostName}:5000${cleanPath}`;
+    return getImgUrl(url);
   };
 
   const colorA = camp?.cor_lado_a || '#ff9500';

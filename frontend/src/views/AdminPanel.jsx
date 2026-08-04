@@ -1,8 +1,9 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { Trash2, Shield, Users, Trophy, Layers, ArrowLeft, Crown, RefreshCw, ChevronDown, AlertTriangle, ClipboardList, CheckCircle, XCircle } from 'lucide-react';
+import { API_URL } from '../utils/apiConfig';
 
-const API = 'http://localhost:5000/api';
+const API = API_URL;
 
 const ROLE_LABELS = {
   superadmin: { label: 'Super Admin', color: '#f59e0b', bg: 'rgba(245,158,11,0.15)' },

@@ -1,5 +1,6 @@
 import React from 'react';
 import { getImgUrl } from '../utils/imageUrl';
+import { getApiUrl } from '../utils/apiConfig';
 
 /**
  * Componente de upload de foto reutilizável
@@ -21,7 +22,7 @@ export default function PhotoUpload({
     formData.append('type', type);
 
     try {
-      const res = await fetch(`http://localhost:5000/api/upload?type=${type}`, {
+      const res = await fetch(getApiUrl(`/api/upload?type=${type}`), {
         method: 'POST',
         headers: {
           'x-upload-type': type
