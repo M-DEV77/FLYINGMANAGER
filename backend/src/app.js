@@ -165,6 +165,36 @@ async function startServer() {
       console.error("Error migrating roles", e);
     }
 
+    // Auto-ensure superadmin user (marceloolimpiofbc@gmail.com) exists and has superadmin role
+    try {
+      const { Usuario } = require('./models');
+      const bcrypt = require('bcryptjs');
+      const adminEmail = 'marceloolimpiofbc@gmail.com';
+      let adminUser = await Usuario.findOne({ where: { email: adminEmail } });
+      if (adminUser) {
+        if (adminUser.role !== 'superadmin') {
+          adminUser.role = 'superadmin';
+          await adminUser.save();
+          console.log(`✅ Permissão de Superadmin restaurada com sucesso para ${adminEmail}`);
+        } else {
+          console.log(`ℹ️ Usuário Superadmin (${adminEmail}) verificado com sucesso.`);
+        }
+      } else {
+        const salt = await bcrypt.genSalt(10);
+        const senha_hash = await bcrypt.hash('593204', salt);
+        await Usuario.create({
+          nome: 'Marcelo Olimpio',
+          email: adminEmail,
+          senha_hash,
+          role: 'superadmin',
+          telefone: '41992764459'
+        });
+        console.log(`🚀 Usuário Superadmin (${adminEmail}) criado automaticamente com sucesso.`);
+      }
+    } catch (adminErr) {
+      console.error('Erro ao verificar/restaurar usuário superadmin:', adminErr);
+    }
+
     server.listen(PORT, () => {
       console.log(`Server is running on port ${PORT}`);
     });
