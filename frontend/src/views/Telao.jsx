@@ -4,7 +4,7 @@ import { useAuth } from '../context/AuthContext';
 import { ShieldAlert, Trophy, Music, Award, User, Shield, CheckCircle2, Video, VideoOff } from 'lucide-react';
 import QRCode from 'qrcode';
 import SponsorHeaderSlider from '../components/SponsorHeaderSlider';
-import { getApiBaseUrl } from '../utils/apiConfig';
+import { getApiBaseUrl, getRegistrationUrl } from '../utils/apiConfig';
 import { getImgUrl } from '../utils/imageUrl';
 
 function LocalQRCode({ value, size = 130, style }) {
@@ -1949,12 +1949,7 @@ export default function Telao({ championshipId }) {
             
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(180px, 1fr))', gap: '2rem', justifyContent: 'center' }}>
               {camp.participantes?.map((p) => {
-                // QR codes must ALWAYS use the real LAN IP so phones can reach the URL
-                // camp.localIp is prioritized (192.168.x.x / 10.x.x.x), falling back to current origin
-                const origin = (camp.localIp && camp.localIp !== 'localhost')
-                  ? `http://${camp.localIp}:5173`
-                  : window.location.origin;
-                const regLink = `${origin}${window.location.pathname}#complete-registration/${p.id}`;
+                const regLink = getRegistrationUrl(p.id, camp?.localIp);
                 
                 return (
                   <div key={p.id} style={{

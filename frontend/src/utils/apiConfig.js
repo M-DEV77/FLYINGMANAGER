@@ -28,3 +28,32 @@ export const getApiUrl = (path = '') => {
 
 export const API_URL = getApiUrl('/api');
 
+/**
+ * Helper para determinar a origem correta de links públicos e QRCodes.
+ * Em produção/VPS (quando hostname não for localhost/127.0.0.1),
+ * SEMPRE usa window.location.origin para que o QRCode funcione em qualquer celular no mundo.
+ */
+export const getPublicOrigin = (campLocalIp) => {
+  if (typeof window === 'undefined') return '';
+  const currentHost = window.location.hostname;
+
+  // Em VPS / produção (domínio ou IP público)
+  if (currentHost !== 'localhost' && currentHost !== '127.0.0.1') {
+    return window.location.origin;
+  }
+
+  // Fallback para desenvolvimento local em Wi-Fi
+  if (campLocalIp && campLocalIp !== 'localhost' && campLocalIp !== '127.0.0.1') {
+    const port = window.location.port ? `:${window.location.port}` : '';
+    return `http://${campLocalIp}${port}`;
+  }
+
+  return window.location.origin;
+};
+
+export const getRegistrationUrl = (participantLinkId, campLocalIp) => {
+  if (typeof window === 'undefined') return '';
+  const origin = getPublicOrigin(campLocalIp);
+  return `${origin}${window.location.pathname}#complete-registration/${participantLinkId}`;
+};
+

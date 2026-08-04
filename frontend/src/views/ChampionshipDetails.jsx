@@ -4,7 +4,7 @@ import { useSocket } from '../context/SocketContext';
 import { ArrowLeft, UserPlus, DollarSign, Tv, Play, Award, ShieldAlert, Heart, Copy, Check, Star, StarOff, Image, User, Edit, Trash2, List, Settings, Search, Users, Plus, CheckCircle2 } from 'lucide-react';
 import { useModal } from '../context/ModalContext';
 import { getImgUrl } from '../utils/imageUrl';
-import { getApiBaseUrl } from '../utils/apiConfig';
+import { getApiBaseUrl, getRegistrationUrl } from '../utils/apiConfig';
 import SponsorHeaderSlider from '../components/SponsorHeaderSlider';
 
 export default function ChampionshipDetails({ championshipId, navigateTo }) {
@@ -412,11 +412,7 @@ export default function ChampionshipDetails({ championshipId, navigateTo }) {
   };
 
   const copyQRLink = (participantLinkId) => {
-    // Always use the real LAN IP so phones on the same network can open the link
-    const origin = (camp?.localIp && camp.localIp !== 'localhost')
-      ? `http://${camp.localIp}:5173`
-      : window.location.origin;
-    const registrationLink = `${origin}${window.location.pathname}#complete-registration/${participantLinkId}`;
+    const registrationLink = getRegistrationUrl(participantLinkId, camp?.localIp);
     navigator.clipboard.writeText(registrationLink);
     setCopiedId(participantLinkId);
     setTimeout(() => setCopiedId(null), 2000);
@@ -1431,12 +1427,7 @@ export default function ChampionshipDetails({ championshipId, navigateTo }) {
                           </button>
                           <span style={{ color: 'var(--text-muted)', fontSize: '0.75rem' }}>|</span>
                           <a
-                            href={(() => {
-                              const origin = (camp?.localIp && camp.localIp !== 'localhost')
-                                ? `http://${camp.localIp}:5173`
-                                : window.location.origin;
-                              return `${origin}${window.location.pathname}#complete-registration/${p.id}`;
-                            })()}
+                            href={getRegistrationUrl(p.id, camp?.localIp)}
                             target="_blank"
                             rel="noopener noreferrer"
                             style={{
