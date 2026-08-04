@@ -13,7 +13,7 @@ services:
       - PORT=5000
       - NODE_ENV=production
     volumes:
-      - ./backend/src/database.sqlite:/app/src/database.sqlite
+      - ./backend/database.sqlite:/app/database.sqlite
       - ./backend/uploads:/app/uploads
 
   frontend:
@@ -21,7 +21,8 @@ services:
       context: ./frontend
       dockerfile: Dockerfile
       args:
-        - VITE_API_URL=http://2.25.140.87:5000
+        # Padrão vazio para usar o proxy reverso do Nginx automaticamente (/api -> backend:5000) independente de IP/domínio
+        - VITE_API_URL=
     container_name: flyingmanager_frontend
     restart: always
     ports:

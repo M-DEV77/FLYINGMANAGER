@@ -12,6 +12,12 @@ export const getApiBaseUrl = () => {
 
   const protocol = typeof window !== 'undefined' ? window.location.protocol : 'http:';
   const hostname = typeof window !== 'undefined' ? window.location.hostname : 'localhost';
+  const port = typeof window !== 'undefined' ? window.location.port : '';
+
+  // Em produção no Docker atrás do Nginx (porta padrão 80, 443 ou vazia), usar URL relativa '' para proxy reverso automático (/api/...)
+  if (port === '' || port === '80' || port === '443') {
+    return '';
+  }
   
   return `${protocol}//${hostname}:5000`;
 };

@@ -1466,13 +1466,14 @@ export default function Telao({ championshipId }) {
       {/* Screen Header */}
       <header style={{
         display: 'flex',
-        justifyContent: 'between',
+        justifyContent: 'space-between',
         alignItems: 'center',
         borderBottom: '1px solid #1a1a1a',
         paddingBottom: '1.5rem',
         marginBottom: '2rem',
         position: 'relative',
-        zIndex: 2
+        zIndex: 2,
+        width: '100%'
       }}>
         <div>
           <span style={{ fontSize: '0.8rem', color: '#ffb300', textTransform: 'uppercase', letterSpacing: '0.08em', fontWeight: 'bold' }}>
@@ -1482,8 +1483,18 @@ export default function Telao({ championshipId }) {
             {camp?.nome || 'FLYINGMANAGER CHAMPIONSHIP'}
           </h1>
         </div>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
-          <SponsorHeaderSlider sponsors={camp?.patrocinadoresVinculados} intervalSeconds={camp?.tempo_slider_patrocinadores || 5} />
+        <div style={{ display: 'flex', alignItems: 'center', gap: '1rem', flex: 1, justifyContent: 'flex-end', marginLeft: '2rem', minWidth: 0 }}>
+          <SponsorHeaderSlider
+            sponsors={camp?.patrocinadoresVinculados}
+            intervalSeconds={camp?.tempo_slider_patrocinadores || 5}
+            large={true}
+            style={{
+              maxWidth: '650px',
+              minWidth: '380px',
+              width: '100%',
+              flex: '1 1 auto'
+            }}
+          />
           {bgStreamEnabled && !bgStreamError && bgStream && (
             <div style={{
               display: 'flex',

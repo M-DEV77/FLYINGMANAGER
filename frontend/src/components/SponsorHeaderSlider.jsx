@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { ExternalLink, Award } from 'lucide-react';
 
-export default function SponsorHeaderSlider({ sponsors = [], intervalSeconds = 5, style = {} }) {
+export default function SponsorHeaderSlider({ sponsors = [], intervalSeconds = 5, style = {}, large = false }) {
   const [currentIndex, setCurrentIndex] = useState(0);
   const [isFading, setIsFading] = useState(false);
 
@@ -41,6 +41,9 @@ export default function SponsorHeaderSlider({ sponsors = [], intervalSeconds = 5
   }
 
   const current = sponsorList[currentIndex % sponsorList.length];
+  const logoSize = large ? '38px' : '28px';
+  const labelSize = large ? '0.75rem' : '0.65rem';
+  const nameSize = large ? '1.1rem' : '0.825rem';
 
   return (
     <div
@@ -52,21 +55,21 @@ export default function SponsorHeaderSlider({ sponsors = [], intervalSeconds = 5
         backdropFilter: 'blur(8px)',
         border: '1px solid var(--border-medium, rgba(255, 255, 255, 0.12))',
         borderRadius: '10px',
-        padding: '0.4rem 0.85rem',
+        padding: large ? '0.55rem 1.15rem' : '0.4rem 0.85rem',
         maxWidth: '320px',
         transition: 'all 0.3s ease',
         ...style
       }}
     >
-      <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flex: 1, minWidth: 0 }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', flex: 1, minWidth: 0 }}>
         {/* Logo or Icon */}
         {current.logo ? (
           <img
             src={current.logo}
             alt={current.nome}
             style={{
-              width: '28px',
-              height: '28px',
+              width: logoSize,
+              height: logoSize,
               borderRadius: '6px',
               objectFit: 'contain',
               backgroundColor: '#fff',
@@ -78,8 +81,8 @@ export default function SponsorHeaderSlider({ sponsors = [], intervalSeconds = 5
         ) : (
           <div
             style={{
-              width: '28px',
-              height: '28px',
+              width: logoSize,
+              height: logoSize,
               borderRadius: '6px',
               backgroundColor: 'rgba(255, 179, 0, 0.15)',
               color: '#ffb300',
@@ -90,7 +93,7 @@ export default function SponsorHeaderSlider({ sponsors = [], intervalSeconds = 5
               opacity: isFading ? 0 : 1
             }}
           >
-            <Award size={16} />
+            <Award size={large ? 20 : 16} />
           </div>
         )}
 
@@ -98,7 +101,7 @@ export default function SponsorHeaderSlider({ sponsors = [], intervalSeconds = 5
         <div style={{ display: 'flex', flexDirection: 'column', overflow: 'hidden', transition: 'opacity 0.3s ease', opacity: isFading ? 0 : 1 }}>
           <span
             style={{
-              fontSize: '0.65rem',
+              fontSize: labelSize,
               color: '#ffb300',
               fontWeight: 700,
               textTransform: 'uppercase',
@@ -113,7 +116,7 @@ export default function SponsorHeaderSlider({ sponsors = [], intervalSeconds = 5
           </span>
           <span
             style={{
-              fontSize: '0.825rem',
+              fontSize: nameSize,
               fontWeight: 700,
               color: 'var(--text-primary, #ffffff)',
               whiteSpace: 'nowrap',

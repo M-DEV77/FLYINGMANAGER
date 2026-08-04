@@ -2511,7 +2511,7 @@ function ParticipationRequestsSection({ championshipId, token, showAlert, fetchD
 
   const fetchSystemDancers = async () => {
     try {
-      const res = await fetch('${getApiBaseUrl()}/api/users/all', {
+      const res = await fetch(`${getApiBaseUrl()}/api/users/all`, {
         headers: { Authorization: `Bearer ${token}` }
       });
       if (res.ok) {

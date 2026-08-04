@@ -69,7 +69,7 @@ export default function Dashboard({ navigateTo }) {
   const handleNovoCampeonato = () => {
     if (!canCreate) {
       // Verifica status atual da solicitação antes de abrir
-      fetch('${getApiBaseUrl()}/api/my-creator-request', {
+      fetch(`${getApiBaseUrl()}/api/my-creator-request`, {
         headers: { Authorization: `Bearer ${token}` }
       }).then(r => r.json()).then(data => {
         if (data) setCreatorRequestStatus(data.status);
@@ -85,7 +85,7 @@ export default function Dashboard({ navigateTo }) {
 
   const handleNovaLiga = () => {
     if (!canCreate) {
-      fetch('${getApiBaseUrl()}/api/my-creator-request', {
+      fetch(`${getApiBaseUrl()}/api/my-creator-request`, {
         headers: { Authorization: `Bearer ${token}` }
       }).then(r => r.json()).then(data => {
         if (data) setCreatorRequestStatus(data.status);
@@ -102,7 +102,7 @@ export default function Dashboard({ navigateTo }) {
   const handleSendCreatorRequest = async () => {
     setCreatorRequestSending(true);
     try {
-      const res = await fetch('${getApiBaseUrl()}/api/request-creator', {
+      const res = await fetch(`${getApiBaseUrl()}/api/request-creator`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
         body: JSON.stringify({ mensagem: creatorRequestMsg })
@@ -144,7 +144,7 @@ export default function Dashboard({ navigateTo }) {
     e.preventDefault();
     setProfileUpdating(true);
     try {
-      const res = await fetch('${getApiBaseUrl()}/api/auth/profile', {
+      const res = await fetch(`${getApiBaseUrl()}/api/auth/profile`, {
         method: 'PUT',
         headers: {
           'Content-Type': 'application/json',
@@ -186,7 +186,7 @@ export default function Dashboard({ navigateTo }) {
 
   const fetchCampeonatos = async () => {
     try {
-      const res = await fetch('${getApiBaseUrl()}/api/championships', {
+      const res = await fetch(`${getApiBaseUrl()}/api/championships`, {
         headers: { Authorization: `Bearer ${token}` }
       });
       if (res.ok) {
@@ -200,7 +200,7 @@ export default function Dashboard({ navigateTo }) {
 
   const fetchAllChampionships = async () => {
     try {
-      const res = await fetch('${getApiBaseUrl()}/api/championships/public', {
+      const res = await fetch(`${getApiBaseUrl()}/api/championships/public`, {
         headers: { Authorization: `Bearer ${token}` }
       });
       if (res.ok) {
@@ -214,7 +214,7 @@ export default function Dashboard({ navigateTo }) {
 
   const fetchMyInvites = async () => {
     try {
-      const res = await fetch('${getApiBaseUrl()}/api/my-invites', {
+      const res = await fetch(`${getApiBaseUrl()}/api/my-invites`, {
         headers: { Authorization: `Bearer ${token}` }
       });
       if (res.ok) {
@@ -228,7 +228,7 @@ export default function Dashboard({ navigateTo }) {
 
   const fetchLigas = async () => {
     try {
-      const res = await fetch('${getApiBaseUrl()}/api/leagues', {
+      const res = await fetch(`${getApiBaseUrl()}/api/leagues`, {
         headers: { Authorization: `Bearer ${token}` }
       });
       if (res.ok) {
@@ -303,7 +303,7 @@ export default function Dashboard({ navigateTo }) {
   const handleCreate = async (e) => {
     e.preventDefault();
     try {
-      const res = await fetch('${getApiBaseUrl()}/api/championships', {
+      const res = await fetch(`${getApiBaseUrl()}/api/championships`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -344,7 +344,7 @@ export default function Dashboard({ navigateTo }) {
   const handleCreateLeague = async (e) => {
     e.preventDefault();
     try {
-      const res = await fetch('${getApiBaseUrl()}/api/leagues', {
+      const res = await fetch(`${getApiBaseUrl()}/api/leagues`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',

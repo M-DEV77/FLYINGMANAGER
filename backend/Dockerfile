@@ -1,6 +1,9 @@
 # Node.js 18 base image
 FROM node:18-alpine
 
+# Instalar dependências de build para módulos nativos (sqlite3)
+RUN apk add --no-cache python3 make g++ sqlite-dev
+
 # Set working directory
 WORKDIR /app
 
@@ -10,6 +13,9 @@ RUN npm install --production
 
 # Copy application source code
 COPY . .
+
+# Ensure uploads folder exists
+RUN mkdir -p uploads
 
 # Expose port 5000
 EXPOSE 5000
