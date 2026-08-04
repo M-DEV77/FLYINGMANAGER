@@ -1,5 +1,5 @@
-# Node.js 20 LTS base image
-FROM node:20-alpine
+# Node.js 22 LTS base image
+FROM node:22-alpine
 
 # Instalar dependências de build para módulos nativos (sqlite3)
 RUN apk add --no-cache python3 make g++ sqlite-dev

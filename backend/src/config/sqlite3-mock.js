@@ -1,23 +1,39 @@
-const { DatabaseSync } = require('node:sqlite');
+let DatabaseSync;
+let sqlite3Native;
+
+try {
+  DatabaseSync = require('node:sqlite').DatabaseSync;
+} catch (e) {
+  try {
+    sqlite3Native = require('sqlite3').verbose();
+  } catch (err) {
+    console.error('Nem node:sqlite nem o pacote sqlite3 puderam ser carregados:', err);
+  }
+}
 
 class Database {
   constructor(filename, mode, callback) {
     if (typeof mode === 'function') {
       callback = mode;
+      mode = null;
     }
-    try {
-      // In node:sqlite, ":memory:" creates in-memory database
-      this.db = new DatabaseSync(filename);
-      if (callback) {
-        // Run in next tick to match async behavior of sqlite3
-        process.nextTick(() => callback(null));
+    if (DatabaseSync) {
+      try {
+        // In node:sqlite, ":memory:" creates in-memory database
+        this.db = new DatabaseSync(filename);
+        if (callback) {
+          // Run in next tick to match async behavior of sqlite3
+          process.nextTick(() => callback(null));
+        }
+      } catch (err) {
+        if (callback) {
+          process.nextTick(() => callback(err));
+        } else {
+          throw err;
+        }
       }
-    } catch (err) {
-      if (callback) {
-        process.nextTick(() => callback(err));
-      } else {
-        throw err;
-      }
+    } else if (sqlite3Native) {
+      this.nativeDb = new sqlite3Native.Database(filename, mode, callback);
     }
   }
 
@@ -25,6 +41,9 @@ class Database {
     if (typeof params === 'function') {
       callback = params;
       params = [];
+    }
+    if (this.nativeDb) {
+      return this.nativeDb.all(sql, this._convertParams(params), callback);
     }
     try {
       const stmt = this.db.prepare(sql);
@@ -43,6 +62,9 @@ class Database {
     if (typeof params === 'function') {
       callback = params;
       params = [];
+    }
+    if (this.nativeDb) {
+      return this.nativeDb.run(sql, this._convertParams(params), callback);
     }
     try {
       const stmt = this.db.prepare(sql);
@@ -68,6 +90,9 @@ class Database {
       callback = params;
       params = [];
     }
+    if (this.nativeDb) {
+      return this.nativeDb.get(sql, this._convertParams(params), callback);
+    }
     try {
       const stmt = this.db.prepare(sql);
       const row = stmt.get(this._convertParams(params));
@@ -82,6 +107,9 @@ class Database {
   }
 
   close(callback) {
+    if (this.nativeDb) {
+      return this.nativeDb.close(callback);
+    }
     try {
       this.db.close();
       if (callback) {
@@ -95,10 +123,16 @@ class Database {
   }
 
   serialize(callback) {
+    if (this.nativeDb) {
+      return this.nativeDb.serialize(callback);
+    }
     if (callback) callback();
   }
 
   configure(option, value) {
+    if (this.nativeDb) {
+      return this.nativeDb.configure(option, value);
+    }
     // No-op for compatibility
     return this;
   }
