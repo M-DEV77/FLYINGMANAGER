@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { useSocket } from '../context/SocketContext';
 import { Send, CheckCircle2, Zap } from 'lucide-react';
+import { getApiUrl } from '../utils/apiConfig';
 
 export default function Judge({ championshipId }) {
   const { user } = useAuth();
@@ -33,7 +34,7 @@ export default function Judge({ championshipId }) {
     socket.emit('join_championship', championshipId);
 
     // Fetch championship details to get colors
-    fetch(`http://localhost:5000/api/championships/${championshipId}`, {
+    fetch(getApiUrl(`/api/championships/${championshipId}`), {
       headers: { Authorization: `Bearer ${localStorage.getItem('token')}` }
     })
       .then(res => res.json())
@@ -57,7 +58,7 @@ export default function Judge({ championshipId }) {
       setNotaAlma(5.0);
 
       // Fetch details of this battle via REST
-      fetch(`http://localhost:5000/api/battles/${battleId}`)
+      fetch(getApiUrl(`/api/battles/${battleId}`))
         .then(res => res.json())
         .then(data => {
           setActiveBattle(data);

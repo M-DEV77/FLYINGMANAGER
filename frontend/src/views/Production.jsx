@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { Shield, User, Landmark } from 'lucide-react';
+import { getApiUrl } from '../utils/apiConfig';
 
 export default function Production({ championshipId }) {
   const { token, user } = useAuth();
@@ -10,7 +11,7 @@ export default function Production({ championshipId }) {
 
   const fetchDetails = async () => {
     try {
-      const res = await fetch(`http://localhost:5000/api/championships/${championshipId}`, {
+      const res = await fetch(getApiUrl(`/api/championships/${championshipId}`), {
         headers: { Authorization: `Bearer ${token}` }
       });
       if (res.ok) {

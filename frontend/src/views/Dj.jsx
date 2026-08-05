@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { useSocket } from '../context/SocketContext';
 import { List, Music, Disc, Zap } from 'lucide-react';
+import { getApiUrl } from '../utils/apiConfig';
 
 export default function Dj({ championshipId }) {
   const { token, user } = useAuth();
@@ -19,7 +20,7 @@ export default function Dj({ championshipId }) {
 
   const fetchDetails = async () => {
     try {
-      const res = await fetch(`http://localhost:5000/api/championships/${championshipId}`, {
+      const res = await fetch(getApiUrl(`/api/championships/${championshipId}`), {
         headers: { Authorization: `Bearer ${token}` }
       });
       if (res.ok) {
@@ -51,7 +52,7 @@ export default function Dj({ championshipId }) {
       setTimer(timerSeconds);
       setMusica(musica || '');
 
-      fetch(`http://localhost:5000/api/battles/${battleId}`)
+      fetch(getApiUrl(`/api/battles/${battleId}`))
         .then(res => res.json())
         .then(data => {
           setActiveBattle(data);

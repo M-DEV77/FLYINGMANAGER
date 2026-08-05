@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { useModal } from '../context/ModalContext';
 import { getImgUrl } from '../utils/imageUrl';
+import { getApiUrl } from '../utils/apiConfig';
 
 export default function CompleteRegistration({ participantLinkId, navigateTo }) {
   const { setToken } = useAuth();
@@ -29,7 +30,7 @@ export default function CompleteRegistration({ participantLinkId, navigateTo }) 
   useEffect(() => {
     const fetchProfile = async () => {
       try {
-        const res = await fetch(`http://localhost:5000/api/participants/${participantLinkId}/profile`);
+        const res = await fetch(getApiUrl(`/api/participants/${participantLinkId}/profile`));
         if (res.ok) {
           const data = await res.json();
           const u = data.usuario;
@@ -89,7 +90,7 @@ export default function CompleteRegistration({ participantLinkId, navigateTo }) 
     setLoading(true);
     setError('');
     try {
-      const res = await fetch(`http://localhost:5000/api/participants/${participantLinkId}/complete`, {
+      const res = await fetch(getApiUrl(`/api/participants/${participantLinkId}/complete`), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -149,8 +150,11 @@ export default function CompleteRegistration({ participantLinkId, navigateTo }) 
     formData.append('type', 'avatars');
 
     try {
-      const res = await fetch('http://localhost:5000/api/upload', {
+      const res = await fetch(getApiUrl('/api/upload?type=avatars'), {
         method: 'POST',
+        headers: {
+          'x-upload-type': 'avatars'
+        },
         body: formData
       });
       if (res.ok) {

@@ -17,7 +17,7 @@ export const getApiBaseUrl = () => {
     return `${protocol}//${hostname}:5000`;
   }
 
-  return '';
+  return 'https://api.flyingmanager.online';
 };
 
 export const getApiUrl = (path = '') => {

@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { ArrowLeft, TrendingUp, TrendingDown, DollarSign, Percent } from 'lucide-react';
+import { getApiUrl } from '../utils/apiConfig';
 
 export default function Finance({ championshipId, navigateTo }) {
   const { token } = useAuth();
@@ -10,7 +11,7 @@ export default function Finance({ championshipId, navigateTo }) {
   useEffect(() => {
     const fetchFinance = async () => {
       try {
-        const res = await fetch(`http://localhost:5000/api/championships/${championshipId}/finance`, {
+        const res = await fetch(getApiUrl(`/api/championships/${championshipId}/finance`), {
           headers: { Authorization: `Bearer ${token}` }
         });
         if (res.ok) {

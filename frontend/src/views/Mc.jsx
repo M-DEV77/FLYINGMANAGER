@@ -4,6 +4,7 @@ import { useSocket } from '../context/SocketContext';
 import { Play, Pause, List, Music, User, Mic, SkipForward, ChevronRight, CheckCircle2, Clock, Zap, AlertTriangle, Check } from 'lucide-react';
 import { useModal } from '../context/ModalContext';
 import { getImgUrl } from '../utils/imageUrl';
+import { getApiUrl } from '../utils/apiConfig';
 
 export default function Mc({ championshipId }) {
   const { token, user } = useAuth();
@@ -46,7 +47,7 @@ export default function Mc({ championshipId }) {
 
   const fetchDetails = async () => {
     try {
-      const res = await fetch(`http://localhost:5000/api/championships/${championshipId}`, {
+      const res = await fetch(getApiUrl(`/api/championships/${championshipId}`), {
         headers: { Authorization: `Bearer ${token}` }
       });
       if (res.ok) {
@@ -101,7 +102,7 @@ export default function Mc({ championshipId }) {
       setConfirmedJudgeIds([]);
       startTimer(timerSeconds);
 
-      fetch(`http://localhost:5000/api/battles/${battleId}`)
+      fetch(getApiUrl(`/api/battles/${battleId}`))
         .then(res => res.json())
         .then(data => {
           setActiveBattle(data);
@@ -126,7 +127,7 @@ export default function Mc({ championshipId }) {
       setConfirmedJudgeIds([]);
       startTimer(timerSeconds);
 
-      fetch(`http://localhost:5000/api/battles/${battleId}`)
+      fetch(getApiUrl(`/api/battles/${battleId}`))
         .then(res => res.json())
         .then(data => setActiveBattle(data));
     });
@@ -158,7 +159,7 @@ export default function Mc({ championshipId }) {
     // Sync telao view changes
     socket.on('telao_view_changed', ({ viewMode, activeBattleId }) => {
       if (viewMode === 'battle' && activeBattleId) {
-        fetch(`http://localhost:5000/api/battles/${activeBattleId}`)
+        fetch(getApiUrl(`/api/battles/${activeBattleId}`))
           .then(res => res.json())
           .then(data => setActiveBattle(data));
       } else if (viewMode !== 'battle') {
@@ -197,7 +198,7 @@ export default function Mc({ championshipId }) {
     }
 
     try {
-      const res = await fetch(`http://localhost:5000/api/battles/${targetId}/status`, {
+      const res = await fetch(getApiUrl(`/api/battles/${targetId}/status`), {
         method: 'PUT',
         headers: {
           'Content-Type': 'application/json',
@@ -311,7 +312,7 @@ export default function Mc({ championshipId }) {
     if (!confirmed) return;
 
     try {
-      const res = await fetch(`http://localhost:5000/api/battles/${targetId}/status`, {
+      const res = await fetch(getApiUrl(`/api/battles/${targetId}/status`), {
         method: 'PUT',
         headers: {
           'Content-Type': 'application/json',

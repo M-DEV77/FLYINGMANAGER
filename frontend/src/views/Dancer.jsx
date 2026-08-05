@@ -4,6 +4,7 @@ import { useSocket } from '../context/SocketContext';
 import { ShieldAlert, User, Music, HelpCircle, Zap, Trophy } from 'lucide-react';
 import { useModal } from '../context/ModalContext';
 import { getImgUrl } from '../utils/imageUrl';
+import { getApiUrl } from '../utils/apiConfig';
 
 export default function Dancer({ championshipId }) {
   const { user, setUser, token } = useAuth();
@@ -42,7 +43,7 @@ export default function Dancer({ championshipId }) {
 
   const fetchChampionshipDetails = async () => {
     try {
-      const res = await fetch(`http://localhost:5000/api/championships/${championshipId}`);
+      const res = await fetch(getApiUrl(`/api/championships/${championshipId}`));
       if (res.ok) {
         const data = await res.json();
         setChampionship(data);
@@ -57,7 +58,7 @@ export default function Dancer({ championshipId }) {
   const fetchPerformance = async () => {
     if (!token || !championshipId) return;
     try {
-      const res = await fetch(`http://localhost:5000/api/championships/${championshipId}/eliminatory-scoreboard`, {
+      const res = await fetch(getApiUrl(`/api/championships/${championshipId}/eliminatory-scoreboard`), {
         headers: { Authorization: `Bearer ${token}` }
       });
       if (res.ok) {
@@ -96,7 +97,7 @@ export default function Dancer({ championshipId }) {
       setTimer(timerSeconds);
       setMusica(musica || '');
 
-      fetch(`http://localhost:5000/api/battles/${battleId}`)
+      fetch(getApiUrl(`/api/battles/${battleId}`))
         .then(res => res.json())
         .then(battleData => {
           setActiveBattle(battleData);
@@ -107,7 +108,7 @@ export default function Dancer({ championshipId }) {
     // Watch for telao view changes (might toggle current battle)
     socket.on('telao_view_changed', ({ viewMode, activeBattleId }) => {
       if (viewMode === 'battle' && activeBattleId) {
-        fetch(`http://localhost:5000/api/battles/${activeBattleId}`)
+        fetch(getApiUrl(`/api/battles/${activeBattleId}`))
           .then(res => res.json())
           .then(battleData => {
             setActiveBattle(battleData);
@@ -195,7 +196,7 @@ export default function Dancer({ championshipId }) {
     formData.append('type', 'avatars');
 
     try {
-      const res = await fetch('http://localhost:5000/api/upload?type=avatars', {
+      const res = await fetch(getApiUrl('/api/upload?type=avatars'), {
         method: 'POST',
         headers: {
           'x-upload-type': 'avatars'

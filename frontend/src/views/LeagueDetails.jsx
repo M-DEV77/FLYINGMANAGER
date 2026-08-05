@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { useModal } from '../context/ModalContext';
 import { ArrowLeft, Layers, Trophy, Plus, X, Users, Calendar, MapPin, Award, Star } from 'lucide-react';
+import { getApiUrl } from '../utils/apiConfig';
 
 export default function LeagueDetails({ leagueId, navigateTo }) {
   const { user, token } = useAuth();
@@ -25,7 +26,7 @@ export default function LeagueDetails({ leagueId, navigateTo }) {
 
   const fetchLiga = async () => {
     try {
-      const res = await fetch(`http://localhost:5000/api/leagues/${leagueId}`, {
+      const res = await fetch(getApiUrl(`/api/leagues/${leagueId}`), {
         headers: { Authorization: `Bearer ${token}` }
       });
       if (res.ok) {
@@ -43,7 +44,7 @@ export default function LeagueDetails({ leagueId, navigateTo }) {
 
   const fetchRanking = async () => {
     try {
-      const res = await fetch(`http://localhost:5000/api/leagues/${leagueId}/ranking`, {
+      const res = await fetch(getApiUrl(`/api/leagues/${leagueId}/ranking`), {
         headers: { Authorization: `Bearer ${token}` }
       });
       if (res.ok) {
@@ -57,7 +58,7 @@ export default function LeagueDetails({ leagueId, navigateTo }) {
 
   const fetchMyCampeonatos = async () => {
     try {
-      const res = await fetch('http://localhost:5000/api/championships', {
+      const res = await fetch(getApiUrl('/api/championships'), {
         headers: { Authorization: `Bearer ${token}` }
       });
       if (res.ok) {
@@ -76,7 +77,7 @@ export default function LeagueDetails({ leagueId, navigateTo }) {
 
   const handleAddChampionship = async (campId) => {
     try {
-      const res = await fetch(`http://localhost:5000/api/leagues/${leagueId}/championships`, {
+      const res = await fetch(getApiUrl(`/api/leagues/${leagueId}/championships`), {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -100,7 +101,7 @@ export default function LeagueDetails({ leagueId, navigateTo }) {
 
   const handleRemoveChampionship = async (campId) => {
     try {
-      const res = await fetch(`http://localhost:5000/api/leagues/${leagueId}/championships/${campId}`, {
+      const res = await fetch(getApiUrl(`/api/leagues/${leagueId}/championships/${campId}`), {
         method: 'DELETE',
         headers: { Authorization: `Bearer ${token}` }
       });
@@ -120,7 +121,7 @@ export default function LeagueDetails({ leagueId, navigateTo }) {
   const handleRegisterPoints = async (e) => {
     e.preventDefault();
     try {
-      const res = await fetch(`http://localhost:5000/api/leagues/${leagueId}/register-points`, {
+      const res = await fetch(getApiUrl(`/api/leagues/${leagueId}/register-points`), {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
