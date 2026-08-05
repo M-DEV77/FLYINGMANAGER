@@ -16,6 +16,7 @@ import Dj from './views/Dj';
 import Production from './views/Production';
 import LeagueDetails from './views/LeagueDetails';
 import AdminPanel from './views/AdminPanel';
+import VersionBadge from './components/VersionBadge';
 
 function AppContent() {
   const { user, loading } = useAuth();
@@ -131,6 +132,7 @@ export default function App() {
       <SocketProvider>
         <ModalProvider>
           <AppContent />
+          <VersionBadge />
         </ModalProvider>
       </SocketProvider>
     </AuthProvider>
