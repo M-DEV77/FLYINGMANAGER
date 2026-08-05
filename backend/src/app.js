@@ -66,6 +66,11 @@ app.get('/uploads/*', (req, res) => {
 // Routes
 app.use('/api', apiRoutes);
 
+// Root endpoint
+app.get('/', (req, res) => {
+  res.json({ status: 'OK', message: 'FLYINGMANAGER API is running', time: new Date() });
+});
+
 // Health check
 app.get('/health', (req, res) => {
   res.json({ status: 'OK', time: new Date() });

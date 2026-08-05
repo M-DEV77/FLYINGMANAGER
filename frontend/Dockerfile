@@ -8,8 +8,8 @@ RUN npm install --legacy-peer-deps
 
 COPY . .
 
-# Argument for Backend API URL (default to user IP 2.25.140.87:5000)
-ARG VITE_API_URL=http://2.25.140.87:5000
+# Argument for Backend API URL (default to https://api.flyingmanager.online)
+ARG VITE_API_URL=https://api.flyingmanager.online
 ENV VITE_API_URL=$VITE_API_URL
 
 RUN npm run build
