@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { ExternalLink, Award } from 'lucide-react';
+import { getImgUrl } from '../utils/imageUrl';
 
 export default function SponsorHeaderSlider({ sponsors = [], intervalSeconds = 5, style = {}, large = false }) {
   const [currentIndex, setCurrentIndex] = useState(0);
@@ -65,7 +66,7 @@ export default function SponsorHeaderSlider({ sponsors = [], intervalSeconds = 5
         {/* Logo or Icon */}
         {current.logo ? (
           <img
-            src={current.logo}
+            src={getImgUrl(current.logo)}
             alt={current.nome}
             style={{
               width: logoSize,

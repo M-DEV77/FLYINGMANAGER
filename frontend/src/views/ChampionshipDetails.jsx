@@ -1121,7 +1121,7 @@ export default function ChampionshipDetails({ championshipId, navigateTo }) {
                               <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
                                 {u.foto_url ? (
                                   <img
-                                    src={u.foto_url}
+                                    src={getImgUrl(u.foto_url)}
                                     alt=""
                                     style={{ width: '44px', height: '44px', borderRadius: '50%', objectFit: 'cover', border: '1px solid var(--border-medium)' }}
                                   />
@@ -1324,7 +1324,7 @@ export default function ChampionshipDetails({ championshipId, navigateTo }) {
                   </div>
                   {partFotoUrl && (
                     <div style={{ marginTop: '0.5rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                      <img src={partFotoUrl} alt="Preview" style={{ width: '32px', height: '32px', borderRadius: '50%', objectFit: 'cover', border: '1px solid var(--border-medium)' }} />
+                      <img src={getImgUrl(partFotoUrl)} alt="Preview" style={{ width: '32px', height: '32px', borderRadius: '50%', objectFit: 'cover', border: '1px solid var(--border-medium)' }} />
                       <span style={{ fontSize: '0.75rem', color: '#34c759' }}>Imagem carregada!</span>
                     </div>
                   )}
@@ -1362,7 +1362,7 @@ export default function ChampionshipDetails({ championshipId, navigateTo }) {
                   <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
                     {p.detalhesUsuario?.foto_url ? (
                       <img
-                        src={p.detalhesUsuario.foto_url}
+                        src={getImgUrl(p.detalhesUsuario.foto_url)}
                         alt="Avatar"
                         style={{ width: '40px', height: '40px', borderRadius: '50%', objectFit: 'cover', border: '1px solid var(--border-medium)' }}
                       />
@@ -1615,7 +1615,7 @@ export default function ChampionshipDetails({ championshipId, navigateTo }) {
                 </div>
                 {sponLogo && (
                   <div style={{ marginTop: '0.5rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                    <img src={sponLogo} alt="Preview" style={{ width: '40px', height: '40px', objectFit: 'contain', border: '1px solid var(--border-medium)', padding: '2px', borderRadius: '4px', backgroundColor: '#fff' }} />
+                    <img src={getImgUrl(sponLogo)} alt="Preview" style={{ width: '40px', height: '40px', objectFit: 'contain', border: '1px solid var(--border-medium)', padding: '2px', borderRadius: '4px', backgroundColor: '#fff' }} />
                     <span style={{ fontSize: '0.75rem', color: '#34c759' }}>Imagem carregada!</span>
                   </div>
                 )}
@@ -1689,7 +1689,7 @@ export default function ChampionshipDetails({ championshipId, navigateTo }) {
                   <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
                     {pat.detalhesSponsor?.logo_url && (
                       <img
-                        src={pat.detalhesSponsor.logo_url}
+                        src={getImgUrl(pat.detalhesSponsor.logo_url)}
                         alt={pat.detalhesSponsor.nome_social}
                         style={{ width: '36px', height: '36px', objectFit: 'contain', borderRadius: '4px', backgroundColor: '#fff', padding: '2px' }}
                       />
@@ -2116,7 +2116,7 @@ export default function ChampionshipDetails({ championshipId, navigateTo }) {
                     </div>
                     {editPartFotoUrl && (
                       <div style={{ marginTop: '0.5rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                        <img src={editPartFotoUrl} alt="Preview" style={{ width: '32px', height: '32px', borderRadius: '50%', objectFit: 'cover', border: '1px solid var(--border-medium)' }} />
+                        <img src={getImgUrl(editPartFotoUrl)} alt="Preview" style={{ width: '32px', height: '32px', borderRadius: '50%', objectFit: 'cover', border: '1px solid var(--border-medium)' }} />
                         <span style={{ fontSize: '0.75rem', color: '#34c759' }}>Imagem atualizada!</span>
                       </div>
                     )}
@@ -2331,7 +2331,7 @@ export default function ChampionshipDetails({ championshipId, navigateTo }) {
                 </div>
                 {manFotoUrl && (
                   <div style={{ marginTop: '0.5rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                    <img src={manFotoUrl} alt="Preview" style={{ width: '32px', height: '32px', borderRadius: '50%', objectFit: 'cover', border: '1px solid var(--border-medium)' }} />
+                    <img src={getImgUrl(manFotoUrl)} alt="Preview" style={{ width: '32px', height: '32px', borderRadius: '50%', objectFit: 'cover', border: '1px solid var(--border-medium)' }} />
                     <span style={{ fontSize: '0.75rem', color: '#34c759' }}>Imagem carregada!</span>
                   </div>
                 )}
@@ -2430,7 +2430,7 @@ export default function ChampionshipDetails({ championshipId, navigateTo }) {
                 </div>
                 {editSponLogo && (
                   <div style={{ marginTop: '0.5rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                    <img src={editSponLogo} alt="Preview" style={{ width: '40px', height: '40px', objectFit: 'contain', border: '1px solid var(--border-medium)', padding: '2px', borderRadius: '4px', backgroundColor: '#fff' }} />
+                    <img src={getImgUrl(editSponLogo)} alt="Preview" style={{ width: '40px', height: '40px', objectFit: 'contain', border: '1px solid var(--border-medium)', padding: '2px', borderRadius: '4px', backgroundColor: '#fff' }} />
                     <span style={{ fontSize: '0.75rem', color: '#34c759' }}>Logo configurada!</span>
                   </div>
                 )}
@@ -2801,7 +2801,7 @@ function ParticipationRequestsSection({ championshipId, token, showAlert, fetchD
                   }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
                       {req.solicitante?.foto_url ? (
-                        <img src={req.solicitante.foto_url} alt="" style={{ width: '32px', height: '32px', borderRadius: '50%', objectFit: 'cover' }} />
+                        <img src={getImgUrl(req.solicitante.foto_url)} alt="" style={{ width: '32px', height: '32px', borderRadius: '50%', objectFit: 'cover' }} />
                       ) : (
                         <div style={{ width: '32px', height: '32px', borderRadius: '50%', backgroundColor: 'var(--border-medium)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                           <User size={16} />

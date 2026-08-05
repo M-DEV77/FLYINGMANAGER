@@ -6,6 +6,7 @@ import ConfirmModal from '../components/ConfirmModal';
 import { useModal } from '../context/ModalContext';
 import SponsorHeaderSlider from '../components/SponsorHeaderSlider';
 import { getApiBaseUrl } from '../utils/apiConfig';
+import { getImgUrl } from '../utils/imageUrl';
 
 export default function Presenter({ championshipId, navigateTo }) {
   const { token } = useAuth();
@@ -449,7 +450,7 @@ export default function Presenter({ championshipId, navigateTo }) {
     return {
       nomeArtistico: p?.nome_artistico || p?.detalhesUsuario?.nome || 'Dançarino',
       crew: p?.crew_grupo || 'Solo / Sem Crew',
-      fotoUrl: p?.detalhesUsuario?.foto_url || ''
+      fotoUrl: getImgUrl(p?.detalhesUsuario?.foto_url || '')
     };
   };
 

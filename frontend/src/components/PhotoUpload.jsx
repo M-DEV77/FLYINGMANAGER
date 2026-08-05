@@ -31,7 +31,7 @@ export default function PhotoUpload({
       });
       if (res.ok) {
         const data = await res.json();
-        setPhotoUrl(data.imageUrl);
+        setPhotoUrl(data.relativeUrl || data.imageUrl);
       }
     } catch (err) {
       console.error('Erro ao fazer upload da imagem:', err);

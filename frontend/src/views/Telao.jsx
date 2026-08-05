@@ -499,7 +499,7 @@ export default function Telao({ championshipId }) {
                   border: isWinner ? '1px solid #22c55e44' : '1px solid transparent'
                 }}>
                   {c.dançarino?.foto_url ? (
-                    <img src={c.dançarino.foto_url} alt="" style={{ width: '22px', height: '22px', borderRadius: '50%', objectFit: 'cover', border: isWinner ? '2px solid #22c55e' : '1px solid #333' }} />
+                    <img src={formatImgUrl(c.dançarino.foto_url)} alt="" style={{ width: '22px', height: '22px', borderRadius: '50%', objectFit: 'cover', border: isWinner ? '2px solid #22c55e' : '1px solid #333' }} />
                   ) : (
                     <div style={{ width: '22px', height: '22px', borderRadius: '50%', backgroundColor: '#1a1a1a', display: 'flex', justifyContent: 'center', alignItems: 'center', border: isWinner ? '2px solid #22c55e' : '1px solid #2a2a2a' }}>
                       <User size={10} style={{ color: '#555' }} />
@@ -800,7 +800,7 @@ export default function Telao({ championshipId }) {
                 🥈 2º LUGAR — VICE-CAMPEÃO
               </div>
               {runnerUp.foto_url ? (
-                <img src={runnerUp.foto_url} alt="" style={{ width: '90px', height: '90px', borderRadius: '50%', objectFit: 'cover', border: '3px solid #c0c0c0', marginBottom: '0.75rem', marginTop: '0.5rem' }} />
+                <img src={formatImgUrl(runnerUp.foto_url)} alt="" style={{ width: '90px', height: '90px', borderRadius: '50%', objectFit: 'cover', border: '3px solid #c0c0c0', marginBottom: '0.75rem', marginTop: '0.5rem' }} />
               ) : (
                 <div style={{ width: '90px', height: '90px', borderRadius: '50%', backgroundColor: '#222', display: 'flex', justifyContent: 'center', alignItems: 'center', border: '3px solid #c0c0c0', marginBottom: '0.75rem', marginTop: '0.5rem' }}>
                   <User size={40} style={{ color: '#888' }} />
@@ -843,7 +843,7 @@ export default function Telao({ championshipId }) {
               🏆 1º LUGAR — CAMPEÃO
             </div>
             {champion?.foto_url ? (
-              <img src={champion.foto_url} alt="" style={{ width: '130px', height: '130px', borderRadius: '50%', objectFit: 'cover', border: '4px solid #ffb300', marginBottom: '0.75rem', marginTop: '0.5rem', boxShadow: '0 0 25px rgba(255, 179, 0, 0.6)' }} />
+              <img src={formatImgUrl(champion.foto_url)} alt="" style={{ width: '130px', height: '130px', borderRadius: '50%', objectFit: 'cover', border: '4px solid #ffb300', marginBottom: '0.75rem', marginTop: '0.5rem', boxShadow: '0 0 25px rgba(255, 179, 0, 0.6)' }} />
             ) : (
               <div style={{ width: '130px', height: '130px', borderRadius: '50%', backgroundColor: '#222', display: 'flex', justifyContent: 'center', alignItems: 'center', border: '4px solid #ffb300', marginBottom: '0.75rem', marginTop: '0.5rem', boxShadow: '0 0 25px rgba(255, 179, 0, 0.6)' }}>
                 <Trophy size={60} style={{ color: '#ffb300' }} />

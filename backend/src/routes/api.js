@@ -19,9 +19,9 @@ router.post('/upload', upload.single('image'), (req, res) => {
     const folder = req.file.targetFolder || 'general';
     const host = req.get('host') || 'localhost:5000';
     const protocol = req.protocol || 'http';
-    const imageUrl = `${protocol}://${host}/uploads/${folder}/${req.file.filename}`;
     const relativeUrl = `/uploads/${folder}/${req.file.filename}`;
-    return res.json({ imageUrl, relativeUrl });
+    const fullUrl = `${protocol}://${host}${relativeUrl}`;
+    return res.json({ imageUrl: relativeUrl, relativeUrl, fullUrl });
   } catch (error) {
     console.error(error);
     return res.status(500).json({ error: 'Erro ao fazer upload da imagem.' });

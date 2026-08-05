@@ -868,7 +868,7 @@ export default function Dancer({ championshipId }) {
                 </div>
                 {fotoUrl && (
                   <div style={{ marginTop: '0.5rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                    <img src={fotoUrl} alt="Preview" style={{ width: '36px', height: '36px', borderRadius: '50%', objectFit: 'cover' }} />
+                    <img src={getImgUrl(fotoUrl)} alt="Preview" style={{ width: '36px', height: '36px', borderRadius: '50%', objectFit: 'cover' }} />
                     <span style={{ fontSize: '0.7rem', color: '#34c759' }}>Imagem carregada!</span>
                   </div>
                 )}

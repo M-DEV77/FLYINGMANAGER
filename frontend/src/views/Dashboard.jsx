@@ -3,6 +3,7 @@ import { useAuth } from '../context/AuthContext';
 import { Plus, Calendar, MapPin, Award, LogOut, Edit, Trophy, Users, Send, Check, X, Clock, Star, Layers, Shield } from 'lucide-react';
 import { useModal } from '../context/ModalContext';
 import { getApiBaseUrl } from '../utils/apiConfig';
+import { getImgUrl } from '../utils/imageUrl';
 
 export default function Dashboard({ navigateTo }) {
   const { user, setUser, token, logout } = useAuth();
@@ -561,7 +562,7 @@ export default function Dashboard({ navigateTo }) {
                         left: 0,
                         right: 0,
                         height: '80px',
-                        backgroundImage: `url(${camp.arte_url})`,
+                        backgroundImage: `url(${getImgUrl(camp.arte_url)})`,
                         backgroundSize: 'cover',
                         backgroundPosition: 'center',
                         opacity: 0.15
@@ -1068,7 +1069,7 @@ export default function Dashboard({ navigateTo }) {
               </div>
               {profileFotoUrl && (
                 <div style={{ marginTop: '0.5rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                  <img src={profileFotoUrl} alt="Preview" style={{ width: '32px', height: '32px', borderRadius: '50%', objectFit: 'cover', border: '1px solid var(--border-medium)' }} />
+                  <img src={getImgUrl(profileFotoUrl)} alt="Preview" style={{ width: '32px', height: '32px', borderRadius: '50%', objectFit: 'cover', border: '1px solid var(--border-medium)' }} />
                   <span style={{ fontSize: '0.75rem', color: '#34c759' }}>Imagem carregada!</span>
                 </div>
               )}
@@ -1319,7 +1320,7 @@ export default function Dashboard({ navigateTo }) {
               </div>
               {arteUrl && (
                 <div style={{ marginTop: '0.5rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                  <img src={arteUrl} alt="Preview" style={{ width: '80px', height: '45px', objectFit: 'cover', borderRadius: '4px', border: '1px solid var(--border-medium)' }} />
+                  <img src={getImgUrl(arteUrl)} alt="Preview" style={{ width: '80px', height: '45px', objectFit: 'cover', borderRadius: '4px', border: '1px solid var(--border-medium)' }} />
                   <span style={{ fontSize: '0.75rem', color: '#34c759' }}>Imagem carregada com sucesso!</span>
                 </div>
               )}

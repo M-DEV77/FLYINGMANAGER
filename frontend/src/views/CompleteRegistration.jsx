@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { useModal } from '../context/ModalContext';
+import { getImgUrl } from '../utils/imageUrl';
 
 export default function CompleteRegistration({ participantLinkId, navigateTo }) {
   const { setToken } = useAuth();
@@ -293,7 +294,7 @@ export default function CompleteRegistration({ participantLinkId, navigateTo }) 
             </div>
             {fotoUrl && (
               <div style={{ marginTop: '0.5rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                <img src={fotoUrl} alt="Preview" style={{ width: '40px', height: '40px', borderRadius: '50%', objectFit: 'cover', border: '1px solid var(--border-medium)' }} />
+                <img src={getImgUrl(fotoUrl)} alt="Preview" style={{ width: '40px', height: '40px', borderRadius: '50%', objectFit: 'cover', border: '1px solid var(--border-medium)' }} />
                 <span style={{ fontSize: '0.75rem', color: '#34c759' }}>Imagem carregada com sucesso!</span>
               </div>
             )}
