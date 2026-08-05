@@ -1,0 +1,11 @@
+[providers]
+providers = ["node"]
+
+[phases.setup]
+nixPkgs = ["...", "python3", "gcc", "make"]
+
+[phases.install]
+cmds = ["npm install"]
+
+[start]
+cmd = "npm start"
