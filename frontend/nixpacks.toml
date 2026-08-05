@@ -7,4 +7,4 @@ cmds = ["npm install"]
 cmds = ["npm run build"]
 
 [start]
-cmd = "npx serve -s dist -l 4173"
+cmd = "npm start"
