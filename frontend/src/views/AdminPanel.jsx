@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { useAuth } from '../context/AuthContext';
-import { Trash2, Shield, Users, Trophy, Layers, ArrowLeft, Crown, RefreshCw, ChevronDown, AlertTriangle, ClipboardList, CheckCircle, XCircle, Activity, Download, Upload, Filter, Calendar } from 'lucide-react';
+import { Trash2, Shield, Users, Trophy, Layers, ArrowLeft, Crown, RefreshCw, ChevronDown, AlertTriangle, ClipboardList, CheckCircle, XCircle, Activity, Download, Upload, Filter, Calendar, Edit } from 'lucide-react';
 import { API_URL } from '../utils/apiConfig';
 
 const API = API_URL;
