@@ -113,6 +113,7 @@ export default function ChampionshipDetails({ championshipId, navigateTo }) {
   const [roleFilter, setRoleFilter] = useState('all'); // 'all', 'dancer', 'judge', 'dj', 'mc', 'production'
   const [selectedSystemUser, setSelectedSystemUser] = useState(null);
   const [loadingSystemUsers, setLoadingSystemUsers] = useState(false);
+  const [cardRoles, setCardRoles] = useState({});
 
   // Championship Collaborators / Permissions states
   const [showPermissionsModal, setShowPermissionsModal] = useState(false);
@@ -215,26 +216,27 @@ export default function ChampionshipDetails({ championshipId, navigateTo }) {
     }
   }, [token, showAddParticipant]);
 
-  const handleSelectSystemUser = (u) => {
+  const handleSelectSystemUser = (u, customRole) => {
     setSelectedSystemUser(u);
     setPartEmail(u.email);
     setPartNomeArtistico(u.nome_artistico || u.nome || '');
     setPartFotoUrl(u.foto_url || '');
-    const targetRole = u.role === 'dancer' || u.role === 'dancarino' ? 'dancarino'
-      : u.role === 'judge' ? 'jurado'
+    const defaultRole = u.role === 'dancer' || u.role === 'dancarino' ? 'dancarino'
+      : u.role === 'judge' || u.role === 'jurado' ? 'jurado'
       : u.role === 'dj' ? 'dj'
-      : u.role === 'mc' ? 'mc'
+      : u.role === 'mc' || u.role === 'apresentador' ? 'mc'
       : 'producao';
-    setPartRole(targetRole);
+    setPartRole(customRole || cardRoles[u.id] || defaultRole);
   };
 
-  const handleQuickAddParticipant = async (u) => {
+  const handleQuickAddParticipant = async (u, customRole) => {
     try {
-      const targetRole = u.role === 'dancer' || u.role === 'dancarino' ? 'dancarino'
-        : u.role === 'judge' ? 'jurado'
+      const defaultRole = u.role === 'dancer' || u.role === 'dancarino' ? 'dancarino'
+        : u.role === 'judge' || u.role === 'jurado' ? 'jurado'
         : u.role === 'dj' ? 'dj'
-        : u.role === 'mc' ? 'mc'
+        : u.role === 'mc' || u.role === 'apresentador' ? 'mc'
         : 'producao';
+      const targetRole = customRole || cardRoles[u.id] || defaultRole;
 
       const res = await fetch(`${getApiBaseUrl()}/api/championships/${championshipId}/participants`, {
         method: 'POST',
@@ -254,7 +256,7 @@ export default function ChampionshipDetails({ championshipId, navigateTo }) {
       });
 
       if (res.ok) {
-        showAlert('SUCESSO', `${u.nome_artistico || u.nome} foi adicionado(a) ao campeonato!`);
+        showAlert('SUCESSO', `${u.nome_artistico || u.nome} foi adicionado(a) como ${targetRole.toUpperCase()}!`);
         fetchDetails();
       } else {
         const errData = await res.json();
@@ -263,6 +265,29 @@ export default function ChampionshipDetails({ championshipId, navigateTo }) {
     } catch (err) {
       console.error(err);
       showAlert('ERRO', 'Erro na conexão ao adicionar.');
+    }
+  };
+
+  const handleQuickUpdateRole = async (participantId, newRole) => {
+    try {
+      const res = await fetch(`${getApiBaseUrl()}/api/participants/${participantId}`, {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`
+        },
+        body: JSON.stringify({ role: newRole })
+      });
+
+      if (res.ok) {
+        fetchDetails();
+      } else {
+        const errData = await res.json();
+        showAlert('ERRO', errData.error || 'Erro ao alterar função.');
+      }
+    } catch (err) {
+      console.error(err);
+      showAlert('ERRO', 'Erro na conexão.');
     }
   };
 
@@ -1323,20 +1348,45 @@ export default function ChampionshipDetails({ championshipId, navigateTo }) {
                               </div>
 
                               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderTop: '1px solid rgba(255, 255, 255, 0.08)', paddingTop: '0.65rem', gap: '0.5rem' }}>
-                                <span style={{
-                                  fontSize: '0.65rem',
-                                  padding: '3px 8px',
-                                  borderRadius: '6px',
-                                  backgroundColor: 'rgba(255, 255, 255, 0.06)',
-                                  color: 'rgba(255, 255, 255, 0.7)',
-                                  border: '1px solid rgba(255, 255, 255, 0.1)',
-                                  textTransform: 'uppercase',
-                                  fontWeight: '700',
-                                  letterSpacing: '0.04em',
-                                  whiteSpace: 'nowrap'
-                                }}>
-                                  {roleLabel}
-                                </span>
+                                {(() => {
+                                  const defaultRole = u.role === 'dancer' || u.role === 'dancarino' ? 'dancarino'
+                                    : u.role === 'judge' || u.role === 'jurado' ? 'jurado'
+                                    : u.role === 'dj' ? 'dj'
+                                    : u.role === 'mc' || u.role === 'apresentador' ? 'mc'
+                                    : u.role === 'production' || u.role === 'producao' ? 'producao'
+                                    : 'dancarino';
+                                  const currentRole = cardRoles[u.id] || defaultRole;
+
+                                  return (
+                                    <select
+                                      value={currentRole}
+                                      onChange={(e) => {
+                                        const newRole = e.target.value;
+                                        setCardRoles(prev => ({ ...prev, [u.id]: newRole }));
+                                        if (isSelected) setPartRole(newRole);
+                                      }}
+                                      style={{
+                                        fontSize: '0.68rem',
+                                        padding: '3px 8px',
+                                        borderRadius: '6px',
+                                        backgroundColor: 'rgba(255, 179, 0, 0.12)',
+                                        color: '#ffb300',
+                                        border: '1px solid rgba(255, 179, 0, 0.3)',
+                                        fontWeight: '700',
+                                        letterSpacing: '0.03em',
+                                        cursor: 'pointer',
+                                        outline: 'none'
+                                      }}
+                                      title="Alterar função antes de adicionar ao campeonato"
+                                    >
+                                      <option value="dancarino" style={{ background: '#1a1a2e', color: '#fff' }}>DANÇARINO</option>
+                                      <option value="jurado" style={{ background: '#1a1a2e', color: '#fff' }}>JURADO</option>
+                                      <option value="producao" style={{ background: '#1a1a2e', color: '#fff' }}>PRODUÇÃO</option>
+                                      <option value="dj" style={{ background: '#1a1a2e', color: '#fff' }}>DJ</option>
+                                      <option value="mc" style={{ background: '#1a1a2e', color: '#fff' }}>MC</option>
+                                    </select>
+                                  );
+                                })()}
 
                                 {isAlreadyAdded ? (
                                   <span style={{
@@ -1354,7 +1404,14 @@ export default function ChampionshipDetails({ championshipId, navigateTo }) {
                                   <div style={{ display: 'flex', gap: '0.4rem', alignItems: 'center', flexShrink: 0 }}>
                                     <button
                                       type="button"
-                                      onClick={() => handleSelectSystemUser(u)}
+                                      onClick={() => {
+                                        const defaultRole = u.role === 'dancer' || u.role === 'dancarino' ? 'dancarino'
+                                          : u.role === 'judge' || u.role === 'jurado' ? 'jurado'
+                                          : u.role === 'dj' ? 'dj'
+                                          : u.role === 'mc' || u.role === 'apresentador' ? 'mc'
+                                          : 'producao';
+                                        handleSelectSystemUser(u, cardRoles[u.id] || defaultRole);
+                                      }}
                                       className="btn btn-secondary"
                                       style={{
                                         fontSize: '0.73rem',
@@ -1369,7 +1426,14 @@ export default function ChampionshipDetails({ championshipId, navigateTo }) {
                                     </button>
                                     <button
                                       type="button"
-                                      onClick={() => handleQuickAddParticipant(u)}
+                                      onClick={() => {
+                                        const defaultRole = u.role === 'dancer' || u.role === 'dancarino' ? 'dancarino'
+                                          : u.role === 'judge' || u.role === 'jurado' ? 'jurado'
+                                          : u.role === 'dj' ? 'dj'
+                                          : u.role === 'mc' || u.role === 'apresentador' ? 'mc'
+                                          : 'producao';
+                                        handleQuickAddParticipant(u, cardRoles[u.id] || defaultRole);
+                                      }}
                                       className="btn btn-primary"
                                       style={{
                                         fontSize: '0.73rem',
@@ -1566,17 +1630,43 @@ export default function ChampionshipDetails({ championshipId, navigateTo }) {
                             {p.is_bypass ? <Star size={16} fill="#ffb300" /> : <Star size={16} />}
                           </button>
                         )}
-                        <span style={{
-                          fontSize: '0.75rem',
-                          fontWeight: '500',
-                          backgroundColor: 'var(--border-medium)',
-                          color: 'var(--text-secondary)',
-                          padding: '2px 6px',
-                          borderRadius: '4px',
-                          textTransform: 'uppercase'
-                        }}>
-                          {p.role}
-                        </span>
+                        {(user?.role === 'superadmin' || user?.role === 'admin' || user?.id === camp?.criador_id) ? (
+                          <select
+                            value={p.role === 'dancer' ? 'dancarino' : p.role === 'judge' ? 'jurado' : p.role === 'presenter' ? 'mc' : p.role === 'production' ? 'producao' : p.role}
+                            onChange={(e) => handleQuickUpdateRole(p.id, e.target.value)}
+                            style={{
+                              fontSize: '0.72rem',
+                              fontWeight: '700',
+                              backgroundColor: 'rgba(255, 179, 0, 0.12)',
+                              color: '#ffb300',
+                              border: '1px solid rgba(255, 179, 0, 0.3)',
+                              padding: '2px 6px',
+                              borderRadius: '6px',
+                              textTransform: 'uppercase',
+                              cursor: 'pointer',
+                              outline: 'none'
+                            }}
+                            title="Alterar função do participante neste campeonato"
+                          >
+                            <option value="dancarino" style={{ background: '#1a1a2e', color: '#fff' }}>DANÇARINO</option>
+                            <option value="jurado" style={{ background: '#1a1a2e', color: '#fff' }}>JURADO</option>
+                            <option value="producao" style={{ background: '#1a1a2e', color: '#fff' }}>PRODUÇÃO</option>
+                            <option value="dj" style={{ background: '#1a1a2e', color: '#fff' }}>DJ</option>
+                            <option value="mc" style={{ background: '#1a1a2e', color: '#fff' }}>MC</option>
+                          </select>
+                        ) : (
+                          <span style={{
+                            fontSize: '0.75rem',
+                            fontWeight: '500',
+                            backgroundColor: 'var(--border-medium)',
+                            color: 'var(--text-secondary)',
+                            padding: '2px 6px',
+                            borderRadius: '4px',
+                            textTransform: 'uppercase'
+                          }}>
+                            {p.role}
+                          </span>
+                        )}
                       </h5>
                       <p style={{ fontSize: '0.8rem', color: 'var(--text-secondary)' }}>
                         E-mail: {p.detalhesUsuario?.email}
