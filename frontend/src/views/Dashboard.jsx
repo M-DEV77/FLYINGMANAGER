@@ -1270,17 +1270,30 @@ export default function Dashboard({ navigateTo }) {
               </select>
             </div>
             <div className="form-group">
-              <label className="form-label">Tamanho do Chaveamento</label>
+              <label className="form-label">Tamanho do Chaveamento (Plano de Utilização)</label>
               <select
                 className="form-input"
                 value={tamanhoChaveamento}
                 onChange={(e) => setTamanhoChaveamento(e.target.value)}
                 style={{ backgroundColor: 'var(--bg-secondary)', color: 'var(--text-primary)' }}
               >
-                <option value={4}>4 Vagas (Semi e Final)</option>
-                <option value={8}>8 Vagas (Quartas, Semi e Final)</option>
-                <option value={16}>16 Vagas (Oitavas, Quartas, Semi e Final)</option>
+                <option value={4}>Tamanho 4 — Plano Grátis (sem eliminatória)</option>
+                <option value={8}>Tamanho 8 — Plano R$ 200,00</option>
+                <option value={16}>Tamanho 16+ — Plano R$ 450,00</option>
               </select>
+              {user && user.role !== 'superadmin' && parseInt(tamanhoChaveamento) > (user.plano_max_chaveamento || 4) && (
+                <div style={{
+                  marginTop: '0.5rem',
+                  backgroundColor: 'rgba(255,69,58,0.15)',
+                  border: '1px solid #ff453a',
+                  color: '#ff453a',
+                  padding: '0.5rem 0.75rem',
+                  borderRadius: '6px',
+                  fontSize: '0.8rem'
+                }}>
+                  ⚠️ Seu plano liberado permite no máximo chaveamento de tamanho {user.plano_max_chaveamento || 4}. Solicite a liberação de um novo plano ao Super Admin para utilizar esta opção.
+                </div>
+              )}
             </div>
             
             <div className="form-group">

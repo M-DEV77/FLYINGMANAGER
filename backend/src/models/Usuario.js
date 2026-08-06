@@ -72,6 +72,16 @@ const Usuario = sequelize.define('Usuario', {
   nacionalidade: {
     type: DataTypes.STRING,
     allowNull: true
+  },
+  plano_max_chaveamento: {
+    type: DataTypes.INTEGER,
+    allowNull: false,
+    defaultValue: 4
+  },
+  plano_status: {
+    type: DataTypes.STRING,
+    allowNull: false,
+    defaultValue: 'gratis'
   }
 }, {
   tableName: 'usuarios'

@@ -11,13 +11,18 @@ export const getApiBaseUrl = () => {
     return envUrl.endsWith('/') ? envUrl.slice(0, -1) : envUrl;
   }
 
-  if (import.meta.env.DEV || (typeof window !== 'undefined' && window.location.port === '5173')) {
-    const protocol = typeof window !== 'undefined' ? window.location.protocol : 'http:';
-    const hostname = typeof window !== 'undefined' ? window.location.hostname : 'localhost';
-    return `${protocol}//${hostname}:5000`;
+  if (typeof window !== 'undefined') {
+    const protocol = window.location.protocol;
+    const hostname = window.location.hostname;
+    const port = window.location.port;
+
+    // Se estiver rodando em ambiente de desenvolvimento/local ou porta local
+    if (import.meta.env.DEV || hostname === 'localhost' || hostname === '127.0.0.1' || hostname.startsWith('192.168.') || hostname.startsWith('10.') || hostname.startsWith('172.') || port === '5173' || port === '4173' || port === '3000') {
+      return `${protocol}//${hostname}:5000`;
+    }
   }
 
-  return 'https://api.flyingmanager.online';
+  return '';
 };
 
 export const getApiUrl = (path = '') => {

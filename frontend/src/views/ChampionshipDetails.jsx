@@ -114,6 +114,78 @@ export default function ChampionshipDetails({ championshipId, navigateTo }) {
   const [selectedSystemUser, setSelectedSystemUser] = useState(null);
   const [loadingSystemUsers, setLoadingSystemUsers] = useState(false);
 
+  // Championship Collaborators / Permissions states
+  const [showPermissionsModal, setShowPermissionsModal] = useState(false);
+  const [permissionsList, setPermissionsList] = useState([]);
+  const [newPermEmail, setNewPermEmail] = useState('');
+  const [loadingPerm, setLoadingPerm] = useState(false);
+
+  // Section tabs state
+  const [activeSection, setActiveSection] = useState('solicitacoes');
+
+  const fetchPermissions = async () => {
+    if (!token) return;
+    try {
+      const res = await fetch(`${getApiBaseUrl()}/api/championships/${championshipId}/permissions`, {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      if (res.ok) {
+        const data = await res.json();
+        setPermissionsList(Array.isArray(data) ? data : []);
+      } else {
+        setPermissionsList([]);
+      }
+    } catch (err) {
+      console.error(err);
+      setPermissionsList([]);
+    }
+  };
+
+  const handleAddPermission = async (e) => {
+    e.preventDefault();
+    if (!newPermEmail) return;
+    setLoadingPerm(true);
+    try {
+      const res = await fetch(`${getApiBaseUrl()}/api/championships/${championshipId}/permissions`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ email: newPermEmail })
+      });
+      const data = await res.json();
+      if (res.ok) {
+        showAlert('SUCESSO', data.message || 'Permissão concedida com sucesso!');
+        setNewPermEmail('');
+        fetchPermissions();
+      } else {
+        showAlert('ERRO', data.error || 'Erro ao conceder permissão.');
+      }
+    } catch (err) {
+      console.error(err);
+      showAlert('ERRO', 'Erro de conexão.');
+    } finally {
+      setLoadingPerm(false);
+    }
+  };
+
+  const handleRemovePermission = async (userId) => {
+    try {
+      const res = await fetch(`${getApiBaseUrl()}/api/championships/${championshipId}/permissions/${userId}`, {
+        method: 'DELETE',
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      const data = await res.json();
+      if (res.ok) {
+        showAlert('SUCESSO', data.message || 'Permissão revogada com sucesso!');
+        fetchPermissions();
+      } else {
+        showAlert('ERRO', data.error || 'Erro ao revogar permissão.');
+      }
+    } catch (err) {
+      console.error(err);
+      showAlert('ERRO', 'Erro de conexão.');
+    }
+  };
+
   const fetchSystemUsers = async () => {
     if (!token) return;
     setLoadingSystemUsers(true);
@@ -701,11 +773,41 @@ export default function ChampionshipDetails({ championshipId, navigateTo }) {
   };
 
   if (loading) {
-    return <div style={{ padding: '3rem', textAlign: 'center' }}>Carregando campeonato...</div>;
+    return (
+      <div style={{
+        minHeight: '60vh',
+        display: 'flex',
+        flexDirection: 'column',
+        alignItems: 'center',
+        justifyContent: 'center',
+        color: 'var(--text-primary, #ffffff)',
+        fontFamily: 'var(--font-mono)'
+      }}>
+        <div style={{ fontSize: '2rem', marginBottom: '1rem' }}>🔄</div>
+        <div style={{ fontSize: '1.1rem', fontWeight: 'bold' }}>Carregando detalhes do campeonato...</div>
+      </div>
+    );
   }
 
   if (!camp) {
-    return <div style={{ padding: '3rem', textAlign: 'center' }}>Campeonato não encontrado.</div>;
+    return (
+      <div style={{
+        minHeight: '60vh',
+        display: 'flex',
+        flexDirection: 'column',
+        alignItems: 'center',
+        justifyContent: 'center',
+        color: 'var(--text-primary, #ffffff)',
+        fontFamily: 'var(--font-mono)',
+        gap: '1rem'
+      }}>
+        <div style={{ fontSize: '2.5rem' }}>⚠️</div>
+        <div style={{ fontSize: '1.2rem', fontWeight: 'bold', color: '#ff453a' }}>Campeonato não encontrado ou sem acesso.</div>
+        <button onClick={() => navigateTo('dashboard')} className="btn btn-secondary" style={{ display: 'flex', gap: '6px', alignItems: 'center' }}>
+          <ArrowLeft size={16} /> Voltar ao Painel
+        </button>
+      </div>
+    );
   }
 
   return (
@@ -718,7 +820,7 @@ export default function ChampionshipDetails({ championshipId, navigateTo }) {
         >
           <ArrowLeft size={16} /> Voltar ao Painel
         </button>
-        <SponsorHeaderSlider sponsors={camp.patrocinadoresVinculados} intervalSeconds={camp.tempo_slider_patrocinadores || 5} />
+        <SponsorHeaderSlider sponsors={[...(camp.masterSponsors || []), ...(camp.patrocinadoresVinculados || [])]} intervalSeconds={camp.tempo_slider_patrocinadores || 5} />
       </div>
 
       {/* Edit form modal-like view */}
@@ -929,37 +1031,77 @@ export default function ChampionshipDetails({ championshipId, navigateTo }) {
             </p>
           </div>
 
-          <div style={{ display: 'flex', gap: '0.75rem', marginLeft: 'auto', flexWrap: 'wrap' }}>
-            <button onClick={openEditForm} className="btn btn-secondary" style={{ display: 'flex', gap: '4px', alignItems: 'center' }}>
-              <Edit size={16} /> Editar
+          <div style={{ display: 'flex', gap: '0.5rem', marginLeft: 'auto', flexWrap: 'wrap', alignItems: 'center' }}>
+            <button onClick={() => {
+              setShowPermissionsModal(true);
+              fetchPermissions();
+            }} className="btn btn-secondary" style={{ display: 'flex', gap: '4px', alignItems: 'center', borderColor: '#a78bfa', color: '#a78bfa', padding: '0.4rem 0.7rem', fontSize: '0.82rem' }}>
+              <Users size={14} /> Permissões
             </button>
-            <button onClick={handleDeleteChampionship} className="btn btn-danger" style={{ display: 'flex', gap: '4px', alignItems: 'center', backgroundColor: '#ff453a', borderColor: 'transparent', color: '#fff' }}>
-              <Trash2 size={16} /> Excluir
+            <button onClick={openEditForm} className="btn btn-secondary" style={{ display: 'flex', gap: '4px', alignItems: 'center', padding: '0.4rem 0.7rem', fontSize: '0.82rem' }}>
+              <Edit size={14} /> Editar
             </button>
-            <button onClick={() => navigateTo(`finance/${camp.id}`)} className="btn btn-secondary">
-              <DollarSign size={16} /> Financeiro
+            <button onClick={handleDeleteChampionship} className="btn btn-danger" style={{ display: 'flex', gap: '4px', alignItems: 'center', backgroundColor: '#ff453a', borderColor: 'transparent', color: '#fff', padding: '0.4rem 0.7rem', fontSize: '0.82rem' }}>
+              <Trash2 size={14} /> Excluir
             </button>
-            <button onClick={() => navigateTo(`presenter/${camp.id}`)} className="btn btn-secondary">
-              <Play size={16} /> Controle MC/DJ
+            <button onClick={() => navigateTo(`finance/${camp.id}`)} className="btn btn-secondary" style={{ display: 'flex', gap: '4px', alignItems: 'center', padding: '0.4rem 0.7rem', fontSize: '0.82rem' }}>
+              <DollarSign size={14} /> Financeiro
             </button>
-            <button onClick={() => window.open(`${window.location.origin}${window.location.pathname}#telao/${camp.id}`, '_blank')} className="btn btn-secondary">
-              <Tv size={16} /> Telão
+            <button onClick={() => navigateTo(`presenter/${camp.id}`)} className="btn btn-secondary" style={{ display: 'flex', gap: '4px', alignItems: 'center', padding: '0.4rem 0.7rem', fontSize: '0.82rem' }}>
+              <Play size={14} /> Controle
             </button>
-            <button onClick={() => setShowManagerMenu(true)} className="btn btn-secondary" style={{ display: 'flex', gap: '4px', alignItems: 'center' }}>
-              <Settings size={16} /> Gerência & Testes
+            <button onClick={() => window.open(`${window.location.origin}${window.location.pathname}#telao/${camp.id}`, '_blank')} className="btn btn-secondary" style={{ display: 'flex', gap: '4px', alignItems: 'center', padding: '0.4rem 0.7rem', fontSize: '0.82rem' }}>
+              <Tv size={14} /> Telão
             </button>
-            <button onClick={handleGenerateBracket} className="btn btn-primary">
-              <Award size={16} /> Iniciar Chaves
+            <button onClick={handleGenerateBracket} className="btn btn-primary" style={{ display: 'flex', gap: '4px', alignItems: 'center', padding: '0.4rem 0.7rem', fontSize: '0.82rem' }}>
+              <Award size={14} /> Iniciar Chaves
             </button>
           </div>
         </div>
       </div>
 
-      {/* Participation Requests & Invites Section */}
-      <ParticipationRequestsSection championshipId={championshipId} token={token} showAlert={showAlert} fetchDetails={fetchDetails} />
+      {/* Horizontal Section Tabs */}
+      <div style={{ display: 'flex', gap: '0', borderBottom: '2px solid var(--border-medium)', marginBottom: '1.5rem' }}>
+        {[
+          { id: 'solicitacoes', label: 'Solicitações e Convites', icon: '📨' },
+          { id: 'participantes', label: 'Participantes e Equipe', icon: '👥' },
+          { id: 'patrocinadores', label: 'Patrocinadores / Apoios', icon: '🤝' },
+        ].map(tab => (
+          <button
+            key={tab.id}
+            onClick={() => setActiveSection(tab.id)}
+            style={{
+              padding: '0.65rem 1.2rem',
+              fontSize: '0.82rem',
+              fontWeight: activeSection === tab.id ? '700' : '500',
+              fontFamily: 'var(--font-mono)',
+              background: 'none',
+              border: 'none',
+              borderBottom: activeSection === tab.id ? '2px solid #ffb300' : '2px solid transparent',
+              marginBottom: '-2px',
+              color: activeSection === tab.id ? '#ffb300' : 'var(--text-secondary)',
+              cursor: 'pointer',
+              display: 'flex',
+              alignItems: 'center',
+              gap: '0.4rem',
+              letterSpacing: '0.03em',
+              textTransform: 'uppercase',
+              transition: 'color 0.2s, border-color 0.2s',
+              whiteSpace: 'nowrap',
+            }}
+          >
+            <span>{tab.icon}</span> {tab.label}
+          </button>
+        ))}
+      </div>
 
-      {/* Grid: Sponsors & Participants */}
-      <div className="grid grid-cols-2" style={{ gap: '2rem', alignItems: 'start' }}>
+      {/* Tab Content */}
+      {activeSection === 'solicitacoes' && (
+        <ParticipationRequestsSection championshipId={championshipId} token={token} showAlert={showAlert} fetchDetails={fetchDetails} />
+      )}
+
+      {activeSection === 'participantes' && (
+      <div style={{ width: '100%' }}>
         
         {/* Participants Side */}
         <div className="card">
@@ -1496,8 +1638,11 @@ export default function ChampionshipDetails({ championshipId, navigateTo }) {
             )}
           </div>
         </div>
+      </div>
+      )}
 
-        {/* Sponsors Side */}
+      {activeSection === 'patrocinadores' && (
+      <div style={{ width: '100%' }}>
         <div className="card">
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.5rem' }}>
             <h3 style={{ fontFamily: 'var(--font-mono)', fontSize: '1.25rem' }}>PATROCINADORES / APOIOS</h3>
@@ -1673,7 +1818,41 @@ export default function ChampionshipDetails({ championshipId, navigateTo }) {
 
           {/* Sponsors List */}
           <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
-            {camp.patrocinadoresVinculados?.length === 0 ? (
+            {/* Master Sponsors */}
+            {camp.masterSponsors?.map((master) => (
+              <div key={`master-${master.id}`} style={{
+                padding: '1rem',
+                border: '1px solid #ffb300',
+                borderRadius: '6px',
+                backgroundColor: 'rgba(255, 179, 0, 0.05)',
+                display: 'flex',
+                justifyContent: 'space-between',
+                alignItems: 'center'
+              }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
+                  {master.logo_url && (
+                    <img
+                      src={getImgUrl(master.logo_url)}
+                      alt={master.nome_social}
+                      style={{ width: '36px', height: '36px', objectFit: 'contain', borderRadius: '4px', backgroundColor: '#fff', padding: '2px' }}
+                    />
+                  )}
+                  <div>
+                    <h5 style={{ fontSize: '0.95rem', fontWeight: '600', color: '#ffb300', display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
+                      {master.nome_social}
+                      <span style={{ fontSize: '0.65rem', backgroundColor: '#ffb300', color: '#000', padding: '1px 5px', borderRadius: '4px', fontWeight: 'bold' }}>MASTER GLOBAL</span>
+                    </h5>
+                    {master.link_social && (
+                      <a href={master.link_social} target="_blank" rel="noreferrer" style={{ fontSize: '0.75rem', color: '#ffb300', textDecoration: 'underline' }}>
+                        Ver link
+                      </a>
+                    )}
+                  </div>
+                </div>
+              </div>
+            ))}
+
+            {camp.patrocinadoresVinculados?.length === 0 && (!camp.masterSponsors || camp.masterSponsors.length === 0) ? (
               <p style={{ fontSize: '0.9rem', color: 'var(--text-muted)' }}>Nenhum patrocinador cadastrado.</p>
             ) : (
               camp.patrocinadoresVinculados?.map((pat) => (
@@ -1755,123 +1934,12 @@ export default function ChampionshipDetails({ championshipId, navigateTo }) {
             )}
           </div>
         </div>
-
       </div>
-
-      {/* Test/Manager Modal */}
-      {showManagerMenu && (
-        <div style={{
-          position: 'fixed',
-          inset: 0,
-          backgroundColor: 'rgba(0, 0, 0, 0.7)',
-          backdropFilter: 'blur(3px)',
-          display: 'flex',
-          justifyContent: 'center',
-          alignItems: 'center',
-          zIndex: 9999,
-          padding: '1.5rem'
-        }}>
-          <div style={{
-            backgroundColor: 'var(--bg-card)',
-            border: '1px solid var(--border-medium)',
-            borderRadius: '8px',
-            padding: '2rem',
-            maxWidth: '520px',
-            width: '100%',
-            boxShadow: 'var(--shadow-lg)',
-            color: 'var(--text-primary)',
-            fontFamily: 'var(--font-sans)',
-            animation: 'modalFadeIn 0.2s ease-out'
-          }}>
-            <h3 style={{
-              fontFamily: 'var(--font-mono)',
-              fontSize: '1.15rem',
-              color: 'var(--text-primary)',
-              marginBottom: '0.5rem',
-              letterSpacing: '0.02em',
-              textTransform: 'uppercase'
-            }}>
-              ⚙️ Menu de Gerência & Testes
-            </h3>
-            
-            <p style={{
-              color: 'var(--text-secondary)',
-              fontSize: '0.85rem',
-              marginBottom: '1.5rem',
-              lineHeight: '1.5'
-            }}>
-              Utilize os atalhos abaixo para abrir as interfaces de cada papel em novas abas do navegador. Isso facilita simular o andamento do evento em tempo real.
-            </p>
-
-            <div style={{
-              display: 'grid',
-              gridTemplateColumns: '1fr 1fr',
-              gap: '0.75rem',
-              marginBottom: '1.5rem'
-            }}>
-              <button
-                onClick={() => window.open(`${window.location.origin}${window.location.pathname}#presenter/${camp.id}`, '_blank')}
-                className="btn btn-secondary"
-                style={{ justifyContent: 'start', padding: '0.75rem', fontSize: '0.85rem' }}
-              >
-                🎤 Controle Principal (Presenter)
-              </button>
-              <button
-                onClick={() => window.open(`${window.location.origin}${window.location.pathname}#telao/${camp.id}`, '_blank')}
-                className="btn btn-secondary"
-                style={{ justifyContent: 'start', padding: '0.75rem', fontSize: '0.85rem' }}
-              >
-                📺 Telão do Público
-              </button>
-              <button
-                onClick={() => window.open(`${window.location.origin}${window.location.pathname}#mc/${camp.id}`, '_blank')}
-                className="btn btn-secondary"
-                style={{ justifyContent: 'start', padding: '0.75rem', fontSize: '0.85rem' }}
-              >
-                📣 Interface do MC
-              </button>
-              <button
-                onClick={() => window.open(`${window.location.origin}${window.location.pathname}#dj/${camp.id}`, '_blank')}
-                className="btn btn-secondary"
-                style={{ justifyContent: 'start', padding: '0.75rem', fontSize: '0.85rem' }}
-              >
-                🎧 Interface do DJ
-              </button>
-              <button
-                onClick={() => window.open(`${window.location.origin}${window.location.pathname}#judge/${camp.id}`, '_blank')}
-                className="btn btn-secondary"
-                style={{ justifyContent: 'start', padding: '0.75rem', fontSize: '0.85rem' }}
-              >
-                ⚖️ Interface dos Jurados
-              </button>
-              <button
-                onClick={() => window.open(`${window.location.origin}${window.location.pathname}#dancer/${camp.id}`, '_blank')}
-                className="btn btn-secondary"
-                style={{ justifyContent: 'start', padding: '0.75rem', fontSize: '0.85rem' }}
-              >
-                🕺 Interface do Dançarino
-              </button>
-              <button
-                onClick={() => window.open(`${window.location.origin}${window.location.pathname}#production/${camp.id}`, '_blank')}
-                className="btn btn-secondary"
-                style={{ justifyContent: 'start', padding: '0.75rem', fontSize: '0.85rem', gridColumn: 'span 2' }}
-              >
-                🛠️ Interface da Produção / Staff
-              </button>
-            </div>
-
-            <div style={{ display: 'flex', justifyContent: 'end' }}>
-              <button
-                onClick={() => setShowManagerMenu(false)}
-                className="btn btn-primary"
-                style={{ padding: '0.5rem 1.5rem', fontSize: '0.85rem', height: 'auto' }}
-              >
-                Fechar
-              </button>
-            </div>
-          </div>
-        </div>
+      </div>
       )}
+
+
+
       {/* Edit Participant Modal */}
       {showEditParticipantModal && (
         <div style={{
@@ -2486,6 +2554,95 @@ export default function ChampionshipDetails({ championshipId, navigateTo }) {
           </div>
         </div>
       )}
+
+      {/* Modal de Permissões de Colaboradores */}
+      {showPermissionsModal && (
+        <div style={{
+          position: 'fixed', inset: 0, zIndex: 10000,
+          backgroundColor: 'rgba(0,0,0,0.85)',
+          backdropFilter: 'blur(8px)',
+          display: 'flex', alignItems: 'center', justifyContent: 'center',
+          padding: '1rem'
+        }}>
+          <div style={{
+            backgroundColor: '#16161f',
+            border: '1px solid rgba(167, 139, 250, 0.4)',
+            borderRadius: '16px',
+            padding: '2rem',
+            maxWidth: '520px',
+            width: '100%',
+            boxShadow: '0 20px 60px rgba(0,0,0,0.7)'
+          }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.5rem' }}>
+              <h3 style={{ color: '#a78bfa', fontFamily: 'var(--font-mono)', fontSize: '1.2rem', margin: 0, display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                <Users size={20} /> Permissões & Colaboradores
+              </h3>
+              <button onClick={() => setShowPermissionsModal(false)} className="btn btn-secondary" style={{ padding: '0.3rem 0.6rem', fontSize: '0.8rem' }}>
+                ✖ Fechar
+              </button>
+            </div>
+
+            <p style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', marginBottom: '1.25rem', lineHeight: '1.5' }}>
+              Conceda permissão a outros usuários para que possam gerenciar este campeonato (editar rodadas, participantes, patrocinadores e telão).
+            </p>
+
+            <form onSubmit={handleAddPermission} style={{ display: 'flex', gap: '0.5rem', marginBottom: '1.5rem' }}>
+              <input
+                type="email"
+                className="form-input"
+                placeholder="Digite o e-mail do colaborador..."
+                value={newPermEmail}
+                onChange={e => setNewPermEmail(e.target.value)}
+                required
+                style={{ flex: 1 }}
+              />
+              <button type="submit" className="btn btn-primary" disabled={loadingPerm} style={{ padding: '0.5rem 1rem', fontSize: '0.85rem' }}>
+                {loadingPerm ? 'Concedendo...' : 'Dar Permissão'}
+              </button>
+            </form>
+
+            <h4 style={{ fontSize: '0.85rem', color: '#a78bfa', textTransform: 'uppercase', marginBottom: '0.75rem', fontWeight: '700' }}>
+              Colaboradores Autorizados ({(Array.isArray(permissionsList) ? permissionsList : []).length})
+            </h4>
+
+            {(!permissionsList || permissionsList.length === 0) ? (
+              <div style={{ padding: '1.5rem', textAlign: 'center', color: 'var(--text-muted)', fontSize: '0.85rem', border: '1px dashed var(--border-medium)', borderRadius: '8px' }}>
+                Nenhum colaborador adicional autorizado ainda. O criador e o Super Admin possuem acesso padrão.
+              </div>
+            ) : (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '0.6rem', maxHeight: '240px', overflowY: 'auto' }}>
+                {permissionsList.map(p => (
+                  <div key={p.id} style={{
+                    padding: '0.75rem 1rem',
+                    backgroundColor: 'rgba(255,255,255,0.04)',
+                    border: '1px solid var(--border-medium)',
+                    borderRadius: '8px',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'space-between'
+                  }}>
+                    <div>
+                      <div style={{ color: '#fff', fontWeight: '600', fontSize: '0.9rem' }}>
+                        {p.usuarioPermitido?.nome || 'Usuário'}
+                      </div>
+                      <div style={{ color: 'var(--text-secondary)', fontSize: '0.75rem' }}>
+                        {p.usuarioPermitido?.email}
+                      </div>
+                    </div>
+                    <button
+                      onClick={() => handleRemovePermission(p.usuario_id)}
+                      className="btn btn-danger"
+                      style={{ padding: '0.3rem 0.6rem', fontSize: '0.75rem', backgroundColor: 'rgba(239,68,68,0.15)', border: '1px solid rgba(239,68,68,0.4)', color: '#f87171' }}
+                    >
+                      Revogar
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
+      )}
     </div>
   );
 }
@@ -2544,10 +2701,13 @@ function ParticipationRequestsSection({ championshipId, token, showAlert, fetchD
       });
       if (res.ok) {
         const data = await res.json();
-        setRequests(data);
+        setRequests(Array.isArray(data) ? data : []);
+      } else {
+        setRequests([]);
       }
     } catch (err) {
       console.error(err);
+      setRequests([]);
     }
   };
 
@@ -2625,8 +2785,9 @@ function ParticipationRequestsSection({ championshipId, token, showAlert, fetchD
     }
   };
 
-  const pendingRequests = requests.filter(r => r.tipo === 'solicitacao' && r.status === 'pendente');
-  const allOther = requests.filter(r => !(r.tipo === 'solicitacao' && r.status === 'pendente'));
+  const safeRequests = Array.isArray(requests) ? requests : [];
+  const pendingRequests = safeRequests.filter(r => r.tipo === 'solicitacao' && r.status === 'pendente');
+  const allOther = safeRequests.filter(r => !(r.tipo === 'solicitacao' && r.status === 'pendente'));
 
   return (
     <div className="card" style={{ marginBottom: '2rem' }}>

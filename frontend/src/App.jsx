@@ -64,7 +64,7 @@ function AppContent() {
     return <Dashboard navigateTo={navigateTo} />;
   }
 
-  if (currentPath.startsWith('#championship/')) {
+  if (currentPath.startsWith('#championship/') || currentPath.startsWith('#campeonato/')) {
     const id = currentPath.split('/')[1];
     return <ChampionshipDetails championshipId={id} navigateTo={navigateTo} />;
   }

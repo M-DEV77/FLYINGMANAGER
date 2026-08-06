@@ -1,10 +1,37 @@
-const { Campeonato, Sponsor, CampeonatoPatrocinador, CampeonatoParticipante, Usuario, Batalha, BatalhaParticipante, Voto, sequelize } = require('../models');
+const { Campeonato, Sponsor, CampeonatoPatrocinador, CampeonatoParticipante, Usuario, Batalha, BatalhaParticipante, Voto, CampeonatoPermissao, sequelize } = require('../models');
 const { Op } = require('sequelize');
 
 class ChampionshipController {
+  // Helper para checar se o usuário é o criador, superadmin ou possui permissão de gerenciamento
+  async hasPermission(user, campeonatoOrId) {
+    if (!user) return false;
+    if (user.role === 'superadmin') return true;
+    const championship = typeof campeonatoOrId === 'object' ? campeonatoOrId : await Campeonato.findByPk(campeonatoOrId);
+    if (!championship) return false;
+    if (championship.criador_id === user.id) return true;
+
+    const perm = await CampeonatoPermissao.findOne({
+      where: { campeonato_id: championship.id, usuario_id: user.id }
+    });
+    return !!perm;
+  }
+
   // Create Championship
   async create(req, res) {
     try {
+      // Checar limite de tamanho de chaveamento pelo plano do usuário
+      if (req.user.role !== 'superadmin') {
+        const userObj = await Usuario.findByPk(req.user.id);
+        const reqTamanho = parseInt(req.body.tamanho_chaveamento) || 8;
+        const maxPermitido = userObj ? (userObj.plano_max_chaveamento || 4) : 4;
+
+        if (reqTamanho > maxPermitido) {
+          return res.status(403).json({
+            error: `Seu plano atual permite chaveamento máximo de ${maxPermitido}. Solicite a liberação de um novo plano ao Super Admin para criar um chaveamento de tamanho ${reqTamanho}.`
+          });
+        }
+      }
+
       const data = { ...req.body, criador_id: req.user.id };
       const campeonato = await Campeonato.create(data);
       return res.status(201).json(campeonato);
@@ -25,8 +52,21 @@ class ChampionshipController {
         });
         return res.json(campeonatos);
       } else if (req.user.role === 'creator') {
+        // Buscar IDs de campeonatos onde o usuário tem permissão concedida
+        const permissoes = await CampeonatoPermissao.findAll({
+          where: { usuario_id: req.user.id },
+          attributes: ['campeonato_id']
+        });
+        const idsPermitidos = permissoes.map(p => p.campeonato_id);
+
         const campeonatos = await Campeonato.findAll({
-          where: { criador_id: req.user.id },
+          where: {
+            [Op.or]: [
+              { criador_id: req.user.id },
+              { id: { [Op.in]: idsPermitidos } }
+            ]
+          },
+          include: [{ model: Usuario, as: 'criador', attributes: ['id', 'nome', 'email'] }],
           order: [['data', 'DESC']]
         });
         return res.json(campeonatos);
@@ -133,6 +173,16 @@ class ChampionshipController {
       const campeonato = await Campeonato.findByPk(id, {
         include: [
           {
+            model: Usuario,
+            as: 'criador',
+            attributes: ['id', 'nome', 'email']
+          },
+          {
+            model: CampeonatoPermissao,
+            as: 'permissoes',
+            include: [{ model: Usuario, as: 'usuarioPermitido', attributes: ['id', 'nome', 'email', 'foto_url'] }]
+          },
+          {
             model: CampeonatoPatrocinador,
             as: 'patrocinadoresVinculados',
             include: [{ model: Sponsor, as: 'detalhesSponsor' }]
@@ -161,6 +211,11 @@ class ChampionshipController {
         return res.status(404).json({ error: 'Campeonato não encontrado.' });
       }
 
+      // Buscar todos os patrocinadores Master
+      const masterSponsors = await Sponsor.findAll({
+        where: { is_master: true }
+      });
+
       const os = require('os');
       const interfaces = os.networkInterfaces();
       const allIps = [];
@@ -185,6 +240,7 @@ class ChampionshipController {
 
       return res.json({
         ...campeonato.toJSON(),
+        masterSponsors,
         localIp,
         allLocalIps
       });
@@ -206,7 +262,7 @@ class ChampionshipController {
         return res.status(404).json({ error: 'Campeonato não encontrado.' });
       }
 
-      if (req.user.role !== 'superadmin' && campeonato.criador_id !== req.user.id) {
+      if (!(await this.hasPermission(req.user, campeonato))) {
         return res.status(403).json({ error: 'Sem permissão para adicionar patrocinadores a este campeonato.' });
       }
 
@@ -244,7 +300,7 @@ class ChampionshipController {
         return res.status(404).json({ error: 'Campeonato não encontrado.' });
       }
 
-      if (req.user.role !== 'superadmin' && campeonato.criador_id !== req.user.id) {
+      if (!(await this.hasPermission(req.user, campeonato))) {
         return res.status(403).json({ error: 'Sem permissão para alterar patrocinadores deste campeonato.' });
       }
 
@@ -285,7 +341,7 @@ class ChampionshipController {
         return res.status(404).json({ error: 'Campeonato não encontrado.' });
       }
 
-      if (req.user.role !== 'superadmin' && campeonato.criador_id !== req.user.id) {
+      if (!(await this.hasPermission(req.user, campeonato))) {
         return res.status(403).json({ error: 'Sem permissão para remover patrocinadores deste campeonato.' });
       }
 
@@ -308,6 +364,107 @@ class ChampionshipController {
     } catch (error) {
       console.error(error);
       return res.status(500).json({ error: 'Erro ao excluir patrocinador.' });
+    }
+  }
+
+  // Permissões do Campeonato (Collaborators)
+  async getPermissions(req, res) {
+    try {
+      const { id } = req.params;
+      const campeonato = await Campeonato.findByPk(id);
+      if (!campeonato) {
+        return res.status(404).json({ error: 'Campeonato não encontrado.' });
+      }
+
+      if (!(await this.hasPermission(req.user, campeonato))) {
+        return res.status(403).json({ error: 'Sem permissão para visualizar colaboradores deste campeonato.' });
+      }
+
+      const permissoes = await CampeonatoPermissao.findAll({
+        where: { campeonato_id: id },
+        include: [{ model: Usuario, as: 'usuarioPermitido', attributes: ['id', 'nome', 'email', 'foto_url'] }]
+      });
+
+      return res.json(permissoes);
+    } catch (error) {
+      console.error(error);
+      return res.status(500).json({ error: 'Erro ao buscar permissões do campeonato.' });
+    }
+  }
+
+  async addPermission(req, res) {
+    try {
+      const { id } = req.params;
+      const { email } = req.body;
+
+      const campeonato = await Campeonato.findByPk(id);
+      if (!campeonato) {
+        return res.status(404).json({ error: 'Campeonato não encontrado.' });
+      }
+
+      if (req.user.role !== 'superadmin' && campeonato.criador_id !== req.user.id) {
+        return res.status(403).json({ error: 'Somente o criador do campeonato pode conceder permissões.' });
+      }
+
+      if (!email) {
+        return res.status(400).json({ error: 'E-mail do usuário é obrigatório.' });
+      }
+
+      const usuarioParaPermitir = await Usuario.findOne({ where: { email } });
+      if (!usuarioParaPermitir) {
+        return res.status(404).json({ error: 'Usuário com este e-mail não encontrado.' });
+      }
+
+      if (usuarioParaPermitir.id === campeonato.criador_id) {
+        return res.status(400).json({ error: 'O criador do campeonato já possui acesso total.' });
+      }
+
+      const [perm, created] = await CampeonatoPermissao.findOrCreate({
+        where: { campeonato_id: id, usuario_id: usuarioParaPermitir.id },
+        defaults: { permissao: 'gerenciar' }
+      });
+
+      if (!created) {
+        return res.status(400).json({ error: 'Este usuário já possui permissão de gerenciamento neste campeonato.' });
+      }
+
+      const permCompleta = await CampeonatoPermissao.findByPk(perm.id, {
+        include: [{ model: Usuario, as: 'usuarioPermitido', attributes: ['id', 'nome', 'email', 'foto_url'] }]
+      });
+
+      return res.status(201).json({ message: 'Permissão concedida com sucesso!', permissao: permCompleta });
+    } catch (error) {
+      console.error(error);
+      return res.status(500).json({ error: 'Erro ao conceder permissão.' });
+    }
+  }
+
+  async removePermission(req, res) {
+    try {
+      const { id, userId } = req.params;
+
+      const campeonato = await Campeonato.findByPk(id);
+      if (!campeonato) {
+        return res.status(404).json({ error: 'Campeonato não encontrado.' });
+      }
+
+      if (req.user.role !== 'superadmin' && campeonato.criador_id !== req.user.id) {
+        return res.status(403).json({ error: 'Somente o criador do campeonato pode revogar permissões.' });
+      }
+
+      const perm = await CampeonatoPermissao.findOne({
+        where: { campeonato_id: id, usuario_id: userId }
+      });
+
+      if (!perm) {
+        return res.status(404).json({ error: 'Permissão não encontrada.' });
+      }
+
+      await perm.destroy();
+      return res.json({ message: 'Permissão revogada com sucesso!' });
+    } catch (error) {
+      console.error(error);
+      return res.status(500).json({ error: 'Erro ao revogar permissão.' });
     }
   }
 
@@ -679,9 +836,19 @@ class ChampionshipController {
         return res.status(404).json({ error: 'Campeonato não encontrado.' });
       }
 
-      // Check owner / superadmin
-      if (req.user.role !== 'superadmin' && campeonato.criador_id !== req.user.id) {
+      if (!(await this.hasPermission(req.user, campeonato))) {
         return res.status(403).json({ error: 'Sem permissão para alterar este campeonato.' });
+      }
+
+      if (tamanho_chaveamento !== undefined && req.user.role !== 'superadmin') {
+        const userObj = await Usuario.findByPk(req.user.id);
+        const reqTamanho = parseInt(tamanho_chaveamento);
+        const maxPermitido = userObj ? (userObj.plano_max_chaveamento || 4) : 4;
+        if (reqTamanho > maxPermitido) {
+          return res.status(403).json({
+            error: `Seu plano atual permite chaveamento máximo de ${maxPermitido}. Solicite a liberação ao Super Admin para alterar para o chaveamento ${reqTamanho}.`
+          });
+        }
       }
 
       if (nome !== undefined) campeonato.nome = nome;
@@ -771,8 +938,8 @@ class ChampionshipController {
         return res.status(404).json({ error: 'Participante não encontrado.' });
       }
 
-      // Check owner
-      if (participant.Campeonato.criador_id !== req.user.id) {
+      // Check permission
+      if (!(await this.hasPermission(req.user, participant.Campeonato))) {
         return res.status(403).json({ error: 'Sem permissão para alterar participante.' });
       }
 
@@ -842,8 +1009,8 @@ class ChampionshipController {
         return res.status(404).json({ error: 'Participante não encontrado.' });
       }
 
-      // Check owner
-      if (participant.Campeonato.criador_id !== req.user.id) {
+      // Check permission
+      if (!(await this.hasPermission(req.user, participant.Campeonato))) {
         return res.status(403).json({ error: 'Sem permissão para remover participante.' });
       }
 

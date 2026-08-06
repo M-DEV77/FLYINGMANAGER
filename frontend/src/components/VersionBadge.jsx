@@ -1,36 +1,43 @@
 import React from 'react';
 
 /**
- * Componente flutuante fixo no canto inferior esquerdo
- * Exibe a versão 0.01 da aplicação e os créditos do desenvolvedor BoxHoney
+ * Componente flutuante fixo no canto inferior direito
+ * Exibe a versão da aplicação e os créditos do desenvolvedor BoxHoney - Marcelo Olímpio
  */
 export default function VersionBadge() {
   return (
     <div
       style={{
         position: 'fixed',
-        bottom: '10px',
-        left: '10px',
+        bottom: '8px',
+        right: '8px',
         zIndex: 99999,
-        backgroundColor: 'rgba(10, 10, 10, 0.75)',
-        backdropFilter: 'blur(8px)',
-        border: '1px solid rgba(255, 179, 0, 0.3)',
-        color: 'rgba(255, 255, 255, 0.85)',
-        fontSize: '0.72rem',
+        backgroundColor: 'rgba(10, 10, 10, 0.7)',
+        backdropFilter: 'blur(6px)',
+        border: '1px solid rgba(255, 179, 0, 0.25)',
+        color: 'rgba(255, 255, 255, 0.7)',
+        fontSize: '0.58rem',
         fontFamily: 'var(--font-mono, monospace)',
-        padding: '4px 10px',
-        borderRadius: '12px',
-        boxShadow: '0 4px 12px rgba(0, 0, 0, 0.4)',
+        padding: '2px 7px',
+        borderRadius: '8px',
+        boxShadow: '0 2px 8px rgba(0, 0, 0, 0.35)',
         display: 'flex',
         alignItems: 'center',
-        gap: '6px',
+        gap: '4px',
         userSelect: 'none',
-        pointerEvents: 'none'
+        pointerEvents: 'auto'
       }}
     >
-      <span style={{ color: '#ffb300', fontWeight: '700' }}>ver 0.01</span>
-      <span style={{ opacity: 0.5 }}>|</span>
-      <span>Desenvolvido por: <strong style={{ color: '#ffffff' }}>BoxHoney</strong></span>
+      <span style={{ color: '#ffb300', fontWeight: '700' }}>ver 0.03</span>
+      <span style={{ opacity: 0.4 }}>|</span>
+      <a
+        href="https://marceloolimpio.com.br"
+        target="_blank"
+        rel="noopener noreferrer"
+        style={{ color: 'rgba(255,255,255,0.7)', textDecoration: 'none' }}
+      >
+        BoxHoney © 2026
+      </a>
     </div>
   );
 }

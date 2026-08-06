@@ -96,10 +96,13 @@ export default function AdminPanel({ navigateTo }) {
   const [campeonatos, setCampeonatos] = useState([]);
   const [ligas, setLigas] = useState([]);
   const [solicitacoes, setSolicitacoes] = useState([]);
+  const [masterSponsors, setMasterSponsors] = useState([]);
   const [loading, setLoading] = useState(true);
   const [confirm, setConfirm] = useState(null);
   const [feedback, setFeedback] = useState(null);
   const [roleChange, setRoleChange] = useState({});
+  const [planChange, setPlanChange] = useState({});
+  const [newMaster, setNewMaster] = useState({ nome_social: '', logo_url: '', link_social: '' });
 
   const headers = { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' };
 
@@ -111,40 +114,19 @@ export default function AdminPanel({ navigateTo }) {
   const fetchAll = useCallback(async () => {
     setLoading(true);
     try {
-      const [uRes, cRes, lRes, sRes] = await Promise.all([
+      const [uRes, cRes, lRes, sRes, mRes] = await Promise.all([
         fetch(`${API}/admin/users`, { headers }),
         fetch(`${API}/championships`, { headers }),
         fetch(`${API}/leagues`, { headers }),
         fetch(`${API}/admin/creator-requests`, { headers }),
+        fetch(`${API}/sponsors/master`, { headers }),
       ]);
 
-      if (uRes.ok) {
-        setUsuarios(await uRes.json());
-      } else {
-        const err = await uRes.json().catch(() => ({}));
-        console.error('Erro ao buscar usuários:', uRes.status, err);
-      }
-
-      if (cRes.ok) {
-        setCampeonatos(await cRes.json());
-      } else {
-        const err = await cRes.json().catch(() => ({}));
-        console.error('Erro ao buscar campeonatos:', cRes.status, err);
-      }
-
-      if (lRes.ok) {
-        setLigas(await lRes.json());
-      } else {
-        const err = await lRes.json().catch(() => ({}));
-        console.error('Erro ao buscar ligas:', lRes.status, err);
-      }
-
-      if (sRes.ok) {
-        setSolicitacoes(await sRes.json());
-      } else {
-        const err = await sRes.json().catch(() => ({}));
-        console.error('Erro ao buscar solicitações:', sRes.status, err);
-      }
+      if (uRes.ok) setUsuarios(await uRes.json());
+      if (cRes.ok) setCampeonatos(await cRes.json());
+      if (lRes.ok) setLigas(await lRes.json());
+      if (sRes.ok) setSolicitacoes(await sRes.json());
+      if (mRes.ok) setMasterSponsors(await mRes.json());
     } catch (err) {
       console.error('Erro de rede no AdminPanel:', err);
     } finally {
@@ -212,11 +194,77 @@ export default function AdminPanel({ navigateTo }) {
     }
   };
 
+  const handleUpdatePlan = async (id, maxChaveamento) => {
+    try {
+      const res = await fetch(`${API}/admin/users/${id}/plan`, {
+        method: 'PUT',
+        headers,
+        body: JSON.stringify({
+          plano_max_chaveamento: parseInt(maxChaveamento),
+          plano_status: maxChaveamento >= 16 ? 'chaveamento_16' : maxChaveamento >= 8 ? 'chaveamento_8' : 'gratis'
+        })
+      });
+      const data = await res.json();
+      if (res.ok) {
+        showFeedback(data.message);
+        fetchAll();
+      } else {
+        showFeedback(data.error || 'Erro ao atualizar plano.', false);
+      }
+    } catch {
+      showFeedback('Erro de conexão.', false);
+    }
+  };
+
+  const handleCreateMasterSponsor = async (e) => {
+    e.preventDefault();
+    if (!newMaster.nome_social) {
+      showFeedback('Nome do patrocinador é obrigatório.', false);
+      return;
+    }
+    try {
+      const res = await fetch(`${API}/sponsors/master`, {
+        method: 'POST',
+        headers,
+        body: JSON.stringify(newMaster)
+      });
+      const data = await res.json();
+      if (res.ok) {
+        showFeedback(data.message);
+        setNewMaster({ nome_social: '', logo_url: '', link_social: '' });
+        fetchAll();
+      } else {
+        showFeedback(data.error || 'Erro ao criar patrocinador Master.', false);
+      }
+    } catch {
+      showFeedback('Erro de conexão.', false);
+    }
+  };
+
+  const handleDeleteMasterSponsor = async (id) => {
+    try {
+      const res = await fetch(`${API}/sponsors/master/${id}`, {
+        method: 'DELETE',
+        headers
+      });
+      const data = await res.json();
+      if (res.ok) {
+        showFeedback(data.message);
+        fetchAll();
+      } else {
+        showFeedback(data.error || 'Erro ao excluir patrocinador Master.', false);
+      }
+    } catch {
+      showFeedback('Erro de conexão.', false);
+    }
+  };
+
   const pendentes = solicitacoes.filter(s => s.status === 'pendente').length;
 
   const tabs = [
     { key: 'requests', label: 'Solicitações', icon: <ClipboardList size={16} />, count: pendentes, highlight: pendentes > 0 },
-    { key: 'users', label: 'Usuários', icon: <Users size={16} />, count: usuarios.length },
+    { key: 'users', label: 'Usuários & Planos', icon: <Users size={16} />, count: usuarios.length },
+    { key: 'master_sponsors', label: 'Patrocinadores Master', icon: <Crown size={16} />, count: masterSponsors.length },
     { key: 'championships', label: 'Campeonatos', icon: <Trophy size={16} />, count: campeonatos.length },
     { key: 'leagues', label: 'Ligas', icon: <Layers size={16} />, count: ligas.length },
   ];
@@ -433,7 +481,7 @@ export default function AdminPanel({ navigateTo }) {
                 <table style={{ width: '100%', borderCollapse: 'collapse' }}>
                   <thead>
                     <tr style={{ background: 'rgba(245,158,11,0.08)', borderBottom: '1px solid rgba(255,255,255,0.07)' }}>
-                      {['#', 'Nome', 'E-mail', 'Role', 'Alterar Role', 'Ação'].map(h => (
+                      {['#', 'Nome', 'E-mail', 'Role', 'Alterar Role', 'Plano Liberado', 'Ação'].map(h => (
                         <th key={h} style={{ padding: '0.9rem 1rem', textAlign: 'left', fontSize: '0.75rem', color: '#f59e0b', letterSpacing: '0.08em', textTransform: 'uppercase', fontWeight: '700' }}>{h}</th>
                       ))}
                     </tr>
@@ -442,6 +490,8 @@ export default function AdminPanel({ navigateTo }) {
                     {usuarios.map((u, i) => {
                       const isSelf = u.id === user?.id;
                       const isSuperAdmin = u.role === 'superadmin';
+                      const currentMax = planChange[u.id] !== undefined ? planChange[u.id] : (u.plano_max_chaveamento || 4);
+
                       return (
                         <tr key={u.id} style={{
                           borderBottom: '1px solid rgba(255,255,255,0.05)',
@@ -499,6 +549,32 @@ export default function AdminPanel({ navigateTo }) {
                               <span style={{ color: '#555', fontSize: '0.8rem' }}>—</span>
                             )}
                           </td>
+
+                          {/* Seletor de Plano Liberado */}
+                          <td style={{ padding: '0.85rem 1rem' }}>
+                            <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                              <select
+                                value={currentMax}
+                                onChange={e => {
+                                  const val = parseInt(e.target.value);
+                                  setPlanChange(prev => ({ ...prev, [u.id]: val }));
+                                  handleUpdatePlan(u.id, val);
+                                }}
+                                style={{
+                                  background: 'rgba(255,179,0,0.1)', border: '1px solid rgba(255,179,0,0.3)',
+                                  borderRadius: '8px', padding: '0.35rem 0.6rem',
+                                  color: '#ffb300', fontSize: '0.8rem', cursor: 'pointer',
+                                  outline: 'none', fontWeight: '600'
+                                }}
+                              >
+                                <option value={4} style={{ background: '#1a1a2e' }}>Grátis (Chaveamento 4)</option>
+                                <option value={8} style={{ background: '#1a1a2e' }}>R$ 200 (Chaveamento 8)</option>
+                                <option value={16} style={{ background: '#1a1a2e' }}>R$ 450 (Chaveamento 16+)</option>
+                                <option value={999} style={{ background: '#1a1a2e' }}>Ilimitado / Total</option>
+                              </select>
+                            </div>
+                          </td>
+
                           <td style={{ padding: '0.85rem 1rem' }}>
                             {!isSuperAdmin && !isSelf ? (
                               <button
@@ -526,6 +602,112 @@ export default function AdminPanel({ navigateTo }) {
                 {usuarios.length === 0 && (
                   <div style={{ textAlign: 'center', padding: '3rem', color: '#555' }}>Nenhum usuário encontrado.</div>
                 )}
+              </div>
+            )}
+
+            {/* ===== ABA PATROCINADORES MASTER ===== */}
+            {tab === 'master_sponsors' && (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
+                <div style={{
+                  background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,179,0,0.3)',
+                  borderRadius: '16px', padding: '1.5rem'
+                }}>
+                  <h3 style={{ color: '#ffb300', fontSize: '1.1rem', marginBottom: '1rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                    <Crown size={18} /> Adicionar Novo Patrocinador Master Global
+                  </h3>
+                  <form onSubmit={handleCreateMasterSponsor} style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '1rem' }}>
+                    <div>
+                      <label className="form-label" style={{ fontSize: '0.8rem' }}>Nome da Marca / Patrocinador</label>
+                      <input
+                        type="text"
+                        className="form-input"
+                        placeholder="Ex: Monster Energy, Nike, RedBull"
+                        value={newMaster.nome_social}
+                        onChange={e => setNewMaster({ ...newMaster, nome_social: e.target.value })}
+                        required
+                      />
+                    </div>
+                    <div>
+                      <label className="form-label" style={{ fontSize: '0.8rem' }}>URL do Logo (Imagem)</label>
+                      <input
+                        type="text"
+                        className="form-input"
+                        placeholder="https://... ou /uploads/..."
+                        value={newMaster.logo_url}
+                        onChange={e => setNewMaster({ ...newMaster, logo_url: e.target.value })}
+                      />
+                    </div>
+                    <div>
+                      <label className="form-label" style={{ fontSize: '0.8rem' }}>Link Social / Site</label>
+                      <input
+                        type="text"
+                        className="form-input"
+                        placeholder="https://siteoficial.com"
+                        value={newMaster.link_social}
+                        onChange={e => setNewMaster({ ...newMaster, link_social: e.target.value })}
+                      />
+                    </div>
+                    <div style={{ display: 'flex', alignItems: 'flex-end' }}>
+                      <button type="submit" className="btn btn-primary" style={{ width: '100%', padding: '0.65rem' }}>
+                        Cadastrar Patrocinador Master
+                      </button>
+                    </div>
+                  </form>
+                </div>
+
+                <div style={{
+                  background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.07)',
+                  borderRadius: '16px', overflow: 'hidden'
+                }}>
+                  <div style={{ padding: '1rem 1.5rem', background: 'rgba(255,179,0,0.08)', borderBottom: '1px solid rgba(255,255,255,0.07)', color: '#ffb300', fontWeight: '700', fontSize: '0.9rem' }}>
+                    Patrocinadores Master Cadastrados ({masterSponsors.length}) — Exibidos em TODOS os campeonatos
+                  </div>
+                  {masterSponsors.length === 0 ? (
+                    <div style={{ padding: '2.5rem', textAlign: 'center', color: '#666' }}>Nenhum patrocinador Master cadastrado ainda.</div>
+                  ) : (
+                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))', gap: '1rem', padding: '1.25rem' }}>
+                      {masterSponsors.map(m => (
+                        <div key={m.id} style={{
+                          backgroundColor: 'rgba(255,255,255,0.04)',
+                          border: '1px solid rgba(255,179,0,0.3)',
+                          borderRadius: '12px',
+                          padding: '1rem',
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'space-between',
+                          gap: '1rem'
+                        }}>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: '0.85rem' }}>
+                            {m.logo_url ? (
+                              <img src={m.logo_url} alt={m.nome_social} style={{ width: '42px', height: '42px', borderRadius: '8px', objectFit: 'contain', backgroundColor: '#fff', padding: '2px' }} />
+                            ) : (
+                              <div style={{ width: '42px', height: '42px', borderRadius: '8px', backgroundColor: 'rgba(255,179,0,0.2)', color: '#ffb300', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: '800' }}>
+                                {m.nome_social.charAt(0)}
+                              </div>
+                            )}
+                            <div>
+                              <div style={{ color: '#ffffff', fontWeight: '700', fontSize: '0.95rem' }}>{m.nome_social}</div>
+                              <span style={{ fontSize: '0.7rem', color: '#ffb300', fontWeight: '700', textTransform: 'uppercase' }}>Selo Master Global</span>
+                            </div>
+                          </div>
+                          <button
+                            onClick={() => handleDeleteMasterSponsor(m.id)}
+                            style={{
+                              background: 'rgba(239,68,68,0.15)',
+                              border: '1px solid rgba(239,68,68,0.3)',
+                              color: '#f87171',
+                              borderRadius: '8px',
+                              padding: '0.4rem 0.6rem',
+                              cursor: 'pointer'
+                            }}
+                          >
+                            <Trash2 size={15} />
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
               </div>
             )}
 

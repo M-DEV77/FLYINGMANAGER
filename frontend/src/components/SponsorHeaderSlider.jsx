@@ -11,12 +11,14 @@ export default function SponsorHeaderSlider({ sponsors = [], intervalSeconds = 5
     if (!sponsors || sponsors.length === 0) return [];
     return sponsors.map((item) => {
       const details = item.detalhesSponsor || item.sponsor || item;
+      const isMaster = item.is_master || details.is_master;
       return {
         id: item.id || details.id,
         nome: details.nome_social || details.nome || 'Patrocinador Oficial',
         logo: details.logo_url || null,
         link: details.link_social || null,
-        tipo: item.tipo_apoio || 'Apoio Oficial'
+        tipo: isMaster ? 'PATROCÍNIO MASTER' : (item.tipo_apoio || 'Apoio Oficial'),
+        isMaster
       };
     });
   }, [sponsors]);
@@ -113,7 +115,7 @@ export default function SponsorHeaderSlider({ sponsors = [], intervalSeconds = 5
               overflow: 'hidden'
             }}
           >
-            PATROCINADOR • {current.tipo}
+            {current.isMaster ? '⭐ PATROCÍNIO MASTER' : `PATROCINADOR • ${current.tipo}`}
           </span>
           <span
             style={{

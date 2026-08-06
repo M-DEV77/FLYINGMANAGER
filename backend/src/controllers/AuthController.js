@@ -363,6 +363,43 @@ class AuthController {
       return res.status(500).json({ error: 'Erro ao listar usuários.' });
     }
   }
+
+  // Alterar plano de usuário (SuperAdmin only)
+  async updateUserPlan(req, res) {
+    try {
+      const { id } = req.params;
+      const { plano_max_chaveamento, plano_status } = req.body;
+
+      const usuario = await Usuario.findByPk(id);
+      if (!usuario) {
+        return res.status(404).json({ error: 'Usuário não encontrado.' });
+      }
+
+      if (plano_max_chaveamento !== undefined) {
+        usuario.plano_max_chaveamento = parseInt(plano_max_chaveamento);
+      }
+      if (plano_status !== undefined) {
+        usuario.plano_status = plano_status;
+      }
+
+      await usuario.save();
+
+      return res.json({
+        message: 'Plano do usuário atualizado com sucesso!',
+        usuario: {
+          id: usuario.id,
+          nome: usuario.nome,
+          email: usuario.email,
+          role: usuario.role,
+          plano_max_chaveamento: usuario.plano_max_chaveamento,
+          plano_status: usuario.plano_status
+        }
+      });
+    } catch (error) {
+      console.error(error);
+      return res.status(500).json({ error: 'Erro ao atualizar plano do usuário.' });
+    }
+  }
 }
 
 module.exports = new AuthController();

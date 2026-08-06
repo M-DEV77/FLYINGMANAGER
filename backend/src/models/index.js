@@ -12,12 +12,20 @@ const LigaCampeonato = require('./LigaCampeonato');
 const LigaPontuacao = require('./LigaPontuacao');
 const SolicitacaoParticipacao = require('./SolicitacaoParticipacao');
 const SolicitacaoCreator = require('./SolicitacaoCreator');
+const CampeonatoPermissao = require('./CampeonatoPermissao');
 
 // Associations
 
 // Creator -> Campeonato
 Usuario.hasMany(Campeonato, { foreignKey: 'criador_id', as: 'campeonatosCriados' });
 Campeonato.belongsTo(Usuario, { foreignKey: 'criador_id', as: 'criador' });
+
+// Campeonato -> Permissões de Colaboradores (CampeonatoPermissao)
+Campeonato.hasMany(CampeonatoPermissao, { foreignKey: 'campeonato_id', as: 'permissoes' });
+CampeonatoPermissao.belongsTo(Campeonato, { foreignKey: 'campeonato_id' });
+
+Usuario.hasMany(CampeonatoPermissao, { foreignKey: 'usuario_id', as: 'permissoesCampeonato' });
+CampeonatoPermissao.belongsTo(Usuario, { foreignKey: 'usuario_id', as: 'usuarioPermitido' });
 
 // Campeonato -> Patrocinadores (N:M via CampeonatoPatrocinador)
 Campeonato.hasMany(CampeonatoPatrocinador, { foreignKey: 'campeonato_id', as: 'patrocinadoresVinculados' });
@@ -101,5 +109,6 @@ module.exports = {
   LigaCampeonato,
   LigaPontuacao,
   SolicitacaoParticipacao,
-  SolicitacaoCreator
+  SolicitacaoCreator,
+  CampeonatoPermissao
 };

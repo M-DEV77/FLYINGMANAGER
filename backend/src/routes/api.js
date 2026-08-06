@@ -5,10 +5,22 @@ const ChampionshipController = require('../controllers/ChampionshipController');
 const BattleController = require('../controllers/BattleController');
 const ParticipationController = require('../controllers/ParticipationController');
 const LeagueController = require('../controllers/LeagueController');
+const MasterSponsorController = require('../controllers/MasterSponsorController');
 const auth = require('../middlewares/auth');
 const { requireCreator } = require('../middlewares/auth');
 const { requireSuperAdmin } = require('../middlewares/auth');
 const upload = require('../middlewares/upload');
+
+// Master Sponsors Routes
+router.get('/sponsors/master', auth, (req, res) => MasterSponsorController.listMaster(req, res));
+router.post('/sponsors/master', auth, requireSuperAdmin, (req, res) => MasterSponsorController.createMaster(req, res));
+router.put('/sponsors/master/:id', auth, requireSuperAdmin, (req, res) => MasterSponsorController.updateMaster(req, res));
+router.delete('/sponsors/master/:id', auth, requireSuperAdmin, (req, res) => MasterSponsorController.deleteMaster(req, res));
+
+// Championship Permissions Routes
+router.get('/championships/:id/permissions', auth, (req, res) => ChampionshipController.getPermissions(req, res));
+router.post('/championships/:id/permissions', auth, (req, res) => ChampionshipController.addPermission(req, res));
+router.delete('/championships/:id/permissions/:userId', auth, (req, res) => ChampionshipController.removePermission(req, res));
 
 // Image upload route
 router.post('/upload', upload.single('image'), (req, res) => {
@@ -89,6 +101,7 @@ router.post('/leagues/:id/register-points', auth, LeagueController.registerPoint
 router.get('/admin/users', auth, requireSuperAdmin, AuthController.listAll);
 router.delete('/admin/users/:id', auth, requireSuperAdmin, AuthController.deleteUser);
 router.put('/admin/users/:id/role', auth, requireSuperAdmin, AuthController.changeRole);
+router.put('/admin/users/:id/plan', auth, requireSuperAdmin, AuthController.updateUserPlan);
 
 // Creator Request routes
 router.post('/request-creator', auth, AuthController.requestCreator);

@@ -18,6 +18,11 @@ const Sponsor = sequelize.define('Sponsor', {
   link_social: {
     type: DataTypes.STRING,
     allowNull: true
+  },
+  is_master: {
+    type: DataTypes.BOOLEAN,
+    allowNull: false,
+    defaultValue: false
   }
 }, {
   tableName: 'sponsors'

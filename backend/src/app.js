@@ -153,6 +153,23 @@ async function startServer() {
     } catch (colErr) {
       // Column already exists, ignore
     }
+
+    // Add is_master column to sponsors
+    try {
+      await sequelize.query("ALTER TABLE sponsors ADD COLUMN is_master BOOLEAN DEFAULT false;");
+      console.log("Column 'is_master' added to 'sponsors'.");
+    } catch (colErr) {}
+
+    // Add plan columns to usuarios
+    try {
+      await sequelize.query("ALTER TABLE usuarios ADD COLUMN plano_max_chaveamento INTEGER DEFAULT 4;");
+      console.log("Column 'plano_max_chaveamento' added to 'usuarios'.");
+    } catch (colErr) {}
+
+    try {
+      await sequelize.query("ALTER TABLE usuarios ADD COLUMN plano_status VARCHAR(255) DEFAULT 'gratis';");
+      console.log("Column 'plano_status' added to 'usuarios'.");
+    } catch (colErr) {}
     
     // Migrate roles to Portuguese
     try {
