@@ -6,3 +6,4 @@
 6. 2026-08-06 11:26 - ChampionshipDetails.jsx: redesenhado o card de participantes cadastrados do sistema com min-width de 290px, visual dark glassmorphism, badge de role elegante e botões compactos sem quebra vertical de texto.
 7. 2026-08-06 11:33 - ChampionshipDetails.jsx: adicionado seletor interativo de função (Dançarino, Jurado, Produção, DJ, MC) nos cards de usuários do sistema e na lista de participantes cadastrados para alteração imediata pelo criador.
 8. 2026-08-06 11:40 - Telao.jsx: removido o array de patrocinadores genéricos (Red Bull, Nike, Beats) do telão; o carrossel agora exibe exclusivamente os Patrocinadores Master Globais e os Patrocinadores adicionados pelo criador do campeonato.
+9. 2026-08-06 11:45 - ChampionshipController.js & ChampionshipDetails.jsx: corrigido erro de runtime/permissão e parsing de número (NaN) ao salvar patrocinadores do campeonato.

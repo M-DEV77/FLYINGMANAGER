@@ -381,6 +381,10 @@ export default function ChampionshipDetails({ championshipId, navigateTo }) {
 
   const handleAddSponsor = async (e) => {
     e.preventDefault();
+    if (!sponNome) {
+      showAlert('AVISO', 'Por favor, digite o nome/razão social do apoiador.');
+      return;
+    }
     try {
       const res = await fetch(`${getApiBaseUrl()}/api/championships/${championshipId}/sponsors`, {
         method: 'POST',
@@ -390,15 +394,16 @@ export default function ChampionshipDetails({ championshipId, navigateTo }) {
         },
         body: JSON.stringify({
           nome_social: sponNome,
-          logo_url: sponLogo,
-          link_social: sponLink,
-          tipo_apoio: sponTipo,
-          valor_apoio: parseFloat(sponValor),
-          descricao_ajuda: sponDesc
+          logo_url: sponLogo || '',
+          link_social: sponLink || '',
+          tipo_apoio: sponTipo || 'Financeiro',
+          valor_apoio: parseFloat(sponValor) || 0,
+          descricao_ajuda: sponDesc || ''
         })
       });
 
       if (res.ok) {
+        showAlert('SUCESSO', 'Patrocinador/Apoiador adicionado com sucesso!');
         setSponNome('');
         setSponLogo('');
         setSponLink('');
@@ -406,9 +411,13 @@ export default function ChampionshipDetails({ championshipId, navigateTo }) {
         setSponDesc('');
         setShowAddSponsor(false);
         fetchDetails();
+      } else {
+        const errData = await res.json();
+        showAlert('ERRO', errData.error || 'Erro ao adicionar patrocinador');
       }
     } catch (err) {
       console.error(err);
+      showAlert('ERRO', 'Erro de conexão ao adicionar patrocinador.');
     }
   };
 

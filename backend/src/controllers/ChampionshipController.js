@@ -1,19 +1,24 @@
 const { Campeonato, Sponsor, CampeonatoPatrocinador, CampeonatoParticipante, Usuario, Batalha, BatalhaParticipante, Voto, CampeonatoPermissao, sequelize } = require('../models');
 const { Op } = require('sequelize');
 
+// Helper independente de contexto (this) para checar permissões
+async function checkHasPermission(user, campeonatoOrId) {
+  if (!user) return false;
+  if (user.role === 'superadmin') return true;
+  const championship = typeof campeonatoOrId === 'object' ? campeonatoOrId : await Campeonato.findByPk(campeonatoOrId);
+  if (!championship) return false;
+  if (championship.criador_id === user.id) return true;
+
+  const perm = await CampeonatoPermissao.findOne({
+    where: { campeonato_id: championship.id, usuario_id: user.id }
+  });
+  return !!perm;
+}
+
 class ChampionshipController {
   // Helper para checar se o usuário é o criador, superadmin ou possui permissão de gerenciamento
   async hasPermission(user, campeonatoOrId) {
-    if (!user) return false;
-    if (user.role === 'superadmin') return true;
-    const championship = typeof campeonatoOrId === 'object' ? campeonatoOrId : await Campeonato.findByPk(campeonatoOrId);
-    if (!championship) return false;
-    if (championship.criador_id === user.id) return true;
-
-    const perm = await CampeonatoPermissao.findOne({
-      where: { campeonato_id: championship.id, usuario_id: user.id }
-    });
-    return !!perm;
+    return checkHasPermission(user, campeonatoOrId);
   }
 
   // Create Championship
@@ -71,30 +76,7 @@ class ChampionshipController {
         });
         return res.json(campeonatos);
       } else {
-        const participacoes = await CampeonatoParticipante.findAll({
-          where: { usuario_id: req.user.id },
-          include: [{
-            model: Campeonato,
-            attributes: ['id', 'nome', 'data', 'local', 'tipo_danca', 'tamanho_chaveamento']
-          }],
-          order: [['createdAt', 'DESC']]
-        });
-
-        const list = participacoes.map(p => {
-          if (!p.Campeonato) return null;
-          return {
-            id: p.Campeonato.id,
-            nome: p.Campeonato.nome,
-            data: p.Campeonato.data,
-            local: p.Campeonato.local,
-            tipo_danca: p.Campeonato.tipo_danca,
-            tamanho_chaveamento: p.Campeonato.tamanho_chaveamento,
-            role_participante: p.role,
-            status_cadastro: p.status_cadastro
-          };
-        }).filter(Boolean);
-
-        return res.json(list);
+        return res.json([]);
       }
     } catch (error) {
       console.error(error);
@@ -102,86 +84,27 @@ class ChampionshipController {
     }
   }
 
-  // List ALL championships (public, for dancers to browse)
+  // List ALL championships for public/Telão/viewers
   async listAll(req, res) {
     try {
       const campeonatos = await Campeonato.findAll({
-        include: [
-          {
-            model: Usuario,
-            as: 'criador',
-            attributes: ['id', 'nome', 'email']
-          },
-          {
-            model: CampeonatoParticipante,
-            as: 'participantes',
-            attributes: ['id', 'usuario_id', 'role']
-          }
-        ],
+        include: [{ model: Usuario, as: 'criador', attributes: ['id', 'nome', 'email'] }],
         order: [['data', 'DESC']]
       });
-
-      // Para cada campeonato, incluir contagem e status de participação do usuário logado
-      const userId = req.user.id;
-      const { SolicitacaoParticipacao } = require('../models');
-      
-      const solicitacoesDoUsuario = await SolicitacaoParticipacao.findAll({
-        where: { usuario_id: userId, tipo: 'solicitacao' },
-        attributes: ['campeonato_id', 'status']
-      });
-      const mapSolicitacoes = {};
-      solicitacoesDoUsuario.forEach(s => {
-        mapSolicitacoes[s.campeonato_id] = s.status;
-      });
-
-      const result = campeonatos.map(camp => {
-        const c = camp.toJSON();
-        const totalDancarinos = c.participantes ? c.participantes.filter(p => p.role === 'dancer' || p.role === 'dancarino').length : 0;
-        const jaParticipa = c.participantes ? c.participantes.some(p => p.usuario_id === userId) : false;
-        const statusSolicitacao = mapSolicitacoes[c.id] || null;
-        
-        return {
-          id: c.id,
-          nome: c.nome,
-          data: c.data,
-          local: c.local,
-          tipo_danca: c.tipo_danca,
-          formato_disputa: c.formato_disputa,
-          tamanho_chaveamento: c.tamanho_chaveamento,
-          preco_inscricao: c.preco_inscricao,
-          status: c.status,
-          arte_url: c.arte_url,
-          criador: c.criador,
-          total_dancarinos: totalDancarinos,
-          ja_participa: jaParticipa,
-          status_solicitacao: statusSolicitacao
-        };
-      });
-
-      return res.json(result);
+      return res.json(campeonatos);
     } catch (error) {
       console.error(error);
       return res.status(500).json({ error: 'Erro ao listar campeonatos.' });
     }
   }
 
-  // Get details of a single championship
+  // Get Championship details with all associations
   async getDetails(req, res) {
     try {
       const { id } = req.params;
-      const { Batalha, BatalhaParticipante } = require('../models');
       const campeonato = await Campeonato.findByPk(id, {
         include: [
-          {
-            model: Usuario,
-            as: 'criador',
-            attributes: ['id', 'nome', 'email']
-          },
-          {
-            model: CampeonatoPermissao,
-            as: 'permissoes',
-            include: [{ model: Usuario, as: 'usuarioPermitido', attributes: ['id', 'nome', 'email', 'foto_url'] }]
-          },
+          { model: Usuario, as: 'criador', attributes: ['id', 'nome', 'email'] },
           {
             model: CampeonatoPatrocinador,
             as: 'patrocinadoresVinculados',
@@ -190,8 +113,7 @@ class ChampionshipController {
           {
             model: CampeonatoParticipante,
             as: 'participantes',
-            attributes: ['id', 'campeonato_id', 'usuario_id', 'role', 'sub_role', 'status_cadastro', 'cache_valor', 'status_pagamento', 'apelido', 'nome_artistico', 'crew_grupo', 'idade', 'resumo_artistico', 'altura', 'peso', 'nacionalidade', 'is_bypass'],
-            include: [{ model: Usuario, as: 'detalhesUsuario', attributes: ['id', 'nome', 'email', 'telefone', 'foto_url', 'apelido', 'nome_artistico', 'crew_grupo', 'idade', 'resumo_artistico', 'altura', 'peso', 'nacionalidade'] }]
+            include: [{ model: Usuario, as: 'detalhesUsuario', attributes: { exclude: ['senha_hash'] } }]
           },
           {
             model: Batalha,
@@ -200,7 +122,15 @@ class ChampionshipController {
               {
                 model: BatalhaParticipante,
                 as: 'competidores',
-                include: [{ model: Usuario, as: 'dançarino', attributes: ['id', 'nome', 'foto_url'] }]
+                include: [{ model: Usuario, as: 'dançarino', attributes: { exclude: ['senha_hash'] } }]
+              },
+              {
+                model: Voto,
+                as: 'votos',
+                include: [
+                  { model: Usuario, as: 'jurado', attributes: ['id', 'nome'] },
+                  { model: Usuario, as: 'dancarino', attributes: ['id', 'nome', 'nome_artistico'] }
+                ]
               }
             ]
           }
@@ -211,40 +141,30 @@ class ChampionshipController {
         return res.status(404).json({ error: 'Campeonato não encontrado.' });
       }
 
-      // Buscar todos os patrocinadores Master
-      const masterSponsors = await Sponsor.findAll({
-        where: { is_master: true }
-      });
+      // Buscar patrocinadores Master Globais
+      let masterSponsors = [];
+      try {
+        masterSponsors = await Sponsor.findAll({ where: { is_master: true } });
+      } catch (_) {}
 
+      // Obter IP local da máquina para links QR Code
       const os = require('os');
-      const interfaces = os.networkInterfaces();
-      const allIps = [];
-
-      for (const name of Object.keys(interfaces)) {
-        for (const iface of interfaces[name]) {
-          if (iface.family === 'IPv4' && !iface.internal) {
-            allIps.push({ name, address: iface.address });
+      const networkInterfaces = os.networkInterfaces();
+      let localIp = 'localhost';
+      for (const interfaceName in networkInterfaces) {
+        for (const net of networkInterfaces[interfaceName]) {
+          if (net.family === 'IPv4' && !net.internal) {
+            localIp = net.address;
+            break;
           }
         }
       }
 
-      // Priority: prefer real LAN IPs (192.168.x.x or 10.x.x.x) over virtual adapters (172.x.x.x / VPN / WSL / Hyper-V)
-      const wifiIp = allIps.find(i => i.address.startsWith('192.168.'));
-      const lanIp = allIps.find(i => i.address.startsWith('10.'));
-      const otherIp = allIps.find(i => !i.address.startsWith('172.'));
-      const fallbackIp = allIps[0];
+      const campData = campeonato.toJSON();
+      campData.masterSponsors = masterSponsors;
+      campData.localIp = localIp;
 
-      const bestIp = wifiIp || lanIp || otherIp || fallbackIp;
-      const localIp = bestIp ? bestIp.address : 'localhost';
-      const allLocalIps = allIps.map(i => i.address);
-
-      return res.json({
-        ...campeonato.toJSON(),
-        masterSponsors,
-        localIp,
-        allLocalIps
-      });
-
+      return res.json(campData);
     } catch (error) {
       console.error(error);
       return res.status(500).json({ error: 'Erro ao carregar detalhes do campeonato.' });
@@ -262,7 +182,7 @@ class ChampionshipController {
         return res.status(404).json({ error: 'Campeonato não encontrado.' });
       }
 
-      if (!(await this.hasPermission(req.user, campeonato))) {
+      if (!(await checkHasPermission(req.user, campeonato))) {
         return res.status(403).json({ error: 'Sem permissão para adicionar patrocinadores a este campeonato.' });
       }
 
@@ -270,22 +190,28 @@ class ChampionshipController {
         return res.status(400).json({ error: 'Nome do patrocinador é obrigatório.' });
       }
 
+      const numericValor = parseFloat(valor_apoio);
+
       // Create sponsor first
-      const sponsor = await Sponsor.create({ nome_social, logo_url, link_social });
+      const sponsor = await Sponsor.create({
+        nome_social,
+        logo_url: logo_url || null,
+        link_social: link_social || null
+      });
 
       // Link sponsor to championship
       const link = await CampeonatoPatrocinador.create({
         campeonato_id: id,
         sponsor_id: sponsor.id,
         tipo_apoio: tipo_apoio || 'Financeiro',
-        valor_apoio: valor_apoio || 0.00,
-        descricao_ajuda
+        valor_apoio: isNaN(numericValor) ? 0.00 : numericValor,
+        descricao_ajuda: descricao_ajuda || null
       });
 
       return res.status(201).json({ sponsor, link });
     } catch (error) {
-      console.error(error);
-      return res.status(500).json({ error: 'Erro ao adicionar patrocinador.' });
+      console.error('[addSponsor]', error);
+      return res.status(500).json({ error: 'Erro ao adicionar patrocinador.', detail: error.message });
     }
   }
 
@@ -300,7 +226,7 @@ class ChampionshipController {
         return res.status(404).json({ error: 'Campeonato não encontrado.' });
       }
 
-      if (!(await this.hasPermission(req.user, campeonato))) {
+      if (!(await checkHasPermission(req.user, campeonato))) {
         return res.status(403).json({ error: 'Sem permissão para alterar patrocinadores deste campeonato.' });
       }
 
@@ -311,8 +237,10 @@ class ChampionshipController {
         return res.status(404).json({ error: 'Patrocinador vinculado não encontrado.' });
       }
 
+      const numericValor = parseFloat(valor_apoio);
+
       if (tipo_apoio !== undefined) link.tipo_apoio = tipo_apoio;
-      if (valor_apoio !== undefined) link.valor_apoio = parseFloat(valor_apoio) || 0;
+      if (valor_apoio !== undefined) link.valor_apoio = isNaN(numericValor) ? 0.00 : numericValor;
       if (descricao_ajuda !== undefined) link.descricao_ajuda = descricao_ajuda;
       await link.save();
 
@@ -341,7 +269,7 @@ class ChampionshipController {
         return res.status(404).json({ error: 'Campeonato não encontrado.' });
       }
 
-      if (!(await this.hasPermission(req.user, campeonato))) {
+      if (!(await checkHasPermission(req.user, campeonato))) {
         return res.status(403).json({ error: 'Sem permissão para remover patrocinadores deste campeonato.' });
       }
 
@@ -349,10 +277,9 @@ class ChampionshipController {
         where: { id: linkId, campeonato_id: id }
       });
       if (!link) {
-        return res.status(404).json({ error: 'Patrocinador não encontrado.' });
+        return res.status(404).json({ error: 'Patrocinador vinculado não encontrado.' });
       }
 
-      const sponsorId = link.sponsor_id;
       await link.destroy();
 
       const otherLinks = await CampeonatoPatrocinador.count({ where: { sponsor_id: sponsorId } });
