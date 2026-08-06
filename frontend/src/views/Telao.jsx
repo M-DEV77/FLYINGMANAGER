@@ -862,80 +862,71 @@ export default function Telao({ championshipId }) {
     );
   };
 
-  const defaultSponsors = [
-    {
-      id: 1,
-      nome: 'RED BULL',
-      categoria: 'PATROCINADOR MASTER',
-      cor: '#ff1744',
-      tagline: 'Energia oficial e apoiador principal do campeonato',
-      logoUrl: 'https://images.unsplash.com/photo-1551024709-8f23befc6f87?w=300&q=80',
-      instagram: '@redbullbr'
-    },
-    {
-      id: 2,
-      nome: 'NIKE STREETWEAR',
-      categoria: 'VESTUÁRIO OFICIAL',
-      cor: '#ffb300',
-      tagline: 'Estilo, conforto e alta performance para os dançarinos',
-      logoUrl: 'https://images.unsplash.com/photo-1542291026-7eec264c27ff?w=300&q=80',
-      instagram: '@nikesportswear'
-    },
-    {
-      id: 3,
-      nome: 'BEATS BY DRE',
-      categoria: 'ÁUDIO & SOM OFICIAL',
-      cor: '#00e676',
-      tagline: 'Qualidade sonora impecável nas batalhas de dança',
-      logoUrl: 'https://images.unsplash.com/photo-1505740420928-5e560c06d30e?w=300&q=80',
-      instagram: '@beatsbydre'
-    },
-    {
-      id: 4,
-      nome: 'FLYINGMANAGER PRO',
-      categoria: 'PLATAFORMA OFICIAL',
-      cor: '#007aff',
-      tagline: 'Sistema completo de gestão de campeonatos e batalhas urbanas',
-      logoUrl: 'https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?w=300&q=80',
-      instagram: '@flyingmanager'
-    }
-  ];
-
   const getSponsorsList = () => {
-    // 1. Official sponsors linked in championship database
+    const list = [];
+
+    // 1. Patrocinadores Master Globais
+    if (camp?.masterSponsors && camp.masterSponsors.length > 0) {
+      camp.masterSponsors.forEach((m) => {
+        list.push({
+          id: `master-${m.id}`,
+          nome: m.nome_social || 'PATROCINADOR MASTER',
+          categoria: '⭐ PATROCÍNIO MASTER GLOBAL',
+          cor: '#ffb300',
+          tagline: 'Apoiador Master Oficial da Plataforma',
+          logoUrl: m.logo_url || '',
+          instagram: m.link_social || ''
+        });
+      });
+    }
+
+    // 2. Patrocinadores Vinculados ao Campeonato (Criador)
     if (camp?.patrocinadoresVinculados && camp.patrocinadoresVinculados.length > 0) {
-      return camp.patrocinadoresVinculados.map((item, index) => {
+      camp.patrocinadoresVinculados.forEach((item, index) => {
         const s = item.detalhesSponsor || {};
         const colors = ['#ffb300', '#34c759', '#ff1744', '#007aff', '#a855f7', '#ec4899'];
         const chosenColor = colors[index % colors.length];
 
-        return {
-          id: item.id || s.id || index + 1,
+        list.push({
+          id: `local-${item.id || index}`,
           nome: s.nome_social || item.nome_social || item.nome || `PATROCINADOR #${index + 1}`,
           categoria: item.tipo_apoio ? `APOIO: ${item.tipo_apoio.toUpperCase()}` : 'PATROCINADOR OFICIAL',
           cor: chosenColor,
           tagline: item.descricao_ajuda || (item.valor_apoio > 0 ? `Apoio Oficial de R$ ${parseFloat(item.valor_apoio).toFixed(2)}` : 'Parceiro oficial do evento'),
           logoUrl: s.logo_url || item.logo_url || item.logoUrl || '',
           instagram: s.link_social || item.link_social || ''
-        };
+        });
+      });
+    } else if (camp?.patrocinadores && camp.patrocinadores.length > 0) {
+      camp.patrocinadores.forEach((item, index) => {
+        list.push({
+          id: `direct-${item.id || index}`,
+          nome: item.nome_social || item.nome || `PATROCINADOR #${index + 1}`,
+          categoria: item.categoria || item.tipo_apoio || 'PATROCINADOR OFICIAL',
+          cor: item.cor || '#ffb300',
+          tagline: item.tagline || item.descricao_ajuda || 'Parceiro oficial do evento',
+          logoUrl: item.logoUrl || item.logo_url || '',
+          instagram: item.instagram || item.link_social || ''
+        });
       });
     }
 
-    // 2. Direct patrocinadores array if passed
-    if (camp?.patrocinadores && camp.patrocinadores.length > 0) {
-      return camp.patrocinadores.map((item, index) => ({
-        id: item.id || index + 1,
-        nome: item.nome_social || item.nome || `PATROCINADOR #${index + 1}`,
-        categoria: item.categoria || item.tipo_apoio || 'PATROCINADOR OFICIAL',
-        cor: item.cor || (index % 2 === 0 ? '#ffb300' : '#34c759'),
-        tagline: item.tagline || item.descricao_ajuda || 'Parceiro oficial do evento',
-        logoUrl: item.logoUrl || item.logo_url || '',
-        instagram: item.instagram || item.link_social || ''
-      }));
+    // 3. Se não houver nenhum patrocinador cadastrado, exibe o fallback padrão
+    if (list.length === 0) {
+      return [
+        {
+          id: 'default-flyingboys',
+          nome: 'FLYING BOYS CREW DESDE 1977',
+          categoria: '⭐ PATROCÍNIO MASTER',
+          cor: '#ffb300',
+          tagline: 'Pioneiros e Apoiadores Oficiais da Cultura Breaking no Brasil',
+          logoUrl: '',
+          instagram: 'https://marceloolimpio.com.br'
+        }
+      ];
     }
 
-    // 3. Fallback default sponsors list
-    return defaultSponsors;
+    return list;
   };
 
   // Auto-play Sponsors Slider every 4 seconds when in 'sponsors' mode
@@ -952,7 +943,7 @@ export default function Telao({ championshipId }) {
 
   const renderSponsorsScreen = () => {
     const sponsorsList = getSponsorsList();
-    const currentSponsor = sponsorsList[sponsorIndex % sponsorsList.length] || defaultSponsors[0];
+    const currentSponsor = sponsorsList[sponsorIndex % sponsorsList.length] || sponsorsList[0];
 
     return (
       <div style={{
