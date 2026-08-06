@@ -1231,9 +1231,9 @@ export default function ChampionshipDetails({ championshipId, navigateTo }) {
                     return (
                       <div style={{
                         display: 'grid',
-                        gridTemplateColumns: 'repeat(auto-fill, minmax(250px, 1fr))',
-                        gap: '0.75rem',
-                        maxHeight: '380px',
+                        gridTemplateColumns: 'repeat(auto-fill, minmax(290px, 1fr))',
+                        gap: '0.85rem',
+                        maxHeight: '400px',
                         overflowY: 'auto',
                         paddingRight: '0.3rem'
                       }}>
@@ -1245,19 +1245,42 @@ export default function ChampionshipDetails({ championshipId, navigateTo }) {
                           );
                           const isSelected = selectedSystemUser?.id === u.id;
 
+                          const roleLabel = {
+                            superadmin: 'Super Admin',
+                            creator: 'Criador',
+                            dancer: 'Dançarino',
+                            dancarino: 'Dançarino',
+                            judge: 'Jurado',
+                            jurado: 'Jurado',
+                            dj: 'DJ',
+                            mc: 'MC',
+                            apresentador: 'MC',
+                            production: 'Produção',
+                            producao: 'Produção'
+                          }[u.role] || u.role || 'Usuário';
+
                           return (
                             <div
                               key={u.id}
                               style={{
-                                backgroundColor: isAlreadyAdded ? 'rgba(52, 199, 89, 0.08)' : isSelected ? 'rgba(255, 179, 0, 0.15)' : 'var(--bg-primary)',
-                                border: isAlreadyAdded ? '1px solid #34c759' : isSelected ? '2px solid #ffb300' : '1px solid var(--border-medium)',
-                                borderRadius: '8px',
-                                padding: '0.85rem',
+                                backgroundColor: isAlreadyAdded
+                                  ? 'rgba(52, 199, 89, 0.08)'
+                                  : isSelected
+                                  ? 'rgba(255, 179, 0, 0.12)'
+                                  : 'rgba(255, 255, 255, 0.03)',
+                                border: isAlreadyAdded
+                                  ? '1px solid rgba(52, 199, 89, 0.4)'
+                                  : isSelected
+                                  ? '1px solid #ffb300'
+                                  : '1px solid rgba(255, 255, 255, 0.08)',
+                                borderRadius: '10px',
+                                padding: '0.9rem 1rem',
                                 display: 'flex',
                                 flexDirection: 'column',
                                 justifyContent: 'space-between',
                                 gap: '0.75rem',
-                                transition: 'all 0.2s ease'
+                                transition: 'all 0.2s ease',
+                                boxShadow: isSelected ? '0 0 12px rgba(255, 179, 0, 0.2)' : 'none'
                               }}
                             >
                               <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
@@ -1265,72 +1288,82 @@ export default function ChampionshipDetails({ championshipId, navigateTo }) {
                                   <img
                                     src={getImgUrl(u.foto_url)}
                                     alt=""
-                                    style={{ width: '44px', height: '44px', borderRadius: '50%', objectFit: 'cover', border: '1px solid var(--border-medium)' }}
+                                    style={{ width: '42px', height: '42px', borderRadius: '50%', objectFit: 'cover', border: '2px solid rgba(255,255,255,0.1)' }}
                                   />
                                 ) : (
                                   <div style={{
-                                    width: '44px',
-                                    height: '44px',
+                                    width: '42px',
+                                    height: '42px',
                                     borderRadius: '50%',
-                                    background: 'linear-gradient(135deg, #2a2a40, #1f1f30)',
-                                    border: '1px solid var(--border-medium)',
+                                    background: 'linear-gradient(135deg, #2c2c3e, #1a1a28)',
+                                    border: '1px solid rgba(255, 179, 0, 0.3)',
                                     display: 'flex',
                                     alignItems: 'center',
                                     justifyContent: 'center',
                                     color: '#ffb300',
-                                    fontWeight: 'bold',
-                                    fontSize: '1rem'
+                                    fontWeight: '800',
+                                    fontSize: '0.95rem'
                                   }}>
                                     {(u.nome_artistico || u.nome || 'U').charAt(0).toUpperCase()}
                                   </div>
                                 )}
                                 <div style={{ overflow: 'hidden', flex: 1 }}>
-                                  <div style={{ fontWeight: '700', fontSize: '0.9rem', color: 'var(--text-primary)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                                  <div style={{ fontWeight: '700', fontSize: '0.92rem', color: '#ffffff', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
                                     {u.nome_artistico || u.nome}
                                   </div>
-                                  <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                                  <div style={{ fontSize: '0.75rem', color: 'rgba(255, 255, 255, 0.6)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', marginTop: '1px' }}>
                                     {u.email}
                                   </div>
                                   {u.crew_grupo && (
-                                    <div style={{ fontSize: '0.7rem', color: '#ffb300', fontWeight: '500', marginTop: '2px' }}>
+                                    <div style={{ fontSize: '0.7rem', color: '#ffb300', fontWeight: '600', marginTop: '2px' }}>
                                       Crew: {u.crew_grupo}
                                     </div>
                                   )}
                                 </div>
                               </div>
 
-                              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderTop: '1px solid var(--border-light)', paddingTop: '0.6rem' }}>
+                              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderTop: '1px solid rgba(255, 255, 255, 0.08)', paddingTop: '0.65rem', gap: '0.5rem' }}>
                                 <span style={{
-                                  fontSize: '0.68rem',
-                                  padding: '2px 6px',
-                                  borderRadius: '4px',
-                                  backgroundColor: 'rgba(255, 255, 255, 0.05)',
-                                  color: 'var(--text-secondary)',
+                                  fontSize: '0.65rem',
+                                  padding: '3px 8px',
+                                  borderRadius: '6px',
+                                  backgroundColor: 'rgba(255, 255, 255, 0.06)',
+                                  color: 'rgba(255, 255, 255, 0.7)',
+                                  border: '1px solid rgba(255, 255, 255, 0.1)',
                                   textTransform: 'uppercase',
-                                  fontWeight: '600'
+                                  fontWeight: '700',
+                                  letterSpacing: '0.04em',
+                                  whiteSpace: 'nowrap'
                                 }}>
-                                  {u.role === 'dancer' || u.role === 'dancarino' ? 'Dançarino' : u.role}
+                                  {roleLabel}
                                 </span>
 
                                 {isAlreadyAdded ? (
                                   <span style={{
-                                    fontSize: '0.72rem',
+                                    fontSize: '0.75rem',
                                     color: '#34c759',
                                     fontWeight: '700',
                                     display: 'flex',
                                     alignItems: 'center',
-                                    gap: '4px'
+                                    gap: '4px',
+                                    whiteSpace: 'nowrap'
                                   }}>
-                                    ✓ Já Adicionado
+                                    ✓ Adicionado
                                   </span>
                                 ) : (
-                                  <div style={{ display: 'flex', gap: '0.4rem' }}>
+                                  <div style={{ display: 'flex', gap: '0.4rem', alignItems: 'center', flexShrink: 0 }}>
                                     <button
                                       type="button"
                                       onClick={() => handleSelectSystemUser(u)}
                                       className="btn btn-secondary"
-                                      style={{ fontSize: '0.7rem', padding: '0.25rem 0.5rem', border: isSelected ? '1px solid #ffb300' : undefined }}
-                                      title="Selecionar para editar cache/detalhes no formulário abaixo"
+                                      style={{
+                                        fontSize: '0.73rem',
+                                        padding: '0.35rem 0.65rem',
+                                        whiteSpace: 'nowrap',
+                                        borderColor: isSelected ? '#ffb300' : 'rgba(255,255,255,0.15)',
+                                        color: isSelected ? '#ffb300' : 'var(--text-secondary)'
+                                      }}
+                                      title="Selecionar para editar detalhes"
                                     >
                                       {isSelected ? '✓ Selecionado' : 'Selecionar'}
                                     </button>
@@ -1338,10 +1371,18 @@ export default function ChampionshipDetails({ championshipId, navigateTo }) {
                                       type="button"
                                       onClick={() => handleQuickAddParticipant(u)}
                                       className="btn btn-primary"
-                                      style={{ fontSize: '0.7rem', padding: '0.25rem 0.55rem', fontWeight: '700' }}
+                                      style={{
+                                        fontSize: '0.73rem',
+                                        padding: '0.35rem 0.65rem',
+                                        fontWeight: '700',
+                                        whiteSpace: 'nowrap',
+                                        display: 'flex',
+                                        alignItems: 'center',
+                                        gap: '3px'
+                                      }}
                                       title="Adicionar instantaneamente à competição"
                                     >
-                                      + Adicionar Direto
+                                      + Adicionar
                                     </button>
                                   </div>
                                 )}
