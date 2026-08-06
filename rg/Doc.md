@@ -1,6 +1,6 @@
 # 🏆 FlyingManager - Documentação Oficial do Sistema (Doc.md)
 
-> **Versão da Aplicação:** `ver 0.03`  
+> **Versão da Aplicação:** `ver 0.04`  
 > **Desenvolvido por:** `BoxHoney`  
 > **Data de Atualização:** Agosto de 2026  
 

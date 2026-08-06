@@ -857,11 +857,104 @@ export default function ChampionshipDetails({ championshipId, navigateTo }) {
         <SponsorHeaderSlider sponsors={[...(camp.masterSponsors || []), ...(camp.patrocinadoresVinculados || [])]} intervalSeconds={camp.tempo_slider_patrocinadores || 5} />
       </div>
 
-      {/* Edit form modal-like view */}
-      {showEditForm && (
+
+
+      {/* Championship Main Info */}
+      <div className="card" style={{ marginBottom: '2rem' }}>
+        <div style={{
+          display: 'flex',
+          justifyContent: 'between',
+          alignItems: 'start',
+          flexWrap: 'wrap',
+          gap: '1.5rem'
+        }}>
+          <div>
+            <span style={{ fontSize: '0.8rem', color: 'var(--text-secondary)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
+              Detalhes da Competição
+            </span>
+            <h2 style={{ fontSize: '2rem', marginTop: '0.25rem', fontFamily: 'var(--font-mono)' }}>
+              {camp.nome}
+            </h2>
+            <p style={{ marginTop: '0.5rem' }}>
+              Estilo: <strong>{camp.tipo_danca}</strong> | Formato: <strong>{camp.formato_disputa}</strong> | Vagas: <strong>{camp.tamanho_chaveamento}</strong>
+            </p>
+            <p style={{ fontSize: '0.9rem', color: 'var(--text-secondary)' }}>
+              Local: {camp.local} | Data: {camp.data}
+            </p>
+          </div>
+
+          <div style={{ display: 'flex', gap: '0.5rem', marginLeft: 'auto', flexWrap: 'wrap', alignItems: 'center' }}>
+            <button onClick={() => {
+              setShowPermissionsModal(true);
+              fetchPermissions();
+            }} className="btn btn-secondary" style={{ display: 'flex', gap: '4px', alignItems: 'center', borderColor: '#a78bfa', color: '#a78bfa', padding: '0.4rem 0.7rem', fontSize: '0.82rem' }}>
+              <Users size={14} /> Permissões
+            </button>
+            <button onClick={handleDeleteChampionship} className="btn btn-danger" style={{ display: 'flex', gap: '4px', alignItems: 'center', backgroundColor: '#ff453a', borderColor: 'transparent', color: '#fff', padding: '0.4rem 0.7rem', fontSize: '0.82rem' }}>
+              <Trash2 size={14} /> Excluir
+            </button>
+            <button onClick={() => navigateTo(`finance/${camp.id}`)} className="btn btn-secondary" style={{ display: 'flex', gap: '4px', alignItems: 'center', padding: '0.4rem 0.7rem', fontSize: '0.82rem' }}>
+              <DollarSign size={14} /> Financeiro
+            </button>
+            <button onClick={() => navigateTo(`presenter/${camp.id}`)} className="btn btn-secondary" style={{ display: 'flex', gap: '4px', alignItems: 'center', padding: '0.4rem 0.7rem', fontSize: '0.82rem' }}>
+              <Play size={14} /> Controle
+            </button>
+            <button onClick={() => window.open(`${window.location.origin}${window.location.pathname}#telao/${camp.id}`, '_blank')} className="btn btn-secondary" style={{ display: 'flex', gap: '4px', alignItems: 'center', padding: '0.4rem 0.7rem', fontSize: '0.82rem' }}>
+              <Tv size={14} /> Telão
+            </button>
+            <button onClick={handleGenerateBracket} className="btn btn-primary" style={{ display: 'flex', gap: '4px', alignItems: 'center', padding: '0.4rem 0.7rem', fontSize: '0.82rem' }}>
+              <Award size={14} /> Iniciar Chaves
+            </button>
+          </div>
+        </div>
+      </div>
+
+      {/* Horizontal Section Tabs */}
+      <div style={{ display: 'flex', gap: '0', borderBottom: '2px solid var(--border-medium)', marginBottom: '1.5rem', overflowX: 'auto' }}>
+        {[
+          { id: 'solicitacoes', label: 'Solicitações e Convites', icon: '📨' },
+          { id: 'participantes', label: 'Participantes e Equipe', icon: '👥' },
+          { id: 'patrocinadores', label: 'Patrocinadores / Apoios', icon: '🤝' },
+          (user?.role === 'superadmin' || user?.role === 'admin' || user?.id === camp?.criador_id) && { id: 'editar', label: 'Editar Campeonato', icon: '⚙️' }
+        ].filter(Boolean).map(tab => (
+          <button
+            key={tab.id}
+            onClick={() => {
+              setActiveSection(tab.id);
+              if (tab.id === 'editar') {
+                openEditForm();
+              }
+            }}
+            style={{
+              padding: '0.65rem 1.2rem',
+              fontSize: '0.82rem',
+              fontWeight: activeSection === tab.id ? '700' : '500',
+              fontFamily: 'var(--font-mono)',
+              background: 'none',
+              border: 'none',
+              borderBottom: activeSection === tab.id ? '2px solid #ffb300' : '2px solid transparent',
+              marginBottom: '-2px',
+              color: activeSection === tab.id ? '#ffb300' : 'var(--text-secondary)',
+              cursor: 'pointer',
+              display: 'flex',
+              alignItems: 'center',
+              gap: '0.4rem',
+              letterSpacing: '0.03em',
+              textTransform: 'uppercase',
+              transition: 'color 0.2s, border-color 0.2s',
+              whiteSpace: 'nowrap',
+            }}
+          >
+            <span>{tab.icon}</span> {tab.label}
+          </button>
+        ))}
+      </div>
+
+      {/* Tab Content */}
+      {activeSection === 'editar' && (
         <div className="card" style={{ marginBottom: '2rem', border: '1px solid #ffb300', animation: 'fadeIn 0.3s ease' }}>
-          <h3 style={{ marginBottom: '1.5rem', borderBottom: '1px solid var(--border-light)', paddingBottom: '0.5rem', fontFamily: 'var(--font-mono)' }}>
-            Editar Configurações do Campeonato
+          <h3 style={{ marginBottom: '1.5rem', borderBottom: '1px solid var(--border-light)', paddingBottom: '0.5rem', fontFamily: 'var(--font-mono)', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+            ⚙️ EDITAR CONFIGURAÇÕES DO CAMPEONATO
           </h3>
           <form onSubmit={handleUpdateChampionship} className="grid grid-cols-2" style={{ gap: '1.5rem' }}>
             <div className="form-group">
@@ -1029,7 +1122,10 @@ export default function ChampionshipDetails({ championshipId, navigateTo }) {
               <button
                 type="button"
                 className="btn btn-secondary"
-                onClick={() => setShowEditForm(false)}
+                onClick={() => {
+                  setShowEditForm(false);
+                  setActiveSection('solicitacoes');
+                }}
               >
                 Cancelar
               </button>
@@ -1041,95 +1137,6 @@ export default function ChampionshipDetails({ championshipId, navigateTo }) {
         </div>
       )}
 
-      {/* Championship Main Info */}
-      <div className="card" style={{ marginBottom: '2rem' }}>
-        <div style={{
-          display: 'flex',
-          justifyContent: 'between',
-          alignItems: 'start',
-          flexWrap: 'wrap',
-          gap: '1.5rem'
-        }}>
-          <div>
-            <span style={{ fontSize: '0.8rem', color: 'var(--text-secondary)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
-              Detalhes da Competição
-            </span>
-            <h2 style={{ fontSize: '2rem', marginTop: '0.25rem', fontFamily: 'var(--font-mono)' }}>
-              {camp.nome}
-            </h2>
-            <p style={{ marginTop: '0.5rem' }}>
-              Estilo: <strong>{camp.tipo_danca}</strong> | Formato: <strong>{camp.formato_disputa}</strong> | Vagas: <strong>{camp.tamanho_chaveamento}</strong>
-            </p>
-            <p style={{ fontSize: '0.9rem', color: 'var(--text-secondary)' }}>
-              Local: {camp.local} | Data: {camp.data}
-            </p>
-          </div>
-
-          <div style={{ display: 'flex', gap: '0.5rem', marginLeft: 'auto', flexWrap: 'wrap', alignItems: 'center' }}>
-            <button onClick={() => {
-              setShowPermissionsModal(true);
-              fetchPermissions();
-            }} className="btn btn-secondary" style={{ display: 'flex', gap: '4px', alignItems: 'center', borderColor: '#a78bfa', color: '#a78bfa', padding: '0.4rem 0.7rem', fontSize: '0.82rem' }}>
-              <Users size={14} /> Permissões
-            </button>
-            <button onClick={openEditForm} className="btn btn-secondary" style={{ display: 'flex', gap: '4px', alignItems: 'center', padding: '0.4rem 0.7rem', fontSize: '0.82rem' }}>
-              <Edit size={14} /> Editar
-            </button>
-            <button onClick={handleDeleteChampionship} className="btn btn-danger" style={{ display: 'flex', gap: '4px', alignItems: 'center', backgroundColor: '#ff453a', borderColor: 'transparent', color: '#fff', padding: '0.4rem 0.7rem', fontSize: '0.82rem' }}>
-              <Trash2 size={14} /> Excluir
-            </button>
-            <button onClick={() => navigateTo(`finance/${camp.id}`)} className="btn btn-secondary" style={{ display: 'flex', gap: '4px', alignItems: 'center', padding: '0.4rem 0.7rem', fontSize: '0.82rem' }}>
-              <DollarSign size={14} /> Financeiro
-            </button>
-            <button onClick={() => navigateTo(`presenter/${camp.id}`)} className="btn btn-secondary" style={{ display: 'flex', gap: '4px', alignItems: 'center', padding: '0.4rem 0.7rem', fontSize: '0.82rem' }}>
-              <Play size={14} /> Controle
-            </button>
-            <button onClick={() => window.open(`${window.location.origin}${window.location.pathname}#telao/${camp.id}`, '_blank')} className="btn btn-secondary" style={{ display: 'flex', gap: '4px', alignItems: 'center', padding: '0.4rem 0.7rem', fontSize: '0.82rem' }}>
-              <Tv size={14} /> Telão
-            </button>
-            <button onClick={handleGenerateBracket} className="btn btn-primary" style={{ display: 'flex', gap: '4px', alignItems: 'center', padding: '0.4rem 0.7rem', fontSize: '0.82rem' }}>
-              <Award size={14} /> Iniciar Chaves
-            </button>
-          </div>
-        </div>
-      </div>
-
-      {/* Horizontal Section Tabs */}
-      <div style={{ display: 'flex', gap: '0', borderBottom: '2px solid var(--border-medium)', marginBottom: '1.5rem' }}>
-        {[
-          { id: 'solicitacoes', label: 'Solicitações e Convites', icon: '📨' },
-          { id: 'participantes', label: 'Participantes e Equipe', icon: '👥' },
-          { id: 'patrocinadores', label: 'Patrocinadores / Apoios', icon: '🤝' },
-        ].map(tab => (
-          <button
-            key={tab.id}
-            onClick={() => setActiveSection(tab.id)}
-            style={{
-              padding: '0.65rem 1.2rem',
-              fontSize: '0.82rem',
-              fontWeight: activeSection === tab.id ? '700' : '500',
-              fontFamily: 'var(--font-mono)',
-              background: 'none',
-              border: 'none',
-              borderBottom: activeSection === tab.id ? '2px solid #ffb300' : '2px solid transparent',
-              marginBottom: '-2px',
-              color: activeSection === tab.id ? '#ffb300' : 'var(--text-secondary)',
-              cursor: 'pointer',
-              display: 'flex',
-              alignItems: 'center',
-              gap: '0.4rem',
-              letterSpacing: '0.03em',
-              textTransform: 'uppercase',
-              transition: 'color 0.2s, border-color 0.2s',
-              whiteSpace: 'nowrap',
-            }}
-          >
-            <span>{tab.icon}</span> {tab.label}
-          </button>
-        ))}
-      </div>
-
-      {/* Tab Content */}
       {activeSection === 'solicitacoes' && (
         <ParticipationRequestsSection championshipId={championshipId} token={token} showAlert={showAlert} fetchDetails={fetchDetails} />
       )}
