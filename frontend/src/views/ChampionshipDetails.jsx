@@ -1935,7 +1935,6 @@ export default function ChampionshipDetails({ championshipId, navigateTo }) {
           </div>
         </div>
       </div>
-      </div>
       )}
 
 
