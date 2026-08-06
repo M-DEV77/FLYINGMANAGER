@@ -40,7 +40,68 @@ export default function SponsorHeaderSlider({ sponsors = [], intervalSeconds = 5
   }, [sponsorList.length, intervalSeconds]);
 
   if (sponsorList.length === 0) {
-    return null;
+    return (
+      <div
+        style={{
+          display: 'flex',
+          alignItems: 'center',
+          gap: '0.75rem',
+          backgroundColor: 'rgba(255, 255, 255, 0.05)',
+          backdropFilter: 'blur(8px)',
+          border: '1px solid var(--border-medium, rgba(255, 255, 255, 0.12))',
+          borderRadius: '10px',
+          padding: large ? '0.55rem 1.15rem' : '0.4rem 0.85rem',
+          maxWidth: '320px',
+          ...style
+        }}
+      >
+        <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', flex: 1, minWidth: 0 }}>
+          <div
+            style={{
+              width: large ? '38px' : '28px',
+              height: large ? '38px' : '28px',
+              borderRadius: '6px',
+              backgroundColor: 'rgba(255, 179, 0, 0.15)',
+              color: '#ffb300',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center'
+            }}
+          >
+            <Award size={large ? 20 : 16} />
+          </div>
+          <div style={{ display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
+            <span
+              style={{
+                fontSize: large ? '0.75rem' : '0.65rem',
+                color: '#ffb300',
+                fontWeight: 700,
+                textTransform: 'uppercase',
+                letterSpacing: '0.05em',
+                lineHeight: 1.1,
+                whiteSpace: 'nowrap',
+                textOverflow: 'ellipsis',
+                overflow: 'hidden'
+              }}
+            >
+              ⭐ PATROCÍNIO MASTER
+            </span>
+            <span
+              style={{
+                fontSize: large ? '1.1rem' : '0.825rem',
+                fontWeight: 700,
+                color: 'var(--text-primary, #ffffff)',
+                whiteSpace: 'nowrap',
+                textOverflow: 'ellipsis',
+                overflow: 'hidden'
+              }}
+            >
+              Flying Boys Crew desde 1977
+            </span>
+          </div>
+        </div>
+      </div>
+    );
   }
 
   const current = sponsorList[currentIndex % sponsorList.length];

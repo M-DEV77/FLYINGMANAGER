@@ -103,6 +103,7 @@ export default function AdminPanel({ navigateTo }) {
   const [roleChange, setRoleChange] = useState({});
   const [planChange, setPlanChange] = useState({});
   const [newMaster, setNewMaster] = useState({ nome_social: '', logo_url: '', link_social: '' });
+  const [editingMaster, setEditingMaster] = useState(null); // { id, nome_social, logo_url, link_social }
 
   // Activity logs & backup states
   const [logs, setLogs] = useState([]);
@@ -270,6 +271,54 @@ export default function AdminPanel({ navigateTo }) {
       }
     } catch {
       showFeedback('Erro de conexão.', false);
+    }
+  };
+
+  const handleUpdateMasterSponsor = async (e) => {
+    e.preventDefault();
+    if (!editingMaster || !editingMaster.nome_social) {
+      showFeedback('Nome do patrocinador é obrigatório.', false);
+      return;
+    }
+    try {
+      const res = await fetch(`${API}/sponsors/master/${editingMaster.id}`, {
+        method: 'PUT',
+        headers,
+        body: JSON.stringify(editingMaster)
+      });
+      const data = await res.json();
+      if (res.ok) {
+        showFeedback(data.message || 'Patrocinador atualizado!');
+        setEditingMaster(null);
+        fetchAll();
+      } else {
+        showFeedback(data.error || 'Erro ao atualizar patrocinador Master.', false);
+      }
+    } catch {
+      showFeedback('Erro de conexão.', false);
+    }
+  };
+
+  const handleFileUpload = async (e, callback) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    const formData = new FormData();
+    formData.append('image', file);
+    try {
+      const res = await fetch(`${API}/upload`, {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${token}` },
+        body: formData
+      });
+      const data = await res.json();
+      if (res.ok) {
+        callback(data.imageUrl);
+        showFeedback('Imagem enviada com sucesso!');
+      } else {
+        showFeedback(data.error || 'Erro no upload da imagem.', false);
+      }
+    } catch {
+      showFeedback('Erro ao enviar imagem.', false);
     }
   };
 
@@ -741,14 +790,23 @@ export default function AdminPanel({ navigateTo }) {
                       />
                     </div>
                     <div>
-                      <label className="form-label" style={{ fontSize: '0.8rem' }}>URL do Logo (Imagem)</label>
-                      <input
-                        type="text"
-                        className="form-input"
-                        placeholder="https://... ou /uploads/..."
-                        value={newMaster.logo_url}
-                        onChange={e => setNewMaster({ ...newMaster, logo_url: e.target.value })}
-                      />
+                      <label className="form-label" style={{ fontSize: '0.8rem' }}>URL ou Upload do Logo (Imagem)</label>
+                      <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
+                        <input
+                          type="file"
+                          accept="image/*"
+                          onChange={e => handleFileUpload(e, (url) => setNewMaster(prev => ({ ...prev, logo_url: url })))}
+                          style={{ fontSize: '0.75rem', color: '#ccc', width: '130px' }}
+                        />
+                        <input
+                          type="text"
+                          className="form-input"
+                          placeholder="Ou insira URL do logo..."
+                          value={newMaster.logo_url}
+                          onChange={e => setNewMaster({ ...newMaster, logo_url: e.target.value })}
+                          style={{ flex: 1 }}
+                        />
+                      </div>
                     </div>
                     <div>
                       <label className="form-label" style={{ fontSize: '0.8rem' }}>Link Social / Site</label>
@@ -803,19 +861,40 @@ export default function AdminPanel({ navigateTo }) {
                               <span style={{ fontSize: '0.7rem', color: '#ffb300', fontWeight: '700', textTransform: 'uppercase' }}>Selo Master Global</span>
                             </div>
                           </div>
-                          <button
-                            onClick={() => handleDeleteMasterSponsor(m.id)}
-                            style={{
-                              background: 'rgba(239,68,68,0.15)',
-                              border: '1px solid rgba(239,68,68,0.3)',
-                              color: '#f87171',
-                              borderRadius: '8px',
-                              padding: '0.4rem 0.6rem',
-                              cursor: 'pointer'
-                            }}
-                          >
-                            <Trash2 size={15} />
-                          </button>
+                          <div style={{ display: 'flex', gap: '0.4rem', alignItems: 'center' }}>
+                            <button
+                              onClick={() => setEditingMaster({ ...m })}
+                              style={{
+                                background: 'rgba(255,255,255,0.08)',
+                                border: '1px solid rgba(255,255,255,0.2)',
+                                color: '#fff',
+                                borderRadius: '8px',
+                                padding: '0.4rem 0.6rem',
+                                cursor: 'pointer',
+                                display: 'flex',
+                                alignItems: 'center'
+                              }}
+                              title="Editar Patrocinador Master"
+                            >
+                              <Edit size={15} />
+                            </button>
+                            <button
+                              onClick={() => handleDeleteMasterSponsor(m.id)}
+                              style={{
+                                background: 'rgba(239,68,68,0.15)',
+                                border: '1px solid rgba(239,68,68,0.3)',
+                                color: '#f87171',
+                                borderRadius: '8px',
+                                padding: '0.4rem 0.6rem',
+                                cursor: 'pointer',
+                                display: 'flex',
+                                alignItems: 'center'
+                              }}
+                              title="Excluir Patrocinador Master"
+                            >
+                              <Trash2 size={15} />
+                            </button>
+                          </div>
                         </div>
                       ))}
                     </div>
@@ -1115,6 +1194,86 @@ export default function AdminPanel({ navigateTo }) {
           onConfirm={handleDelete}
           onCancel={() => setConfirm(null)}
         />
+      )}
+
+      {/* Modal de Edição de Patrocinador Master */}
+      {editingMaster && (
+        <div style={{
+          position: 'fixed', inset: 0, zIndex: 9999,
+          backgroundColor: 'rgba(0,0,0,0.8)', backdropFilter: 'blur(4px)',
+          display: 'flex', alignItems: 'center', justifyContent: 'center',
+          padding: '1rem'
+        }}>
+          <div style={{
+            backgroundColor: '#1a1a2e',
+            border: '1px solid rgba(255,179,0,0.3)',
+            borderRadius: '16px',
+            padding: '2rem',
+            maxWidth: '500px',
+            width: '100%',
+            color: '#fff'
+          }}>
+            <h3 style={{ color: '#ffb300', marginBottom: '1.25rem', fontFamily: 'var(--font-mono)' }}>
+              ✏️ Editar Patrocinador Master Global
+            </h3>
+            <form onSubmit={handleUpdateMasterSponsor} style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+              <div>
+                <label className="form-label">Nome da Marca / Patrocinador</label>
+                <input
+                  type="text"
+                  className="form-input"
+                  value={editingMaster.nome_social || ''}
+                  onChange={e => setEditingMaster({ ...editingMaster, nome_social: e.target.value })}
+                  required
+                />
+              </div>
+              <div>
+                <label className="form-label">URL ou Upload do Logo (Imagem)</label>
+                <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
+                  <input
+                    type="file"
+                    accept="image/*"
+                    onChange={e => handleFileUpload(e, (url) => setEditingMaster(prev => ({ ...prev, logo_url: url })))}
+                    style={{ fontSize: '0.75rem', color: '#ccc', width: '130px' }}
+                  />
+                  <input
+                    type="text"
+                    className="form-input"
+                    value={editingMaster.logo_url || ''}
+                    onChange={e => setEditingMaster({ ...editingMaster, logo_url: e.target.value })}
+                    placeholder="URL da logo"
+                    style={{ flex: 1 }}
+                  />
+                </div>
+              </div>
+              <div>
+                <label className="form-label">Link Social / Site</label>
+                <input
+                  type="text"
+                  className="form-input"
+                  value={editingMaster.link_social || ''}
+                  onChange={e => setEditingMaster({ ...editingMaster, link_social: e.target.value })}
+                  placeholder="https://..."
+                />
+              </div>
+              <div style={{ display: 'flex', gap: '0.75rem', justifyContent: 'flex-end', marginTop: '1rem' }}>
+                <button
+                  type="button"
+                  className="btn btn-secondary"
+                  onClick={() => setEditingMaster(null)}
+                >
+                  Cancelar
+                </button>
+                <button
+                  type="submit"
+                  className="btn btn-primary"
+                >
+                  Salvar Alterações
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
       )}
     </div>
   );
