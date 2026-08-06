@@ -6,10 +6,13 @@ const BattleController = require('../controllers/BattleController');
 const ParticipationController = require('../controllers/ParticipationController');
 const LeagueController = require('../controllers/LeagueController');
 const MasterSponsorController = require('../controllers/MasterSponsorController');
+const AdminController = require('../controllers/AdminController');
 const auth = require('../middlewares/auth');
 const { requireCreator } = require('../middlewares/auth');
 const { requireSuperAdmin } = require('../middlewares/auth');
 const upload = require('../middlewares/upload');
+const multer = require('multer');
+const uploadMemory = multer({ storage: multer.memoryStorage(), limits: { fileSize: 50 * 1024 * 1024 } });
 
 // Master Sponsors Routes
 router.get('/sponsors/master', auth, (req, res) => MasterSponsorController.listMaster(req, res));
@@ -108,5 +111,12 @@ router.post('/request-creator', auth, AuthController.requestCreator);
 router.get('/my-creator-request', auth, AuthController.myCreatorRequest);
 router.get('/admin/creator-requests', auth, requireSuperAdmin, AuthController.listCreatorRequests);
 router.put('/admin/creator-requests/:id/respond', auth, requireSuperAdmin, AuthController.respondCreatorRequest);
+
+// Activity Logs & Backup (superadmin only)
+router.get('/admin/activity-logs', auth, requireSuperAdmin, AdminController.getLogs);
+router.delete('/admin/activity-logs', auth, requireSuperAdmin, AdminController.deleteLogs);
+router.get('/admin/activity-logs/stats', auth, requireSuperAdmin, AdminController.getLogStats);
+router.get('/admin/backup/excel', auth, requireSuperAdmin, AdminController.downloadBackup);
+router.post('/admin/backup/restore', auth, requireSuperAdmin, uploadMemory.single('backup'), AdminController.uploadRestore);
 
 module.exports = router;

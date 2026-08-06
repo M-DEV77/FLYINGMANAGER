@@ -7,6 +7,7 @@ const cors = require('cors');
 const { sequelize } = require('./models');
 const apiRoutes = require('./routes/api');
 const setupBattleSocket = require('./sockets/battleSocket');
+const activityLogger = require('./middlewares/activityLogger');
 
 const app = express();
 const server = http.createServer(app);
@@ -65,6 +66,9 @@ app.get('/uploads/*', (req, res) => {
 
 // Routes
 app.use('/api', apiRoutes);
+
+// Activity logging middleware (after routes, non-blocking)
+app.use(activityLogger);
 
 // Root endpoint
 app.get('/', (req, res) => {
@@ -159,6 +163,27 @@ async function startServer() {
       await sequelize.query("ALTER TABLE sponsors ADD COLUMN is_master BOOLEAN DEFAULT false;");
       console.log("Column 'is_master' added to 'sponsors'.");
     } catch (colErr) {}
+
+    // Create activity_logs table if not exists
+    try {
+      await sequelize.query(`
+        CREATE TABLE IF NOT EXISTS activity_logs (
+          id INTEGER PRIMARY KEY AUTOINCREMENT,
+          usuario_id INTEGER,
+          usuario_nome VARCHAR(255),
+          usuario_role VARCHAR(60),
+          action VARCHAR(100) NOT NULL,
+          entity_type VARCHAR(60),
+          entity_id VARCHAR(60),
+          details TEXT,
+          ip VARCHAR(60),
+          created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+        )
+      `);
+      console.log("Tabela 'activity_logs' verificada/criada com sucesso.");
+    } catch (colErr) {
+      console.error("Erro ao criar tabela activity_logs:", colErr.message);
+    }
 
     // Add plan columns to usuarios
     try {

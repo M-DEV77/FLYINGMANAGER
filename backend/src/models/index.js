@@ -13,6 +13,7 @@ const LigaPontuacao = require('./LigaPontuacao');
 const SolicitacaoParticipacao = require('./SolicitacaoParticipacao');
 const SolicitacaoCreator = require('./SolicitacaoCreator');
 const CampeonatoPermissao = require('./CampeonatoPermissao');
+const ActivityLog = require('./ActivityLog')(require('../config/database'));
 
 // Associations
 
@@ -110,5 +111,6 @@ module.exports = {
   LigaPontuacao,
   SolicitacaoParticipacao,
   SolicitacaoCreator,
-  CampeonatoPermissao
+  CampeonatoPermissao,
+  ActivityLog
 };

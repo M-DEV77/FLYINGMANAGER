@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { useAuth } from '../context/AuthContext';
-import { Trash2, Shield, Users, Trophy, Layers, ArrowLeft, Crown, RefreshCw, ChevronDown, AlertTriangle, ClipboardList, CheckCircle, XCircle } from 'lucide-react';
+import { Trash2, Shield, Users, Trophy, Layers, ArrowLeft, Crown, RefreshCw, ChevronDown, AlertTriangle, ClipboardList, CheckCircle, XCircle, Activity, Download, Upload, Filter, Calendar } from 'lucide-react';
 import { API_URL } from '../utils/apiConfig';
 
 const API = API_URL;
@@ -103,6 +103,20 @@ export default function AdminPanel({ navigateTo }) {
   const [roleChange, setRoleChange] = useState({});
   const [planChange, setPlanChange] = useState({});
   const [newMaster, setNewMaster] = useState({ nome_social: '', logo_url: '', link_social: '' });
+
+  // Activity logs & backup states
+  const [logs, setLogs] = useState([]);
+  const [logsTotal, setLogsTotal] = useState(0);
+  const [logsPage, setLogsPage] = useState(1);
+  const [logsPages, setLogsPages] = useState(1);
+  const [logFilterAction, setLogFilterAction] = useState('');
+  const [logFilterUser, setLogFilterUser] = useState('');
+  const [logFilterDateFrom, setLogFilterDateFrom] = useState('');
+  const [logFilterDateTo, setLogFilterDateTo] = useState('');
+  const [logStats, setLogStats] = useState(null);
+  const [logsLoading, setLogsLoading] = useState(false);
+  const [restoreFile, setRestoreFile] = useState(null);
+  const [restoreLoading, setRestoreLoading] = useState(false);
 
   const headers = { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' };
 
@@ -261,12 +275,111 @@ export default function AdminPanel({ navigateTo }) {
 
   const pendentes = solicitacoes.filter(s => s.status === 'pendente').length;
 
+  const fetchLogs = useCallback(async (p = 1) => {
+    setLogsLoading(true);
+    try {
+      const q = new URLSearchParams({
+        page: p,
+        limit: 30,
+        ...(logFilterAction && { action: logFilterAction }),
+        ...(logFilterUser && { usuario_nome: logFilterUser }),
+        ...(logFilterDateFrom && { date_from: logFilterDateFrom }),
+        ...(logFilterDateTo && { date_to: logFilterDateTo }),
+      });
+      const [lRes, sRes] = await Promise.all([
+        fetch(`${API}/admin/activity-logs?${q}`, { headers }),
+        fetch(`${API}/admin/activity-logs/stats`, { headers })
+      ]);
+      if (lRes.ok) {
+        const data = await lRes.json();
+        setLogs(data.logs || []);
+        setLogsTotal(data.total || 0);
+        setLogsPage(data.page || 1);
+        setLogsPages(data.pages || 1);
+      }
+      if (sRes.ok) setLogStats(await sRes.json());
+    } catch (err) {
+      console.error('Erro ao buscar logs:', err);
+    } finally {
+      setLogsLoading(false);
+    }
+  }, [token, logFilterAction, logFilterUser, logFilterDateFrom, logFilterDateTo]);
+
+  useEffect(() => {
+    if (tab === 'activity_logs') fetchLogs(1);
+  }, [tab, fetchLogs]);
+
+  const handleDownloadBackup = async () => {
+    try {
+      showFeedback('Gerando backup Excel...');
+      const res = await fetch(`${API}/admin/backup/excel`, { headers });
+      if (!res.ok) throw new Error('Erro na resposta');
+      const blob = await res.blob();
+      const url = window.URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `flyingmanager_backup_${new Date().toISOString().slice(0, 10)}.xlsx`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      window.URL.revokeObjectURL(url);
+      showFeedback('Backup baixado com sucesso!');
+    } catch {
+      showFeedback('Erro ao baixar backup.', false);
+    }
+  };
+
+  const handleRestoreBackup = async (e) => {
+    e.preventDefault();
+    if (!restoreFile) {
+      showFeedback('Selecione um arquivo .xlsx', false);
+      return;
+    }
+    setRestoreLoading(true);
+    try {
+      const formData = new FormData();
+      formData.append('backup', restoreFile);
+      const res = await fetch(`${API}/admin/backup/restore`, {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${token}` },
+        body: formData
+      });
+      const data = await res.json();
+      if (res.ok) {
+        showFeedback('Restauração concluída com sucesso!');
+        setRestoreFile(null);
+        fetchAll();
+      } else {
+        showFeedback(data.error || 'Erro ao restaurar backup.', false);
+      }
+    } catch {
+      showFeedback('Erro de conexão durante restauração.', false);
+    } finally {
+      setRestoreLoading(false);
+    }
+  };
+
+  const handleClearOldLogs = async () => {
+    try {
+      const res = await fetch(`${API}/admin/activity-logs?days=30`, { method: 'DELETE', headers });
+      const data = await res.json();
+      if (res.ok) {
+        showFeedback(data.message);
+        fetchLogs(1);
+      }
+    } catch {
+      showFeedback('Erro ao limpar logs.', false);
+    }
+  };
+
   const tabs = [
     { key: 'requests', label: 'Solicitações', icon: <ClipboardList size={16} />, count: pendentes, highlight: pendentes > 0 },
     { key: 'users', label: 'Usuários & Planos', icon: <Users size={16} />, count: usuarios.length },
     { key: 'master_sponsors', label: 'Patrocinadores Master', icon: <Crown size={16} />, count: masterSponsors.length },
     { key: 'championships', label: 'Campeonatos', icon: <Trophy size={16} />, count: campeonatos.length },
     { key: 'leagues', label: 'Ligas', icon: <Layers size={16} />, count: ligas.length },
+    { key: 'activity_logs', label: 'Atividades', icon: <Activity size={16} />, count: logsTotal },
+    { key: 'backup', label: 'Backup & Excel', icon: <Download size={16} /> },
   ];
 
   const formatDate = (d) => d ? new Date(d).toLocaleDateString('pt-BR') : '—';
@@ -828,6 +941,167 @@ export default function AdminPanel({ navigateTo }) {
                 {ligas.length === 0 && (
                   <div style={{ textAlign: 'center', padding: '3rem', color: '#555' }}>Nenhuma liga encontrada.</div>
                 )}
+              </div>
+            )}
+            {/* ===== ABA REGISTRO DE ATIVIDADES ===== */}
+            {tab === 'activity_logs' && (
+              <div>
+                {/* Stats cards */}
+                {logStats && (
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '1rem', marginBottom: '1.5rem' }}>
+                    <div style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.08)', borderRadius: '12px', padding: '1rem 1.25rem' }}>
+                      <div style={{ fontSize: '0.75rem', color: '#94a3b8', textTransform: 'uppercase', letterSpacing: '0.05em' }}>Total de Ações</div>
+                      <div style={{ fontSize: '1.75rem', fontWeight: '800', color: '#f59e0b', marginTop: '0.2rem' }}>{logStats.total}</div>
+                    </div>
+                    <div style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.08)', borderRadius: '12px', padding: '1rem 1.25rem' }}>
+                      <div style={{ fontSize: '0.75rem', color: '#94a3b8', textTransform: 'uppercase', letterSpacing: '0.05em' }}>Ações Hoje</div>
+                      <div style={{ fontSize: '1.75rem', fontWeight: '800', color: '#34d399', marginTop: '0.2rem' }}>{logStats.hoje}</div>
+                    </div>
+                    <div style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.08)', borderRadius: '12px', padding: '1rem 1.25rem', gridColumn: 'span 2' }}>
+                      <div style={{ fontSize: '0.75rem', color: '#94a3b8', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: '0.4rem' }}>Top Usuários Ativos</div>
+                      <div style={{ display: 'flex', gap: '0.75rem', flexWrap: 'wrap' }}>
+                        {logStats.top_users?.map((u, idx) => (
+                          <span key={idx} style={{ fontSize: '0.78rem', background: 'rgba(255,255,255,0.06)', padding: '2px 8px', borderRadius: '6px', color: '#cbd5e1' }}>
+                            {u.usuario_nome} ({u.total})
+                          </span>
+                        ))}
+                      </div>
+                    </div>
+                  </div>
+                )}
+
+                {/* Filtros */}
+                <div style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.08)', borderRadius: '12px', padding: '1rem', marginBottom: '1.25rem', display: 'flex', gap: '0.75rem', flexWrap: 'wrap', alignItems: 'center' }}>
+                  <input
+                    type="text" placeholder="Filtrar ação (ex: LOGIN)..."
+                    value={logFilterAction} onChange={e => setLogFilterAction(e.target.value)}
+                    style={{ background: '#1e293b', border: '1px solid #334155', color: '#fff', padding: '0.4rem 0.75rem', borderRadius: '8px', fontSize: '0.82rem', flex: 1, minWidth: '150px' }}
+                  />
+                  <input
+                    type="text" placeholder="Filtrar usuário..."
+                    value={logFilterUser} onChange={e => setLogFilterUser(e.target.value)}
+                    style={{ background: '#1e293b', border: '1px solid #334155', color: '#fff', padding: '0.4rem 0.75rem', borderRadius: '8px', fontSize: '0.82rem', flex: 1, minWidth: '150px' }}
+                  />
+                  <input
+                    type="date" value={logFilterDateFrom} onChange={e => setLogFilterDateFrom(e.target.value)}
+                    style={{ background: '#1e293b', border: '1px solid #334155', color: '#fff', padding: '0.4rem 0.75rem', borderRadius: '8px', fontSize: '0.82rem' }}
+                  />
+                  <input
+                    type="date" value={logFilterDateTo} onChange={e => setLogFilterDateTo(e.target.value)}
+                    style={{ background: '#1e293b', border: '1px solid #334155', color: '#fff', padding: '0.4rem 0.75rem', borderRadius: '8px', fontSize: '0.82rem' }}
+                  />
+                  <button onClick={() => fetchLogs(1)} style={{ background: '#f59e0b', color: '#000', border: 'none', borderRadius: '8px', padding: '0.4rem 0.85rem', fontWeight: '700', fontSize: '0.82rem', cursor: 'pointer' }}>
+                    <Filter size={13} style={{ display: 'inline', marginRight: '4px' }} /> Filtrar
+                  </button>
+                  <button onClick={handleClearOldLogs} style={{ background: 'rgba(239,68,68,0.15)', color: '#f87171', border: '1px solid rgba(239,68,68,0.3)', borderRadius: '8px', padding: '0.4rem 0.85rem', fontWeight: '600', fontSize: '0.82rem', cursor: 'pointer', marginLeft: 'auto' }}>
+                    Limpar Logs antigos (&gt;30d)
+                  </button>
+                </div>
+
+                {/* Tabela de logs */}
+                <div style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.07)', borderRadius: '16px', overflow: 'hidden' }}>
+                  <table style={{ width: '100%', borderCollapse: 'collapse' }}>
+                    <thead>
+                      <tr style={{ background: 'rgba(245,158,11,0.08)', borderBottom: '1px solid rgba(255,255,255,0.07)' }}>
+                        {['Data / Hora', 'Usuário', 'Role', 'Ação', 'Entidade', 'IP'].map(h => (
+                          <th key={h} style={{ padding: '0.8rem 1rem', textAlign: 'left', fontSize: '0.75rem', color: '#f59e0b', letterSpacing: '0.08em', textTransform: 'uppercase', fontWeight: '700' }}>{h}</th>
+                        ))}
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {logs.map((lg) => (
+                        <tr key={lg.id} style={{ borderBottom: '1px solid rgba(255,255,255,0.04)' }}>
+                          <td style={{ padding: '0.75rem 1rem', color: '#94a3b8', fontSize: '0.8rem', whiteSpace: 'nowrap' }}>
+                            {new Date(lg.created_at).toLocaleString('pt-BR')}
+                          </td>
+                          <td style={{ padding: '0.75rem 1rem', color: '#e2e8f0', fontWeight: '600', fontSize: '0.85rem' }}>
+                            {lg.usuario_nome || 'Anônimo'}
+                          </td>
+                          <td style={{ padding: '0.75rem 1rem' }}>
+                            {lg.usuario_role ? <RoleBadge role={lg.usuario_role} /> : <span style={{ color: '#555', fontSize: '0.75rem' }}>—</span>}
+                          </td>
+                          <td style={{ padding: '0.75rem 1rem' }}>
+                            <span style={{ background: 'rgba(245,158,11,0.12)', color: '#ffb300', border: '1px solid rgba(245,158,11,0.3)', padding: '2px 8px', borderRadius: '6px', fontSize: '0.75rem', fontWeight: '700', fontFamily: 'var(--font-mono)' }}>
+                              {lg.action}
+                            </span>
+                          </td>
+                          <td style={{ padding: '0.75rem 1rem', color: '#94a3b8', fontSize: '0.8rem' }}>
+                            {lg.entity_type ? `${lg.entity_type} ${lg.entity_id ? `#${lg.entity_id}` : ''}` : '—'}
+                          </td>
+                          <td style={{ padding: '0.75rem 1rem', color: '#64748b', fontSize: '0.75rem', fontFamily: 'var(--font-mono)' }}>
+                            {lg.ip || '—'}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                  {logs.length === 0 && !logsLoading && (
+                    <div style={{ textAlign: 'center', padding: '3rem', color: '#555' }}>Nenhum log de atividade encontrado.</div>
+                  )}
+                </div>
+
+                {/* Paginação */}
+                {logsPages > 1 && (
+                  <div style={{ display: 'flex', justifyContent: 'center', gap: '0.5rem', marginTop: '1.25rem' }}>
+                    {Array.from({ length: logsPages }, (_, idx) => idx + 1).map(p => (
+                      <button
+                        key={p} onClick={() => fetchLogs(p)}
+                        style={{ padding: '0.35rem 0.75rem', borderRadius: '6px', border: p === logsPage ? '1px solid #f59e0b' : '1px solid #334155', background: p === logsPage ? '#f59e0b' : '#1e293b', color: p === logsPage ? '#000' : '#fff', fontWeight: '700', fontSize: '0.8rem', cursor: 'pointer' }}
+                      >
+                        {p}
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
+
+            {/* ===== ABA BACKUP & EXCEL ===== */}
+            {tab === 'backup' && (
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: '1.5rem' }}>
+                {/* Download Card */}
+                <div style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.08)', borderRadius: '16px', padding: '2rem' }}>
+                  <div style={{ width: '48px', height: '48px', borderRadius: '12px', background: 'rgba(52,211,153,0.15)', border: '1px solid rgba(52,211,153,0.3)', display: 'flex', alignItems: 'center', justifyContent: 'center', marginBottom: '1.25rem' }}>
+                    <Download size={24} color="#34d399" />
+                  </div>
+                  <h3 style={{ color: '#e2e8f0', fontSize: '1.2rem', marginBottom: '0.5rem', fontFamily: 'var(--font-mono)' }}>Exportar Backup Excel</h3>
+                  <p style={{ color: '#94a3b8', fontSize: '0.85rem', lineHeight: '1.6', marginBottom: '1.5rem' }}>
+                    Gera um arquivo <strong>.xlsx</strong> contendo todas as 15 tabelas do banco de dados (Usuários, Campeonatos, Batalhas, Votos, Ligas, Sponsors, Logs, etc.) separadas em abas individuais.
+                  </p>
+                  <button
+                    onClick={handleDownloadBackup}
+                    style={{ background: 'linear-gradient(135deg, #10b981, #059669)', color: '#fff', border: 'none', borderRadius: '10px', padding: '0.75rem 1.5rem', fontWeight: '700', fontSize: '0.9rem', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '0.5rem', width: '100%', justifyContent: 'center' }}
+                  >
+                    <Download size={18} /> Baixar Backup (.xlsx)
+                  </button>
+                </div>
+
+                {/* Restore Card */}
+                <div style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(239,68,68,0.2)', borderRadius: '16px', padding: '2rem' }}>
+                  <div style={{ width: '48px', height: '48px', borderRadius: '12px', background: 'rgba(239,68,68,0.15)', border: '1px solid rgba(239,68,68,0.3)', display: 'flex', alignItems: 'center', justifyContent: 'center', marginBottom: '1.25rem' }}>
+                    <Upload size={24} color="#f87171" />
+                  </div>
+                  <h3 style={{ color: '#f87171', fontSize: '1.2rem', marginBottom: '0.5rem', fontFamily: 'var(--font-mono)' }}>Restaurar do Excel</h3>
+                  <p style={{ color: '#94a3b8', fontSize: '0.85rem', lineHeight: '1.6', marginBottom: '1.25rem' }}>
+                    Selecione um arquivo de backup <strong>.xlsx</strong> anteriormente exportado para reimportar todos os dados no banco de dados.
+                  </p>
+                  <div style={{ background: 'rgba(239,68,68,0.08)', border: '1px solid rgba(239,68,68,0.25)', borderRadius: '8px', padding: '0.75rem', marginBottom: '1.25rem', fontSize: '0.78rem', color: '#fca5a5' }}>
+                    ⚠️ <strong>Atenção:</strong> Esta ação irá sobrescrever dados das tabelas existentes. A tabela de usuários é preservada por segurança.
+                  </div>
+                  <form onSubmit={handleRestoreBackup} style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+                    <input
+                      type="file" accept=".xlsx, .xls"
+                      onChange={e => setRestoreFile(e.target.files[0])}
+                      style={{ fontSize: '0.85rem', color: '#ccc' }}
+                    />
+                    <button
+                      type="submit" disabled={restoreLoading || !restoreFile}
+                      style={{ background: restoreFile ? 'linear-gradient(135deg, #ef4444, #b91c1c)' : '#334155', color: '#fff', border: 'none', borderRadius: '10px', padding: '0.75rem 1.5rem', fontWeight: '700', fontSize: '0.9rem', cursor: restoreFile ? 'pointer' : 'not-allowed', display: 'flex', alignItems: 'center', gap: '0.5rem', justifyContent: 'center' }}
+                    >
+                      <Upload size={18} /> {restoreLoading ? 'Restaurando...' : 'Restaurar Dados'}
+                    </button>
+                  </form>
+                </div>
               </div>
             )}
           </>
