@@ -1,6 +1,6 @@
 ﻿# ðŸ† FlyingManager - DocumentaÃ§Ã£o Oficial do Sistema (Doc.md)
 
-> **VersÃ£o da AplicaÃ§Ã£o:** `ver 0.05`  
+> **VersÃ£o da AplicaÃ§Ã£o:** `ver 0.06`  
 > **Desenvolvido por:** `BoxHoney`  
 > **Data de AtualizaÃ§Ã£o:** Agosto de 2026  
 

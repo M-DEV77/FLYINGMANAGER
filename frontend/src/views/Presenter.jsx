@@ -642,8 +642,8 @@ export default function Presenter({ championshipId, navigateTo }) {
               </div>
             </div>
               
-            {/* Battles Carousel */}
-            <div className="horizontal-battles-carousel" style={{ overflowX: 'auto', display: 'flex', flexDirection: 'row', gap: '1rem', padding: '1rem 1.25rem', backgroundColor: 'var(--bg-secondary)', alignItems: 'center', minHeight: '130px' }}>
+            {/* Battles Grid */}
+            <div className="battles-grid-container" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))', gap: '1rem', padding: '1rem 1.25rem', backgroundColor: 'var(--bg-secondary)', minHeight: '130px' }}>
 
             {filteredBattles.length === 0 ? (
               <p style={{ fontSize: '0.8rem', color: 'var(--text-muted)', textAlign: 'center', padding: '2rem 1rem' }}>
@@ -660,8 +660,6 @@ export default function Presenter({ championshipId, navigateTo }) {
                     key={b.id}
                     onClick={() => setActiveBattleId(b.id)}
                     style={{
-                      minWidth: '280px',
-                      flexShrink: 0,
                       padding: '0.75rem',
                       borderRadius: '6px',
                       border: '1px solid ' + (isSelected ? 'var(--text-primary)' : 'var(--border-light)'),
