@@ -1141,7 +1141,7 @@ export default function Dashboard({ navigateTo }) {
         <div>
           <img src="/trofel.svg" alt="icon" style={{width:'5vw'}}/>
           <h1 style={{ fontFamily: 'var(--font-mono)', fontSize: '2rem', letterSpacing: '0.02em' }}>
-            PAINEL DO CRIADOR
+            MEU PAINEL
           </h1>
           <p style={{ fontSize: '0.9rem', color: 'var(--text-secondary)' }}>
             Logado como: <strong>{user?.nome}</strong> ({user?.email})
@@ -1183,26 +1183,62 @@ export default function Dashboard({ navigateTo }) {
             >
               <Edit size={16} /> Editar Perfil
             </button>
-            <button
-              onClick={handleNovoCampeonato}
-              className="btn btn-primary"
-              style={{ display: 'flex', gap: '6px', alignItems: 'center', padding: '0.5rem 1rem', borderRadius: '6px', flex: '1 1 auto', justifyContent: 'center' }}
-            >
-              <Plus size={18} /> Novo Campeonato
-            </button>
-            <button
-              onClick={handleNovaLiga}
-              className="btn btn-primary"
-              style={{ display: 'flex', gap: '6px', alignItems: 'center', padding: '0.5rem 1rem', borderRadius: '6px', flex: '1 1 auto', justifyContent: 'center' }}
-            >
-              <Plus size={18} /> Nova Liga
-            </button>
+            {(user?.role === 'creator' || user?.role === 'superadmin') && (
+              <>
+                <button
+                  onClick={handleNovoCampeonato}
+                  className="btn btn-primary"
+                  style={{ display: 'flex', gap: '6px', alignItems: 'center', padding: '0.5rem 1rem', borderRadius: '6px', flex: '1 1 auto', justifyContent: 'center' }}
+                >
+                  <Plus size={18} /> Novo Campeonato
+                </button>
+                <button
+                  onClick={handleNovaLiga}
+                  className="btn btn-primary"
+                  style={{ display: 'flex', gap: '6px', alignItems: 'center', padding: '0.5rem 1rem', borderRadius: '6px', flex: '1 1 auto', justifyContent: 'center' }}
+                >
+                  <Plus size={18} /> Nova Liga
+                </button>
+              </>
+            )}
             <button onClick={logout} className="btn btn-secondary" style={{ display: 'flex', gap: '6px', alignItems: 'center', padding: '0.5rem 1rem', borderRadius: '6px', flex: '1 1 auto', justifyContent: 'center' }}>
               <LogOut size={16} /> Sair
             </button>
           </div>
         </div>
       </header>
+
+      {/* User Profile Card */}
+      <div className="card" style={{ marginBottom: '2rem', display: 'flex', gap: '2rem', alignItems: 'center', flexWrap: 'wrap' }}>
+        {user?.foto_url ? (
+          <img src={getImgUrl(user?.foto_url)} alt="Profile" style={{ width: '100px', height: '100px', borderRadius: '50%', objectFit: 'cover', border: '2px solid var(--border-medium)' }} />
+        ) : (
+          <div style={{ width: '100px', height: '100px', borderRadius: '50%', backgroundColor: 'var(--bg-secondary)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '3rem', color: 'var(--text-secondary)', border: '2px solid var(--border-medium)' }}>
+            👤
+          </div>
+        )}
+        <div style={{ flex: 1, minWidth: '250px' }}>
+          <h2 style={{ fontSize: '1.5rem', marginBottom: '0.5rem', color: 'var(--text-primary)', display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
+            {user?.nome_artistico || user?.apelido || user?.nome}
+            <span style={{ fontSize: '0.7rem', padding: '0.2rem 0.5rem', backgroundColor: 'var(--bg-secondary)', borderRadius: '4px', border: '1px solid var(--border-light)', textTransform: 'uppercase', color: 'var(--text-secondary)' }}>
+              {user?.role === 'superadmin' ? 'Super Admin' : user?.role || 'Usuário'}
+            </span>
+          </h2>
+          <p style={{ color: 'var(--text-secondary)', marginBottom: '0.25rem', fontSize: '0.9rem' }}><strong>Email:</strong> {user?.email}</p>
+          {(user?.crew_grupo || user?.nacionalidade) && (
+            <p style={{ color: 'var(--text-secondary)', marginBottom: '0.25rem', fontSize: '0.9rem' }}>
+              {user?.crew_grupo && <span><strong>Crew:</strong> {user.crew_grupo}</span>}
+              {user?.crew_grupo && user?.nacionalidade && <span> &bull; </span>}
+              {user?.nacionalidade && <span><strong>Origem:</strong> {user.nacionalidade}</span>}
+            </p>
+          )}
+          {user?.resumo_artistico && (
+            <p style={{ color: 'var(--text-secondary)', marginTop: '0.75rem', fontStyle: 'italic', fontSize: '0.85rem', lineHeight: '1.4' }}>
+              "{user.resumo_artistico}"
+            </p>
+          )}
+        </div>
+      </div>
 
       {/* Create form modal-like view */}
       {showCreateForm && (
@@ -1387,7 +1423,9 @@ export default function Dashboard({ navigateTo }) {
       )}
 
       {/* Championships Grid */}
-      <h3 style={{ marginBottom: '1rem', fontFamily: 'var(--font-mono)' }}>SEUS EVENTOS</h3>
+      {(user?.role === 'creator' || user?.role === 'superadmin') && (
+        <>
+          <h3 style={{ marginBottom: '1rem', fontFamily: 'var(--font-mono)' }}>SEUS EVENTOS</h3>
       {campeonatos.length === 0 ? (
         <div className="card" style={{ textAlign: 'center', padding: '3rem', color: 'var(--text-secondary)' }}>
           Nenhum campeonato criado ainda. Clique em "Novo Campeonato" para começar.
@@ -1446,9 +1484,12 @@ export default function Dashboard({ navigateTo }) {
           ))}
         </div>
       )}
+        </div>
+      )}
 
       {/* Leagues Section */}
-      <div style={{ marginTop: '3rem' }}>
+      {(user?.role === 'creator' || user?.role === 'superadmin') && (
+        <div style={{ marginTop: '3rem' }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem' }}>
           <h3 style={{ fontFamily: 'var(--font-mono)' }}>
             <Layers size={20} style={{ display: 'inline', verticalAlign: 'middle', marginRight: '0.5rem' }} />
