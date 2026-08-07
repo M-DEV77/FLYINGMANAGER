@@ -2218,7 +2218,7 @@ export default function ChampionshipDetails({ championshipId, navigateTo }) {
                   👤 Dados de Perfil / Cadastro
                 </h4>
                 
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
+                <div className="grid grid-cols-2" style={{ gap: '1rem' }}>
                   <div className="form-group" style={{ gridColumn: 'span 2' }}>
                     <label className="form-label">Nome Completo</label>
                     <input

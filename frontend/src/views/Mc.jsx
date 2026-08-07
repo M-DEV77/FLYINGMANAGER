@@ -402,7 +402,7 @@ export default function Mc({ championshipId }) {
 
         <div style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
           {/* Row 1: N DE ROUNDS & TEMPO/ENTRADA (SEG) */}
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.85rem' }}>
+          <div className="grid grid-cols-2" style={{ gap: '0.85rem' }}>
             <div className="form-group">
               <label className="form-label" style={{ fontSize: '0.7rem', color: 'var(--text-secondary)', textTransform: 'uppercase', fontWeight: 'bold' }}>
                 Nº DE ROUNDS

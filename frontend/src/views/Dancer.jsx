@@ -378,7 +378,7 @@ export default function Dancer({ championshipId }) {
         </div>
 
         {/* Status Section */}
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
+        <div className="grid grid-cols-2" style={{ gap: '1rem' }}>
           <div className="card" style={{ padding: '1rem', display: 'flex', flexDirection: 'column', justifyContent: 'center' }}>
             <span style={{ fontSize: '0.7rem', color: 'var(--text-secondary)', textTransform: 'uppercase', marginBottom: '0.25rem' }}>Inscrição</span>
             <span style={{ 
@@ -414,7 +414,7 @@ export default function Dancer({ championshipId }) {
           }}>
             FICHA TÉCNICA
           </h4>
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
+          <div className="grid grid-cols-2" style={{ gap: '1rem' }}>
             <div>
               <span style={{ fontSize: '0.7rem', color: 'var(--text-secondary)', display: 'block' }}>Idade</span>
               <strong style={{ fontSize: '0.95rem' }}>{link.idade ? `${link.idade} anos` : '-'}</strong>
@@ -841,7 +841,7 @@ export default function Dancer({ championshipId }) {
                 <label className="form-label">Crew / Grupo</label>
                 <input type="text" className="form-input" value={crewGrupo} onChange={(e) => setCrewGrupo(e.target.value)} />
               </div>
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
+              <div className="grid grid-cols-2" style={{ gap: '1rem' }}>
                 <div className="form-group">
                   <label className="form-label">Idade</label>
                   <input type="number" className="form-input" value={idade} onChange={(e) => setIdade(e.target.value)} />
@@ -851,7 +851,7 @@ export default function Dancer({ championshipId }) {
                   <input type="text" className="form-input" value={nacionalidade} onChange={(e) => setNacionalidade(e.target.value)} />
                 </div>
               </div>
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
+              <div className="grid grid-cols-2" style={{ gap: '1rem' }}>
                 <div className="form-group">
                   <label className="form-label">Altura (m)</label>
                   <input type="number" step="0.01" className="form-input" value={altura} onChange={(e) => setAltura(e.target.value)} placeholder="Ex: 1.75" />

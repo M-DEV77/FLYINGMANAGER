@@ -203,7 +203,9 @@ input[type="range"]::-moz-range-thumb {
 
 @media (max-width: 768px) {
   .grid-cols-2, .grid-cols-3 {
-    grid-template-columns: 1fr;
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 1rem !important;
   }
 }
 
