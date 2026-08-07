@@ -4,3 +4,4 @@
 4. 2026-08-07 13:10 - Transformado o Dashboard (Painel do Criador) em Meu Painel, com inclusão de card de perfil do usuário e ocultação das funções de criação e listagem de eventos/ligas para usuários que não possuem role de 'creator' ou 'superadmin'.
 5. 2026-08-07 13:30 - Remoção da barra de rolagem vertical nas abas de navegação internas do detalhamento de campeonato (ChampionshipDetails).
 6. 2026-08-07 13:35 - Ajuste no menu de abas em ChampionshipDetails para que fique vertical em telas de dispositivos móveis (mobile).
+7. 2026-08-07 13:45 - Movida a sessão BATALHA SELECIONADA no Painel de Controle (Presenter) para o topo, em forma de barra horizontal.

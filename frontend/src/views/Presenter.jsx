@@ -512,6 +512,80 @@ export default function Presenter({ championshipId, navigateTo }) {
         </div>
       </div>
 
+      {/* Top Horizontal Bar for Selected Battle */}
+      {!selectedBattle ? (
+        <div className="card" style={{ textAlign: 'center', padding: '1.5rem', color: 'var(--text-secondary)', marginBottom: '1.5rem' }}>
+          <Award size={32} style={{ margin: '0 auto 0.5rem', color: 'var(--text-muted)' }} />
+          <h3 style={{ fontSize: '1.1rem' }}>Nenhuma Batalha Selecionada</h3>
+          <p style={{ marginTop: '0.5rem', fontSize: '0.85rem' }}>Escolha uma batalha na lista abaixo para começar.</p>
+        </div>
+      ) : (
+        <div className="card" style={{ marginBottom: '1.5rem' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.5rem', borderBottom: '1px solid var(--border-light)', paddingBottom: '0.75rem' }}>
+            <span style={{ fontSize: '0.8rem', fontWeight: 'bold', fontFamily: 'var(--font-mono)', color: '#ff9500' }}>
+              BATALHA SELECIONADA (FASE: {selectedBattle.fase.toUpperCase()})
+            </span>
+            {selectedBattle.status === 'ativa' && (
+              <span style={{ display: 'flex', alignItems: 'center', gap: '4px', fontSize: '0.75rem', color: '#ff3b30', fontWeight: 'bold', textTransform: 'uppercase' }}>
+                <Activity size={14} className="animate-pulse" /> Ao Vivo no Telão
+              </span>
+            )}
+          </div>
+
+          <div style={{ display: 'flex', justifyContent: 'space-around', alignItems: 'center', margin: '0.5rem 0' }}>
+            
+            {/* Dancer 1 */}
+            {(() => {
+              const d1 = selectedBattle.competidores?.[0] ? getParticipantDetails(selectedBattle.competidores[0].usuario_id) : null;
+              return (
+                <div style={{ textAlign: 'center', width: '40%' }}>
+                  {d1?.fotoUrl ? (
+                    <img src={d1.fotoUrl} alt={d1.nomeArtistico} style={{ width: '64px', height: '64px', borderRadius: '50%', objectFit: 'cover', border: '2px solid var(--border-medium)', margin: '0 auto 0.5rem' }} />
+                  ) : (
+                    <div style={{ width: '64px', height: '64px', borderRadius: '50%', backgroundColor: 'var(--border-light)', display: 'flex', justifyContent: 'center', alignItems: 'center', margin: '0 auto 0.5rem' }}>
+                      <User size={24} style={{ color: 'var(--text-secondary)' }} />
+                    </div>
+                  )}
+                  <h4 style={{ fontSize: '1rem', fontWeight: '700' }}>{d1?.nomeArtistico || 'Bye'}</h4>
+                  <p style={{ fontSize: '0.7rem', color: 'var(--text-secondary)' }}>{d1?.crew}</p>
+                  <div style={{ marginTop: '0.5rem', fontSize: '1.35rem', fontWeight: '900', fontFamily: 'var(--font-mono)' }}>
+                    {selectedBattle.competidores?.[0] ? getAverageScore(selectedBattle.competidores[0].usuario_id) : '-'}
+                  </div>
+                  <span style={{ fontSize: '0.65rem', textTransform: 'uppercase', color: 'var(--text-secondary)' }}>Nota Média</span>
+                </div>
+              );
+            })()}
+
+            <div style={{ fontSize: '1.25rem', fontFamily: 'var(--font-mono)', fontWeight: '300', color: 'var(--text-secondary)' }}>
+              VS
+            </div>
+
+            {/* Dancer 2 */}
+            {(() => {
+              const d2 = selectedBattle.competidores?.[1] ? getParticipantDetails(selectedBattle.competidores[1].usuario_id) : null;
+              return (
+                <div style={{ textAlign: 'center', width: '40%' }}>
+                  {d2?.fotoUrl ? (
+                    <img src={d2.fotoUrl} alt={d2.nomeArtistico} style={{ width: '64px', height: '64px', borderRadius: '50%', objectFit: 'cover', border: '2px solid var(--border-medium)', margin: '0 auto 0.5rem' }} />
+                  ) : (
+                    <div style={{ width: '64px', height: '64px', borderRadius: '50%', backgroundColor: 'var(--border-light)', display: 'flex', justifyContent: 'center', alignItems: 'center', margin: '0 auto 0.5rem' }}>
+                      <User size={24} style={{ color: 'var(--text-secondary)' }} />
+                    </div>
+                  )}
+                  <h4 style={{ fontSize: '1' + 'rem', fontWeight: '700' }}>{d2?.nomeArtistico || 'Bye'}</h4>
+                  <p style={{ fontSize: '0.7rem', color: 'var(--text-secondary)' }}>{d2?.crew}</p>
+                  <div style={{ marginTop: '0.5rem', fontSize: '1.35rem', fontWeight: '900', fontFamily: 'var(--font-mono)' }}>
+                    {selectedBattle.competidores?.[1] ? getAverageScore(selectedBattle.competidores[1].usuario_id) : '-'}
+                  </div>
+                  <span style={{ fontSize: '0.65rem', textTransform: 'uppercase', color: 'var(--text-secondary)' }}>Nota Média</span>
+                </div>
+              );
+            })()}
+
+          </div>
+        </div>
+      )}
+
       <div className="grid" style={{ display: 'grid', gridTemplateColumns: '340px 1fr', gap: '1.5rem', alignItems: 'start' }}>
         
         {/* Left Side: Battles Sidebar */}
@@ -632,81 +706,9 @@ export default function Presenter({ championshipId, navigateTo }) {
         <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
           
           {/* 1. If battle is selected, show control panel */}
-          {!selectedBattle ? (
-            <div className="card" style={{ textAlign: 'center', padding: '5rem 2rem', color: 'var(--text-secondary)' }}>
-              <Award size={48} style={{ margin: '0 auto 1rem', color: 'var(--text-muted)' }} />
-              <h3>Nenhuma Batalha Selecionada</h3>
-              <p style={{ marginTop: '0.5rem', fontSize: '0.9rem' }}>Escolha uma batalha na barra lateral esquerda para começar.</p>
-            </div>
-          ) : (
+          {selectedBattle && (
             <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
               
-              {/* Selected Battle details */}
-              <div className="card">
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.5rem', borderBottom: '1px solid var(--border-light)', paddingBottom: '0.75rem' }}>
-                  <span style={{ fontSize: '0.8rem', fontWeight: 'bold', fontFamily: 'var(--font-mono)', color: '#ff9500' }}>
-                    BATALHA SELECIONADA (FASE: {selectedBattle.fase.toUpperCase()})
-                  </span>
-                  {selectedBattle.status === 'ativa' && (
-                    <span style={{ display: 'flex', alignItems: 'center', gap: '4px', fontSize: '0.75rem', color: '#ff3b30', fontWeight: 'bold', textTransform: 'uppercase' }}>
-                      <Activity size={14} className="animate-pulse" /> Ao Vivo no Telão
-                    </span>
-                  )}
-                </div>
-
-                <div style={{ display: 'flex', justifyContent: 'space-around', alignItems: 'center', margin: '1rem 0' }}>
-                  
-                  {/* Dancer 1 */}
-                  {(() => {
-                    const d1 = selectedBattle.competidores?.[0] ? getParticipantDetails(selectedBattle.competidores[0].usuario_id) : null;
-                    return (
-                      <div style={{ textAlign: 'center', width: '40%' }}>
-                        {d1?.fotoUrl ? (
-                          <img src={d1.fotoUrl} alt={d1.nomeArtistico} style={{ width: '64px', height: '64px', borderRadius: '50%', objectFit: 'cover', border: '2px solid var(--border-medium)', margin: '0 auto 0.5rem' }} />
-                        ) : (
-                          <div style={{ width: '64px', height: '64px', borderRadius: '50%', backgroundColor: 'var(--border-light)', display: 'flex', justifyContent: 'center', alignItems: 'center', margin: '0 auto 0.5rem' }}>
-                            <User size={24} style={{ color: 'var(--text-secondary)' }} />
-                          </div>
-                        )}
-                        <h4 style={{ fontSize: '1rem', fontWeight: '700' }}>{d1?.nomeArtistico || 'Bye'}</h4>
-                        <p style={{ fontSize: '0.7rem', color: 'var(--text-secondary)' }}>{d1?.crew}</p>
-                        <div style={{ marginTop: '0.5rem', fontSize: '1.35rem', fontWeight: '900', fontFamily: 'var(--font-mono)' }}>
-                          {selectedBattle.competidores?.[0] ? getAverageScore(selectedBattle.competidores[0].usuario_id) : '-'}
-                        </div>
-                        <span style={{ fontSize: '0.65rem', textTransform: 'uppercase', color: 'var(--text-secondary)' }}>Nota Média</span>
-                      </div>
-                    );
-                  })()}
-
-                  <div style={{ fontSize: '1.25rem', fontFamily: 'var(--font-mono)', fontWeight: '300', color: 'var(--text-secondary)' }}>
-                    VS
-                  </div>
-
-                  {/* Dancer 2 */}
-                  {(() => {
-                    const d2 = selectedBattle.competidores?.[1] ? getParticipantDetails(selectedBattle.competidores[1].usuario_id) : null;
-                    return (
-                      <div style={{ textAlign: 'center', width: '40%' }}>
-                        {d2?.fotoUrl ? (
-                          <img src={d2.fotoUrl} alt={d2.nomeArtistico} style={{ width: '64px', height: '64px', borderRadius: '50%', objectFit: 'cover', border: '2px solid var(--border-medium)', margin: '0 auto 0.5rem' }} />
-                        ) : (
-                          <div style={{ width: '64px', height: '64px', borderRadius: '50%', backgroundColor: 'var(--border-light)', display: 'flex', justifyContent: 'center', alignItems: 'center', margin: '0 auto 0.5rem' }}>
-                            <User size={24} style={{ color: 'var(--text-secondary)' }} />
-                          </div>
-                        )}
-                        <h4 style={{ fontSize: '1' + 'rem', fontWeight: '700' }}>{d2?.nomeArtistico || 'Bye'}</h4>
-                        <p style={{ fontSize: '0.7rem', color: 'var(--text-secondary)' }}>{d2?.crew}</p>
-                        <div style={{ marginTop: '0.5rem', fontSize: '1.35rem', fontWeight: '900', fontFamily: 'var(--font-mono)' }}>
-                          {selectedBattle.competidores?.[1] ? getAverageScore(selectedBattle.competidores[1].usuario_id) : '-'}
-                        </div>
-                        <span style={{ fontSize: '0.65rem', textTransform: 'uppercase', color: 'var(--text-secondary)' }}>Nota Média</span>
-                      </div>
-                    );
-                  })()}
-
-                </div>
-              </div>
-
               {/* Grid: DJ / MC controls */}
               <div className="grid grid-cols-2" style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: '1.5rem', alignItems: 'stretch' }}>
                 
