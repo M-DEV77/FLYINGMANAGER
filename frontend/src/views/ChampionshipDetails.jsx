@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { useSocket } from '../context/SocketContext';
-import { ArrowLeft, UserPlus, DollarSign, Tv, Play, Award, ShieldAlert, Heart, Copy, Check, Star, StarOff, Image, User, Edit, Trash2, List, Settings, Search, Users, Plus, CheckCircle2 } from 'lucide-react';
+import { ArrowLeft, UserPlus, DollarSign, Tv, Play, Award, ShieldAlert, Heart, Copy, Check, Star, StarOff, Image, User, Edit, Trash2, List, Settings, Search, Users, Plus, CheckCircle2, Menu, X } from 'lucide-react';
 import { useModal } from '../context/ModalContext';
 import { getImgUrl } from '../utils/imageUrl';
 import { getApiBaseUrl, getRegistrationUrl } from '../utils/apiConfig';
@@ -123,6 +123,7 @@ export default function ChampionshipDetails({ championshipId, navigateTo }) {
 
   // Section tabs state
   const [activeSection, setActiveSection] = useState('solicitacoes');
+  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
 
   const fetchPermissions = async () => {
     if (!token) return;
@@ -883,28 +884,38 @@ export default function ChampionshipDetails({ championshipId, navigateTo }) {
             </p>
           </div>
 
-          <div style={{ display: 'flex', gap: '0.5rem', marginLeft: 'auto', flexWrap: 'wrap', alignItems: 'center' }}>
-            <button onClick={() => {
-              setShowPermissionsModal(true);
-              fetchPermissions();
-            }} className="btn btn-secondary" style={{ display: 'flex', gap: '4px', alignItems: 'center', borderColor: '#a78bfa', color: '#a78bfa', padding: '0.4rem 0.7rem', fontSize: '0.82rem' }}>
-              <Users size={14} /> Permissões
-            </button>
-            <button onClick={handleDeleteChampionship} className="btn btn-danger" style={{ display: 'flex', gap: '4px', alignItems: 'center', backgroundColor: '#ff453a', borderColor: 'transparent', color: '#fff', padding: '0.4rem 0.7rem', fontSize: '0.82rem' }}>
-              <Trash2 size={14} /> Excluir
-            </button>
-            <button onClick={() => navigateTo(`finance/${camp.id}`)} className="btn btn-secondary" style={{ display: 'flex', gap: '4px', alignItems: 'center', padding: '0.4rem 0.7rem', fontSize: '0.82rem' }}>
-              <DollarSign size={14} /> Financeiro
-            </button>
-            <button onClick={() => navigateTo(`presenter/${camp.id}`)} className="btn btn-secondary" style={{ display: 'flex', gap: '4px', alignItems: 'center', padding: '0.4rem 0.7rem', fontSize: '0.82rem' }}>
-              <Play size={14} /> Controle
-            </button>
-            <button onClick={() => window.open(`${window.location.origin}${window.location.pathname}#telao/${camp.id}`, '_blank')} className="btn btn-secondary" style={{ display: 'flex', gap: '4px', alignItems: 'center', padding: '0.4rem 0.7rem', fontSize: '0.82rem' }}>
-              <Tv size={14} /> Telão
-            </button>
-            <button onClick={handleGenerateBracket} className="btn btn-primary" style={{ display: 'flex', gap: '4px', alignItems: 'center', padding: '0.4rem 0.7rem', fontSize: '0.82rem' }}>
-              <Award size={14} /> Iniciar Chaves
-            </button>
+          <div className="dashboard-header-right" style={{ marginLeft: 'auto' }}>
+            <div>
+              <button 
+                className="mobile-menu-toggle" 
+                onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
+              >
+                {isMobileMenuOpen ? <X size={24} /> : <Menu size={24} />}
+              </button>
+            </div>
+            <div className={`action-buttons ${isMobileMenuOpen ? 'open' : ''}`}>
+              <button onClick={() => {
+                setShowPermissionsModal(true);
+                fetchPermissions();
+              }} className="btn btn-secondary" style={{ display: 'flex', gap: '4px', alignItems: 'center', borderColor: '#a78bfa', color: '#a78bfa', padding: '0.4rem 0.7rem', fontSize: '0.82rem' }}>
+                <Users size={14} /> Permissões
+              </button>
+              <button onClick={handleDeleteChampionship} className="btn btn-danger" style={{ display: 'flex', gap: '4px', alignItems: 'center', backgroundColor: '#ff453a', borderColor: 'transparent', color: '#fff', padding: '0.4rem 0.7rem', fontSize: '0.82rem' }}>
+                <Trash2 size={14} /> Excluir
+              </button>
+              <button onClick={() => navigateTo(`finance/${camp.id}`)} className="btn btn-secondary" style={{ display: 'flex', gap: '4px', alignItems: 'center', padding: '0.4rem 0.7rem', fontSize: '0.82rem' }}>
+                <DollarSign size={14} /> Financeiro
+              </button>
+              <button onClick={() => navigateTo(`presenter/${camp.id}`)} className="btn btn-secondary" style={{ display: 'flex', gap: '4px', alignItems: 'center', padding: '0.4rem 0.7rem', fontSize: '0.82rem' }}>
+                <Play size={14} /> Controle
+              </button>
+              <button onClick={() => window.open(`${window.location.origin}${window.location.pathname}#telao/${camp.id}`, '_blank')} className="btn btn-secondary" style={{ display: 'flex', gap: '4px', alignItems: 'center', padding: '0.4rem 0.7rem', fontSize: '0.82rem' }}>
+                <Tv size={14} /> Telão
+              </button>
+              <button onClick={handleGenerateBracket} className="btn btn-primary" style={{ display: 'flex', gap: '4px', alignItems: 'center', padding: '0.4rem 0.7rem', fontSize: '0.82rem' }}>
+                <Award size={14} /> Iniciar Chaves
+              </button>
+            </div>
           </div>
         </div>
       </div>

@@ -1,8 +1,8 @@
-import React from 'react';
+﻿import React from 'react';
 
 /**
  * Componente flutuante fixo no canto inferior direito
- * Exibe a versão da aplicação e os créditos do desenvolvedor BoxHoney - Marcelo Olímpio
+ * Exibe a versÃ£o da aplicaÃ§Ã£o e os crÃ©ditos do desenvolvedor BoxHoney - Marcelo OlÃ­mpio
  */
 export default function VersionBadge() {
   return (
@@ -28,7 +28,7 @@ export default function VersionBadge() {
         pointerEvents: 'auto'
       }}
     >
-      <span style={{ color: '#ffb300', fontWeight: '700' }}>ver 0.04</span>
+      <span style={{ color: '#ffb300', fontWeight: '700' }}>ver 0.05</span>
       <span style={{ opacity: 0.4 }}>|</span>
       <a
         href="https://marceloolimpio.com.br"
@@ -36,7 +36,7 @@ export default function VersionBadge() {
         rel="noopener noreferrer"
         style={{ color: 'rgba(255,255,255,0.7)', textDecoration: 'none' }}
       >
-        BoxHoney © 2026
+        BoxHoney Â© 2026
       </a>
     </div>
   );

@@ -64,12 +64,11 @@ app.get('/uploads/*', (req, res) => {
   return res.status(404).send('Imagem não encontrada');
 });
 
-// Routes
-app.use('/api', apiRoutes);
-
-// Activity logging middleware (after routes, non-blocking)
+// Activity logging middleware (non-blocking, must run before routes to patch res.json)
 app.use(activityLogger);
 
+// Routes
+app.use('/api', apiRoutes);
 // Root endpoint
 app.get('/', (req, res) => {
   res.json({ status: 'OK', message: 'FLYINGMANAGER API is running', time: new Date() });

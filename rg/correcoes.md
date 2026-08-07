@@ -1,0 +1,7 @@
+1, Adição de Menu Hamburguer Mobile, 2026-08-07, Implementado botão de toggle de menu hamburguer na visualização mobile do Dashboard.jsx para o painel de Participante e Criador, incluindo estilos CSS responsivos em index.css.
+2, Correção do Menu Hamburguer Mobile, 2026-08-07, Forçado display:none e configurado o menu em position:absolute com fundo e bordas em index.css para que o dropdown funcione corretamente sobrepondo o conteúdo.
+3, Replicação do Menu Mobile, 2026-08-07, Aplicada a estrutura de menu hamburguer nos componentes ChampionshipDetails.jsx, Presenter.jsx e AdminPanel.jsx, agrupando a barra de botões superior.
+4, Abas do Painel Administrativo no Mobile, 2026-08-07, Movida a renderização dos botões de abas (tabs) de navegação do AdminPanel para o interior do menu hamburguer na versão mobile para melhor visualização em telas pequenas.
+5, Accordion para lista de usuários, 2026-08-07, Implementado layout de accordion na aba de usuários (AdminPanel) para telas menores (mobile), ocultando a tabela horizontal tradicional e mantendo as ações avançadas acessíveis de forma organizada.
+6, Replicação do Accordion para Ligas e Campeonatos, 2026-08-07, Aplicada a mesma estrutura responsiva em accordion nas listas de Campeonatos, Ligas e Logs de atividade do AdminPanel.
+7, Falha no salvamento de Logs de Atividade, 2026-08-07, Corrigido problema onde nenhum log estava sendo salvo. O middleware activityLogger no backend estava posicionado após as rotas em app.js, o que impedia sua execução. Ele foi movido para cima das rotas da API.

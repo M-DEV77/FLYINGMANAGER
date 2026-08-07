@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { useAuth } from '../context/AuthContext';
-import { Trash2, Shield, Users, Trophy, Layers, ArrowLeft, Crown, RefreshCw, ChevronDown, AlertTriangle, ClipboardList, CheckCircle, XCircle, Activity, Download, Upload, Filter, Calendar, Edit } from 'lucide-react';
+import { Users, Server, Shield, Activity, RefreshCw, Trash2, Settings, ShieldAlert, ArrowLeft, Menu, X, Crown, ChevronDown, AlertTriangle, ClipboardList, CheckCircle, XCircle, Download, Upload, Filter, Calendar, Edit, Trophy, Layers } from 'lucide-react';
 import { API_URL } from '../utils/apiConfig';
 
 const API = API_URL;
@@ -100,10 +100,15 @@ export default function AdminPanel({ navigateTo }) {
   const [loading, setLoading] = useState(true);
   const [confirm, setConfirm] = useState(null);
   const [feedback, setFeedback] = useState(null);
+  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [roleChange, setRoleChange] = useState({});
   const [planChange, setPlanChange] = useState({});
   const [newMaster, setNewMaster] = useState({ nome_social: '', logo_url: '', link_social: '' });
   const [editingMaster, setEditingMaster] = useState(null); // { id, nome_social, logo_url, link_social }
+  const [expandedUserId, setExpandedUserId] = useState(null);
+  const [expandedChampId, setExpandedChampId] = useState(null);
+  const [expandedLeagueId, setExpandedLeagueId] = useState(null);
+  const [expandedLogId, setExpandedLogId] = useState(null);
 
   // Activity logs & backup states
   const [logs, setLogs] = useState([]);
@@ -478,20 +483,67 @@ export default function AdminPanel({ navigateTo }) {
             </p>
           </div>
 
-          <button
-            onClick={fetchAll}
-            style={{
-              marginLeft: 'auto', background: 'rgba(255,255,255,0.06)',
-              border: '1px solid rgba(255,255,255,0.1)', borderRadius: '10px',
-              padding: '0.5rem 1rem', cursor: 'pointer', color: '#ccc',
-              display: 'flex', alignItems: 'center', gap: '0.4rem',
-              fontSize: '0.85rem', transition: 'background 0.2s'
-            }}
-            onMouseOver={e => e.currentTarget.style.background = 'rgba(255,255,255,0.12)'}
-            onMouseOut={e => e.currentTarget.style.background = 'rgba(255,255,255,0.06)'}
-          >
-            <RefreshCw size={14} /> Atualizar
-          </button>
+          <div className="dashboard-header-right" style={{ marginLeft: 'auto', display: 'flex', flexDirection: 'column', alignItems: 'flex-end' }}>
+            <div>
+              <button 
+                className="mobile-menu-toggle" 
+                onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
+                style={{ padding: '0.4rem', background: 'rgba(255,255,255,0.06)', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '6px', color: '#ccc', cursor: 'pointer' }}
+              >
+                {isMobileMenuOpen ? <X size={20} /> : <Menu size={20} />}
+              </button>
+            </div>
+            <div className={`action-buttons ${isMobileMenuOpen ? 'open' : ''}`}>
+              <button
+                onClick={fetchAll}
+                style={{
+                  background: 'rgba(255,255,255,0.06)',
+                  border: '1px solid rgba(255,255,255,0.1)', borderRadius: '10px',
+                  padding: '0.5rem 1rem', cursor: 'pointer', color: '#ccc',
+                  display: 'flex', alignItems: 'center', gap: '0.4rem',
+                  fontSize: '0.85rem', transition: 'background 0.2s'
+                }}
+                onMouseOver={e => e.currentTarget.style.background = 'rgba(255,255,255,0.12)'}
+                onMouseOut={e => e.currentTarget.style.background = 'rgba(255,255,255,0.06)'}
+              >
+                <RefreshCw size={14} /> Atualizar
+              </button>
+
+              <div className="mobile-only-tabs" style={{ flexDirection: 'column', gap: '0.5rem', width: '100%', marginTop: '0.5rem', borderTop: '1px solid rgba(255,255,255,0.1)', paddingTop: '1rem' }}>
+                {tabs.map(t => (
+                  <button
+                    key={`mobile-${t.key}`}
+                    onClick={() => { setTab(t.key); setIsMobileMenuOpen(false); }}
+                    style={{
+                      display: 'flex', alignItems: 'center', gap: '0.5rem',
+                      padding: '0.75rem 1rem', borderRadius: '8px', cursor: 'pointer',
+                      fontSize: '0.9rem', fontWeight: '600', transition: 'all 0.2s', width: '100%',
+                      background: tab === t.key
+                        ? t.highlight
+                          ? 'linear-gradient(135deg, rgba(251,146,60,0.2), rgba(234,88,12,0.15))'
+                          : 'linear-gradient(135deg, rgba(245,158,11,0.2), rgba(217,119,6,0.15))'
+                        : 'rgba(255,255,255,0.04)',
+                      border: tab === t.key
+                        ? t.highlight ? '1px solid rgba(251,146,60,0.6)' : '1px solid rgba(245,158,11,0.5)'
+                        : t.highlight ? '1px solid rgba(251,146,60,0.35)' : '1px solid rgba(255,255,255,0.08)',
+                      color: tab === t.key ? (t.highlight ? '#fb923c' : '#f59e0b') : t.highlight ? '#fb923c' : '#aaa',
+                    }}
+                  >
+                    {t.icon} <span style={{ flex: 1, textAlign: 'left' }}>{t.label}</span>
+                    <span style={{
+                      background: tab === t.key
+                        ? t.highlight ? 'rgba(251,146,60,0.3)' : 'rgba(245,158,11,0.25)'
+                        : t.highlight ? 'rgba(251,146,60,0.2)' : 'rgba(255,255,255,0.08)',
+                      color: tab === t.key ? (t.highlight ? '#fb923c' : '#f59e0b') : t.highlight ? '#fb923c' : '#666',
+                      padding: '1px 7px', borderRadius: '20px', fontSize: '0.75rem', fontWeight: '700'
+                    }}>
+                      {t.count}
+                    </span>
+                  </button>
+                ))}
+              </div>
+            </div>
+          </div>
         </div>
 
         {/* Feedback toast */}
@@ -510,8 +562,8 @@ export default function AdminPanel({ navigateTo }) {
           </div>
         )}
 
-        {/* Tabs */}
-        <div style={{ display: 'flex', gap: '0.5rem', marginBottom: '1.75rem' }}>
+        {/* Tabs - Desktop Only */}
+        <div className="desktop-only-tabs" style={{ display: 'flex', gap: '0.5rem', marginBottom: '1.75rem', flexWrap: 'wrap' }}>
           {tabs.map(t => (
             <button
               key={t.key}
@@ -640,8 +692,10 @@ export default function AdminPanel({ navigateTo }) {
                 background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.07)',
                 borderRadius: '16px', overflow: 'hidden'
               }}>
-                <table style={{ width: '100%', borderCollapse: 'collapse' }}>
-                  <thead>
+                {/* View Desktop - Tabela */}
+                <div className="desktop-table-container">
+                  <table style={{ width: '100%', borderCollapse: 'collapse' }}>
+                    <thead>
                     <tr style={{ background: 'rgba(245,158,11,0.08)', borderBottom: '1px solid rgba(255,255,255,0.07)' }}>
                       {['#', 'Nome', 'E-mail', 'Role', 'Alterar Role', 'Plano Liberado', 'Ação'].map(h => (
                         <th key={h} style={{ padding: '0.9rem 1rem', textAlign: 'left', fontSize: '0.75rem', color: '#f59e0b', letterSpacing: '0.08em', textTransform: 'uppercase', fontWeight: '700' }}>{h}</th>
@@ -761,6 +815,140 @@ export default function AdminPanel({ navigateTo }) {
                     })}
                   </tbody>
                 </table>
+                </div>
+
+                {/* View Mobile - Accordion */}
+                <div className="mobile-accordion-container" style={{ padding: '0.75rem', gap: '0.75rem' }}>
+                  {usuarios.map((u, i) => {
+                    const isSelf = u.id === user?.id;
+                    const isSuperAdmin = u.role === 'superadmin';
+                    const currentMax = planChange[u.id] !== undefined ? planChange[u.id] : (u.plano_max_chaveamento || 4);
+                    const isExpanded = expandedUserId === u.id;
+
+                    return (
+                      <div key={`mob-${u.id}`} style={{
+                        background: isSelf ? 'rgba(245,158,11,0.05)' : 'rgba(255,255,255,0.03)',
+                        border: '1px solid rgba(255,255,255,0.07)',
+                        borderRadius: '12px',
+                        overflow: 'hidden'
+                      }}>
+                        {/* Header (Título) */}
+                        <div
+                          onClick={() => setExpandedUserId(isExpanded ? null : u.id)}
+                          style={{
+                            padding: '1rem', display: 'flex', alignItems: 'center', justifyContent: 'space-between',
+                            cursor: 'pointer', userSelect: 'none'
+                          }}
+                        >
+                          <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                            <span style={{ color: '#555', fontSize: '0.8rem' }}>#{i + 1}</span>
+                            <span style={{ color: '#e2e8f0', fontWeight: '600', fontSize: '0.95rem' }}>
+                              {isSuperAdmin && <Crown size={12} color="#f59e0b" style={{ marginRight: '4px' }} />}
+                              {u.nome}
+                              {isSelf && <span style={{ marginLeft: '4px', fontSize: '0.7rem', color: '#f59e0b' }}>(você)</span>}
+                            </span>
+                          </div>
+                          <ChevronDown size={18} color="#888" style={{ transform: isExpanded ? 'rotate(180deg)' : 'none', transition: 'transform 0.2s' }} />
+                        </div>
+
+                        {/* Body (Detalhes) */}
+                        {isExpanded && (
+                          <div style={{
+                            padding: '1rem', borderTop: '1px solid rgba(255,255,255,0.05)',
+                            display: 'flex', flexDirection: 'column', gap: '1rem',
+                            background: 'rgba(0,0,0,0.1)'
+                          }}>
+                            {/* Email e Role */}
+                            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.5rem' }}>
+                              <div style={{ color: '#94a3b8', fontSize: '0.85rem' }}>{u.email}</div>
+                              <RoleBadge role={u.role} />
+                            </div>
+                            
+                            {/* Ações Administrativas */}
+                            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem', marginTop: '0.5rem' }}>
+                              {!isSuperAdmin && !isSelf ? (
+                                <>
+                                  <div style={{ display: 'flex', flexDirection: 'column', gap: '0.25rem' }}>
+                                    <label style={{ fontSize: '0.75rem', color: '#888', textTransform: 'uppercase' }}>Alterar Função</label>
+                                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', width: '100%' }}>
+                                      <div style={{ position: 'relative', flex: 1 }}>
+                                        <select
+                                          value={roleChange[u.id] || u.role}
+                                          onChange={e => setRoleChange(prev => ({ ...prev, [u.id]: e.target.value }))}
+                                          style={{
+                                            width: '100%', background: 'rgba(255,255,255,0.07)', border: '1px solid rgba(255,255,255,0.12)',
+                                            borderRadius: '8px', padding: '0.45rem 2rem 0.45rem 0.6rem',
+                                            color: '#e2e8f0', fontSize: '0.85rem', cursor: 'pointer', appearance: 'none', outline: 'none'
+                                          }}
+                                        >
+                                          {['creator', 'dancer', 'judge', 'dj', 'mc', 'production'].map(r => (
+                                            <option key={r} value={r} style={{ background: '#1a1a2e' }}>{ROLE_LABELS[r]?.label || r}</option>
+                                          ))}
+                                        </select>
+                                        <ChevronDown size={14} color="#888" style={{ position: 'absolute', right: '10px', top: '50%', transform: 'translateY(-50%)', pointerEvents: 'none' }} />
+                                      </div>
+                                      {roleChange[u.id] && roleChange[u.id] !== u.role && (
+                                        <button
+                                          onClick={() => handleChangeRole(u.id, roleChange[u.id])}
+                                          style={{
+                                            background: 'rgba(167,139,250,0.15)', border: '1px solid rgba(167,139,250,0.3)',
+                                            borderRadius: '8px', padding: '0.45rem 0.75rem', cursor: 'pointer',
+                                            color: '#a78bfa', fontSize: '0.8rem', fontWeight: '700'
+                                          }}
+                                        >
+                                          Salvar
+                                        </button>
+                                      )}
+                                    </div>
+                                  </div>
+                                  
+                                  <div style={{ display: 'flex', flexDirection: 'column', gap: '0.25rem' }}>
+                                    <label style={{ fontSize: '0.75rem', color: '#888', textTransform: 'uppercase' }}>Plano Liberado</label>
+                                    <select
+                                      value={currentMax}
+                                      onChange={e => {
+                                        const val = parseInt(e.target.value);
+                                        setPlanChange(prev => ({ ...prev, [u.id]: val }));
+                                        handleUpdatePlan(u.id, val);
+                                      }}
+                                      style={{
+                                        width: '100%', background: 'rgba(255,179,0,0.1)', border: '1px solid rgba(255,179,0,0.3)',
+                                        borderRadius: '8px', padding: '0.45rem 0.6rem', color: '#ffb300', fontSize: '0.85rem',
+                                        cursor: 'pointer', outline: 'none', fontWeight: '600'
+                                      }}
+                                    >
+                                      <option value={4} style={{ background: '#1a1a2e' }}>Grátis (Chaveamento 4)</option>
+                                      <option value={8} style={{ background: '#1a1a2e' }}>R$ 200 (Chaveamento 8)</option>
+                                      <option value={16} style={{ background: '#1a1a2e' }}>R$ 450 (Chaveamento 16+)</option>
+                                      <option value={999} style={{ background: '#1a1a2e' }}>Ilimitado / Total</option>
+                                    </select>
+                                  </div>
+
+                                  <button
+                                    onClick={() => setConfirm({ type: 'user', id: u.id, nome: u.nome })}
+                                    style={{
+                                      background: 'rgba(239,68,68,0.1)', border: '1px solid rgba(239,68,68,0.25)',
+                                      borderRadius: '8px', padding: '0.6rem', cursor: 'pointer', color: '#f87171',
+                                      display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.35rem',
+                                      fontSize: '0.85rem', fontWeight: '600', marginTop: '0.5rem'
+                                    }}
+                                  >
+                                    <Trash2 size={15} /> Deletar Usuário
+                                  </button>
+                                </>
+                              ) : (
+                                <div style={{ fontSize: '0.8rem', color: '#555', textAlign: 'center', padding: '0.5rem', background: 'rgba(255,255,255,0.02)', borderRadius: '8px' }}>
+                                  — Usuário Protegido —
+                                </div>
+                              )}
+                            </div>
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+
                 {usuarios.length === 0 && (
                   <div style={{ textAlign: 'center', padding: '3rem', color: '#555' }}>Nenhum usuário encontrado.</div>
                 )}
@@ -909,8 +1097,10 @@ export default function AdminPanel({ navigateTo }) {
                 background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.07)',
                 borderRadius: '16px', overflow: 'hidden'
               }}>
-                <table style={{ width: '100%', borderCollapse: 'collapse' }}>
-                  <thead>
+                {/* View Desktop - Tabela */}
+                <div className="desktop-table-container">
+                  <table style={{ width: '100%', borderCollapse: 'collapse' }}>
+                    <thead>
                     <tr style={{ background: 'rgba(245,158,11,0.08)', borderBottom: '1px solid rgba(255,255,255,0.07)' }}>
                       {['#', 'Nome', 'Criador', 'Tipo de Dança', 'Data', 'Local', 'Ação'].map(h => (
                         <th key={h} style={{ padding: '0.9rem 1rem', textAlign: 'left', fontSize: '0.75rem', color: '#f59e0b', letterSpacing: '0.08em', textTransform: 'uppercase', fontWeight: '700' }}>{h}</th>
@@ -951,6 +1141,89 @@ export default function AdminPanel({ navigateTo }) {
                     ))}
                   </tbody>
                 </table>
+                </div>
+
+                {/* View Mobile - Accordion */}
+                <div className="mobile-accordion-container" style={{ padding: '0.75rem', gap: '0.75rem' }}>
+                  {campeonatos.map((c, i) => {
+                    const isExpanded = expandedChampId === c.id;
+
+                    return (
+                      <div key={`mob-c-${c.id}`} style={{
+                        background: 'rgba(255,255,255,0.03)',
+                        border: '1px solid rgba(255,255,255,0.07)',
+                        borderRadius: '12px',
+                        overflow: 'hidden'
+                      }}>
+                        {/* Header (Título) */}
+                        <div
+                          onClick={() => setExpandedChampId(isExpanded ? null : c.id)}
+                          style={{
+                            padding: '1rem', display: 'flex', alignItems: 'center', justifyContent: 'space-between',
+                            cursor: 'pointer', userSelect: 'none'
+                          }}
+                        >
+                          <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                            <span style={{ color: '#555', fontSize: '0.8rem' }}>#{i + 1}</span>
+                            <span style={{ color: '#e2e8f0', fontWeight: '600', fontSize: '0.95rem' }}>
+                              {c.nome}
+                            </span>
+                          </div>
+                          <ChevronDown size={18} color="#888" style={{ transform: isExpanded ? 'rotate(180deg)' : 'none', transition: 'transform 0.2s' }} />
+                        </div>
+
+                        {/* Body (Detalhes) */}
+                        {isExpanded && (
+                          <div style={{
+                            padding: '1rem', borderTop: '1px solid rgba(255,255,255,0.05)',
+                            display: 'flex', flexDirection: 'column', gap: '1rem',
+                            background: 'rgba(0,0,0,0.1)'
+                          }}>
+                            
+                            <div style={{ display: 'grid', gridTemplateColumns: '1fr', gap: '0.75rem' }}>
+                              <div style={{ display: 'flex', flexDirection: 'column' }}>
+                                <span style={{ fontSize: '0.75rem', color: '#888', textTransform: 'uppercase' }}>Criador</span>
+                                <span style={{ color: '#e2e8f0', fontSize: '0.9rem' }}>{c.criador?.nome || '—'}</span>
+                                <span style={{ color: '#94a3b8', fontSize: '0.8rem' }}>{c.criador?.email}</span>
+                              </div>
+                              
+                              <div style={{ display: 'flex', flexDirection: 'column' }}>
+                                <span style={{ fontSize: '0.75rem', color: '#888', textTransform: 'uppercase' }}>Tipo de Dança</span>
+                                <span style={{ color: '#e2e8f0', fontSize: '0.9rem' }}>{c.tipo_danca || '—'}</span>
+                              </div>
+                              
+                              <div style={{ display: 'flex', flexDirection: 'column' }}>
+                                <span style={{ fontSize: '0.75rem', color: '#888', textTransform: 'uppercase' }}>Data</span>
+                                <span style={{ color: '#e2e8f0', fontSize: '0.9rem' }}>{formatDate(c.data)}</span>
+                              </div>
+                              
+                              <div style={{ display: 'flex', flexDirection: 'column' }}>
+                                <span style={{ fontSize: '0.75rem', color: '#888', textTransform: 'uppercase' }}>Local</span>
+                                <span style={{ color: '#e2e8f0', fontSize: '0.9rem' }}>{c.local || '—'}</span>
+                              </div>
+                            </div>
+                            
+                            {/* Ações */}
+                            <div style={{ display: 'flex', flexDirection: 'column', marginTop: '0.5rem' }}>
+                              <button
+                                onClick={() => setConfirm({ type: 'championship', id: c.id, nome: c.nome })}
+                                style={{
+                                  background: 'rgba(239,68,68,0.1)', border: '1px solid rgba(239,68,68,0.25)',
+                                  borderRadius: '8px', padding: '0.6rem', cursor: 'pointer', color: '#f87171',
+                                  display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.35rem',
+                                  fontSize: '0.85rem', fontWeight: '600'
+                                }}
+                              >
+                                <Trash2 size={15} /> Deletar Campeonato
+                              </button>
+                            </div>
+
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
                 {campeonatos.length === 0 && (
                   <div style={{ textAlign: 'center', padding: '3rem', color: '#555' }}>Nenhum campeonato encontrado.</div>
                 )}
@@ -963,8 +1236,10 @@ export default function AdminPanel({ navigateTo }) {
                 background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.07)',
                 borderRadius: '16px', overflow: 'hidden'
               }}>
-                <table style={{ width: '100%', borderCollapse: 'collapse' }}>
-                  <thead>
+                {/* View Desktop - Tabela */}
+                <div className="desktop-table-container">
+                  <table style={{ width: '100%', borderCollapse: 'collapse' }}>
+                    <thead>
                     <tr style={{ background: 'rgba(245,158,11,0.08)', borderBottom: '1px solid rgba(255,255,255,0.07)' }}>
                       {['#', 'Nome', 'Criador', 'Status', 'Campeonatos', 'Início', 'Fim', 'Ação'].map(h => (
                         <th key={h} style={{ padding: '0.9rem 1rem', textAlign: 'left', fontSize: '0.75rem', color: '#f59e0b', letterSpacing: '0.08em', textTransform: 'uppercase', fontWeight: '700' }}>{h}</th>
@@ -1017,6 +1292,99 @@ export default function AdminPanel({ navigateTo }) {
                     ))}
                   </tbody>
                 </table>
+                </div>
+
+                {/* View Mobile - Accordion */}
+                <div className="mobile-accordion-container" style={{ padding: '0.75rem', gap: '0.75rem' }}>
+                  {ligas.map((l, i) => {
+                    const isExpanded = expandedLeagueId === l.id;
+
+                    return (
+                      <div key={`mob-l-${l.id}`} style={{
+                        background: 'rgba(255,255,255,0.03)',
+                        border: '1px solid rgba(255,255,255,0.07)',
+                        borderRadius: '12px',
+                        overflow: 'hidden'
+                      }}>
+                        {/* Header (Título) */}
+                        <div
+                          onClick={() => setExpandedLeagueId(isExpanded ? null : l.id)}
+                          style={{
+                            padding: '1rem', display: 'flex', alignItems: 'center', justifyContent: 'space-between',
+                            cursor: 'pointer', userSelect: 'none'
+                          }}
+                        >
+                          <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                            <span style={{ color: '#555', fontSize: '0.8rem' }}>#{i + 1}</span>
+                            <span style={{ color: '#e2e8f0', fontWeight: '600', fontSize: '0.95rem' }}>
+                              {l.nome}
+                            </span>
+                          </div>
+                          <ChevronDown size={18} color="#888" style={{ transform: isExpanded ? 'rotate(180deg)' : 'none', transition: 'transform 0.2s' }} />
+                        </div>
+
+                        {/* Body (Detalhes) */}
+                        {isExpanded && (
+                          <div style={{
+                            padding: '1rem', borderTop: '1px solid rgba(255,255,255,0.05)',
+                            display: 'flex', flexDirection: 'column', gap: '1rem',
+                            background: 'rgba(0,0,0,0.1)'
+                          }}>
+                            
+                            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                                <span style={{
+                                    backgroundColor: l.status === 'ativa' ? '#064e3b' : '#1e293b',
+                                    color: l.status === 'ativa' ? '#34d399' : '#94a3b8',
+                                    padding: '2px 8px', borderRadius: '20px',
+                                    fontSize: '0.72rem', fontWeight: '700', textTransform: 'uppercase'
+                                }}>
+                                    {l.status || '—'}
+                                </span>
+                                <span style={{ fontSize: '0.8rem', color: '#888' }}>
+                                    Campeonatos: <strong style={{ color: '#e2e8f0' }}>{l.campeonatosVinculados?.length || 0}</strong>
+                                </span>
+                            </div>
+
+                            <div style={{ display: 'grid', gridTemplateColumns: '1fr', gap: '0.75rem' }}>
+                              <div style={{ display: 'flex', flexDirection: 'column' }}>
+                                <span style={{ fontSize: '0.75rem', color: '#888', textTransform: 'uppercase' }}>Criador</span>
+                                <span style={{ color: '#e2e8f0', fontSize: '0.9rem' }}>{l.criadorLiga?.nome || '—'}</span>
+                                <span style={{ color: '#94a3b8', fontSize: '0.8rem' }}>{l.criadorLiga?.email}</span>
+                              </div>
+                              
+                              <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                                  <div style={{ display: 'flex', flexDirection: 'column' }}>
+                                    <span style={{ fontSize: '0.75rem', color: '#888', textTransform: 'uppercase' }}>Início</span>
+                                    <span style={{ color: '#e2e8f0', fontSize: '0.9rem' }}>{formatDate(l.data_inicio)}</span>
+                                  </div>
+                                  <div style={{ display: 'flex', flexDirection: 'column' }}>
+                                    <span style={{ fontSize: '0.75rem', color: '#888', textTransform: 'uppercase' }}>Fim</span>
+                                    <span style={{ color: '#e2e8f0', fontSize: '0.9rem' }}>{formatDate(l.data_fim)}</span>
+                                  </div>
+                              </div>
+                            </div>
+                            
+                            {/* Ações */}
+                            <div style={{ display: 'flex', flexDirection: 'column', marginTop: '0.5rem' }}>
+                              <button
+                                onClick={() => setConfirm({ type: 'league', id: l.id, nome: l.nome })}
+                                style={{
+                                  background: 'rgba(239,68,68,0.1)', border: '1px solid rgba(239,68,68,0.25)',
+                                  borderRadius: '8px', padding: '0.6rem', cursor: 'pointer', color: '#f87171',
+                                  display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.35rem',
+                                  fontSize: '0.85rem', fontWeight: '600'
+                                }}
+                              >
+                                <Trash2 size={15} /> Deletar Liga
+                              </button>
+                            </div>
+
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
                 {ligas.length === 0 && (
                   <div style={{ textAlign: 'center', padding: '3rem', color: '#555' }}>Nenhuma liga encontrada.</div>
                 )}
@@ -1079,8 +1447,10 @@ export default function AdminPanel({ navigateTo }) {
 
                 {/* Tabela de logs */}
                 <div style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.07)', borderRadius: '16px', overflow: 'hidden' }}>
-                  <table style={{ width: '100%', borderCollapse: 'collapse' }}>
-                    <thead>
+                  {/* View Desktop - Tabela */}
+                  <div className="desktop-table-container">
+                    <table style={{ width: '100%', borderCollapse: 'collapse' }}>
+                      <thead>
                       <tr style={{ background: 'rgba(245,158,11,0.08)', borderBottom: '1px solid rgba(255,255,255,0.07)' }}>
                         {['Data / Hora', 'Usuário', 'Role', 'Ação', 'Entidade', 'IP'].map(h => (
                           <th key={h} style={{ padding: '0.8rem 1rem', textAlign: 'left', fontSize: '0.75rem', color: '#f59e0b', letterSpacing: '0.08em', textTransform: 'uppercase', fontWeight: '700' }}>{h}</th>
@@ -1114,6 +1484,67 @@ export default function AdminPanel({ navigateTo }) {
                       ))}
                     </tbody>
                   </table>
+                  </div>
+
+                  {/* View Mobile - Accordion */}
+                  <div className="mobile-accordion-container" style={{ padding: '0.75rem', gap: '0.75rem' }}>
+                    {logs.map((lg) => {
+                      const isExpanded = expandedLogId === lg.id;
+
+                      return (
+                        <div key={`mob-lg-${lg.id}`} style={{
+                          background: 'rgba(255,255,255,0.03)',
+                          border: '1px solid rgba(255,255,255,0.07)',
+                          borderRadius: '12px',
+                          overflow: 'hidden'
+                        }}>
+                          {/* Header (Título) */}
+                          <div
+                            onClick={() => setExpandedLogId(isExpanded ? null : lg.id)}
+                            style={{
+                              padding: '1rem', display: 'flex', alignItems: 'center', justifyContent: 'space-between',
+                              cursor: 'pointer', userSelect: 'none'
+                            }}
+                          >
+                            <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                              <span style={{ background: 'rgba(245,158,11,0.12)', color: '#ffb300', border: '1px solid rgba(245,158,11,0.3)', padding: '2px 6px', borderRadius: '4px', fontSize: '0.7rem', fontWeight: '700', fontFamily: 'var(--font-mono)' }}>
+                                {lg.action}
+                              </span>
+                              <span style={{ color: '#e2e8f0', fontWeight: '600', fontSize: '0.85rem' }}>
+                                {lg.usuario_nome || 'Anônimo'}
+                              </span>
+                            </div>
+                            <ChevronDown size={18} color="#888" style={{ transform: isExpanded ? 'rotate(180deg)' : 'none', transition: 'transform 0.2s' }} />
+                          </div>
+
+                          {/* Body (Detalhes) */}
+                          {isExpanded && (
+                            <div style={{
+                              padding: '1rem', borderTop: '1px solid rgba(255,255,255,0.05)',
+                              display: 'flex', flexDirection: 'column', gap: '0.85rem',
+                              background: 'rgba(0,0,0,0.1)'
+                            }}>
+                              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                                {lg.usuario_role ? <RoleBadge role={lg.usuario_role} /> : <span style={{ color: '#555', fontSize: '0.75rem' }}>—</span>}
+                                <span style={{ color: '#94a3b8', fontSize: '0.75rem' }}>{new Date(lg.created_at).toLocaleString('pt-BR')}</span>
+                              </div>
+
+                              <div style={{ display: 'grid', gridTemplateColumns: '1fr', gap: '0.5rem', background: 'rgba(255,255,255,0.02)', padding: '0.75rem', borderRadius: '8px' }}>
+                                <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                                  <span style={{ fontSize: '0.7rem', color: '#888', textTransform: 'uppercase' }}>Entidade</span>
+                                  <span style={{ color: '#e2e8f0', fontSize: '0.8rem' }}>{lg.entity_type ? `${lg.entity_type} ${lg.entity_id ? `#${lg.entity_id}` : ''}` : '—'}</span>
+                                </div>
+                                <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                                  <span style={{ fontSize: '0.7rem', color: '#888', textTransform: 'uppercase' }}>IP</span>
+                                  <span style={{ color: '#64748b', fontSize: '0.8rem', fontFamily: 'var(--font-mono)' }}>{lg.ip || '—'}</span>
+                                </div>
+                              </div>
+                            </div>
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
                   {logs.length === 0 && !logsLoading && (
                     <div style={{ textAlign: 'center', padding: '3rem', color: '#555' }}>Nenhum log de atividade encontrado.</div>
                   )}

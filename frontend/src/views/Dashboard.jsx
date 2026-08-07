@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { useAuth } from '../context/AuthContext';
-import { Plus, Calendar, MapPin, Award, LogOut, Edit, Trophy, Users, Send, Check, X, Clock, Star, Layers, Shield } from 'lucide-react';
+import { Plus, Calendar, MapPin, Award, LogOut, Edit, Trophy, Users, Send, Check, X, Clock, Star, Layers, Shield, Menu } from 'lucide-react';
 import { useModal } from '../context/ModalContext';
 import { getApiBaseUrl } from '../utils/apiConfig';
 import { getImgUrl } from '../utils/imageUrl';
@@ -9,6 +9,7 @@ export default function Dashboard({ navigateTo }) {
   const { user, setUser, token, logout } = useAuth();
   const { showAlert } = useModal();
   const [campeonatos, setCampeonatos] = useState([]);
+  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   
   // Profile edit states
   const [showEditProfileModal, setShowEditProfileModal] = useState(false);
@@ -473,29 +474,42 @@ export default function Dashboard({ navigateTo }) {
               Logado como: <strong>{user?.nome}</strong> ({user?.email}) | Perfil: <strong style={{ textTransform: 'uppercase' }}>{user?.role}</strong>
             </p>
           </div>
-          <div style={{ display: 'flex', gap: '0.75rem', marginLeft: 'auto' }}>
-            {/* Botão Painel Admin — superadmin vendo o painel de participante */}
-            {user?.role === 'superadmin' && (
-              <button
-                onClick={() => navigateTo('#admin')}
-                style={{
-                  display: 'flex', gap: '6px', alignItems: 'center',
-                  background: 'linear-gradient(135deg, rgba(245,158,11,0.2), rgba(217,119,6,0.15))',
-                  border: '1px solid rgba(245,158,11,0.5)',
-                  borderRadius: '8px', padding: '0.45rem 1rem',
-                  color: '#f59e0b', cursor: 'pointer', fontWeight: '700',
-                  fontSize: '0.85rem'
-                }}
+          <div className="dashboard-header-right" style={{ marginLeft: 'auto' }}>
+            <div>
+              <button 
+                className="mobile-menu-toggle" 
+                onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
               >
-                <Shield size={15} /> Painel Admin
+                {isMobileMenuOpen ? <X size={24} /> : <Menu size={24} />}
               </button>
-            )}
-            <button onClick={handleOpenEditProfile} className="btn btn-secondary" style={{ display: 'flex', gap: '4px', alignItems: 'center' }}>
-              <Edit size={16} /> Editar Perfil
-            </button>
-            <button onClick={logout} className="btn btn-secondary">
-              <LogOut size={16} /> Sair
-            </button>
+            </div>
+            <div className={`action-buttons ${isMobileMenuOpen ? 'open' : ''}`}>
+              {/* Botão Painel Admin — superadmin vendo o painel de participante */}
+              {user?.role === 'superadmin' && (
+                <button
+                  onClick={() => navigateTo('#admin')}
+                  className="btn"
+                  style={{
+                    display: 'flex', gap: '6px', alignItems: 'center',
+                    background: 'linear-gradient(135deg, rgba(245,158,11,0.2), rgba(217,119,6,0.15))',
+                    border: '1px solid rgba(245,158,11,0.5)',
+                    borderRadius: '6px', padding: '0.5rem 1rem',
+                    color: '#f59e0b', cursor: 'pointer', fontWeight: '600',
+                    fontSize: '0.85rem', transition: 'all 0.2s', flex: '1 1 auto', justifyContent: 'center'
+                  }}
+                  onMouseOver={e => e.currentTarget.style.background = 'linear-gradient(135deg, rgba(245,158,11,0.35), rgba(217,119,6,0.25))'}
+                  onMouseOut={e => e.currentTarget.style.background = 'linear-gradient(135deg, rgba(245,158,11,0.2), rgba(217,119,6,0.15))'}
+                >
+                  <Shield size={15} /> Painel Admin
+                </button>
+              )}
+              <button onClick={handleOpenEditProfile} className="btn btn-secondary" style={{ display: 'flex', gap: '6px', alignItems: 'center', padding: '0.5rem 1rem', borderRadius: '6px', flex: '1 1 auto', justifyContent: 'center' }}>
+                <Edit size={16} /> Editar Perfil
+              </button>
+              <button onClick={logout} className="btn btn-secondary" style={{ display: 'flex', gap: '6px', alignItems: 'center', padding: '0.5rem 1rem', borderRadius: '6px', flex: '1 1 auto', justifyContent: 'center' }}>
+                <LogOut size={16} /> Sair
+              </button>
+            </div>
           </div>
         </header>
 
@@ -1133,42 +1147,60 @@ export default function Dashboard({ navigateTo }) {
             Logado como: <strong>{user?.nome}</strong> ({user?.email})
           </p>
         </div>
-        <div style={{ display: 'flex', gap: '0.75rem', marginLeft: 'auto', alignItems: 'center' }}>
-          {/* Botão Painel Admin — apenas superadmin */}
-          {user?.role === 'superadmin' && (
-            <button
-              onClick={() => navigateTo('#admin')}
-              style={{
-                display: 'flex', gap: '6px', alignItems: 'center',
-                background: 'linear-gradient(135deg, rgba(245,158,11,0.2), rgba(217,119,6,0.15))',
-                border: '1px solid rgba(245,158,11,0.5)',
-                borderRadius: '8px', padding: '0.45rem 1rem',
-                color: '#f59e0b', cursor: 'pointer', fontWeight: '700',
-                fontSize: '0.85rem', transition: 'all 0.2s'
-              }}
-              onMouseOver={e => e.currentTarget.style.background = 'linear-gradient(135deg, rgba(245,158,11,0.35), rgba(217,119,6,0.25))'}
-              onMouseOut={e => e.currentTarget.style.background = 'linear-gradient(135deg, rgba(245,158,11,0.2), rgba(217,119,6,0.15))'}
+        <div className="dashboard-header-right" style={{ marginLeft: 'auto' }}>
+          <div>
+            <button 
+              className="mobile-menu-toggle" 
+              onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
             >
-              <Shield size={15} /> Painel Admin
+              {isMobileMenuOpen ? <X size={24} /> : <Menu size={24} />}
             </button>
-          )}
-          <button
-            onClick={handleOpenEditProfile}
-            className="btn btn-secondary"
-            style={{ display: 'flex', gap: '4px', alignItems: 'center' }}
-          >
-            <Edit size={16} /> Editar Perfil
-          </button>
-          <button
-            onClick={handleNovoCampeonato}
-            className="btn btn-primary"
-            style={{ display: 'flex', gap: '4px', alignItems: 'center' }}
-          >
-            <Plus size={18} /> Novo Campeonato
-          </button>
-          <button onClick={logout} className="btn btn-secondary" style={{ display: 'flex', gap: '4px', alignItems: 'center' }}>
-            <LogOut size={16} /> Sair
-          </button>
+          </div>
+          <div className={`action-buttons ${isMobileMenuOpen ? 'open' : ''}`}>
+            {/* Botão Painel Admin — apenas superadmin */}
+            {user?.role === 'superadmin' && (
+              <button
+                onClick={() => navigateTo('#admin')}
+                className="btn"
+                style={{
+                  display: 'flex', gap: '6px', alignItems: 'center',
+                  background: 'linear-gradient(135deg, rgba(245,158,11,0.2), rgba(217,119,6,0.15))',
+                  border: '1px solid rgba(245,158,11,0.5)',
+                  borderRadius: '6px', padding: '0.5rem 1rem',
+                  color: '#f59e0b', cursor: 'pointer', fontWeight: '600',
+                  fontSize: '0.85rem', transition: 'all 0.2s', flex: '1 1 auto', justifyContent: 'center'
+                }}
+                onMouseOver={e => e.currentTarget.style.background = 'linear-gradient(135deg, rgba(245,158,11,0.35), rgba(217,119,6,0.25))'}
+                onMouseOut={e => e.currentTarget.style.background = 'linear-gradient(135deg, rgba(245,158,11,0.2), rgba(217,119,6,0.15))'}
+              >
+                <Shield size={15} /> Painel Admin
+              </button>
+            )}
+            <button
+              onClick={handleOpenEditProfile}
+              className="btn btn-secondary"
+              style={{ display: 'flex', gap: '6px', alignItems: 'center', padding: '0.5rem 1rem', borderRadius: '6px', flex: '1 1 auto', justifyContent: 'center' }}
+            >
+              <Edit size={16} /> Editar Perfil
+            </button>
+            <button
+              onClick={handleNovoCampeonato}
+              className="btn btn-primary"
+              style={{ display: 'flex', gap: '6px', alignItems: 'center', padding: '0.5rem 1rem', borderRadius: '6px', flex: '1 1 auto', justifyContent: 'center' }}
+            >
+              <Plus size={18} /> Novo Campeonato
+            </button>
+            <button
+              onClick={handleNovaLiga}
+              className="btn btn-primary"
+              style={{ display: 'flex', gap: '6px', alignItems: 'center', padding: '0.5rem 1rem', borderRadius: '6px', flex: '1 1 auto', justifyContent: 'center' }}
+            >
+              <Plus size={18} /> Nova Liga
+            </button>
+            <button onClick={logout} className="btn btn-secondary" style={{ display: 'flex', gap: '6px', alignItems: 'center', padding: '0.5rem 1rem', borderRadius: '6px', flex: '1 1 auto', justifyContent: 'center' }}>
+              <LogOut size={16} /> Sair
+            </button>
+          </div>
         </div>
       </header>
 
@@ -1422,13 +1454,6 @@ export default function Dashboard({ navigateTo }) {
             <Layers size={20} style={{ display: 'inline', verticalAlign: 'middle', marginRight: '0.5rem' }} />
             SUAS LIGAS
           </h3>
-          <button
-            onClick={handleNovaLiga}
-            className="btn btn-primary"
-            style={{ display: 'flex', gap: '4px', alignItems: 'center', fontSize: '0.8rem' }}
-          >
-            <Plus size={16} /> Nova Liga
-          </button>
         </div>
 
         {/* Create League Form */}

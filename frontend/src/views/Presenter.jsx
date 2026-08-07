@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { useSocket } from '../context/SocketContext';
-import { Play, Pause, List, Eye, Music, SkipForward, ArrowLeft, Trophy, ShieldAlert, Users, Award, Clock, ChevronRight, User, Activity, RefreshCw, Check, Video, VideoOff, AlertTriangle } from 'lucide-react';
+import { Play, Pause, List, Eye, Music, SkipForward, ArrowLeft, Trophy, ShieldAlert, Users, Award, Clock, ChevronRight, User, Activity, RefreshCw, Check, Video, VideoOff, AlertTriangle, Menu, X, Square, Star } from 'lucide-react';
 import ConfirmModal from '../components/ConfirmModal';
 import { useModal } from '../context/ModalContext';
 import SponsorHeaderSlider from '../components/SponsorHeaderSlider';
@@ -27,6 +27,7 @@ export default function Presenter({ championshipId, navigateTo }) {
 
   // Active Tab for Battles Sidebar ('eliminatoria' or 'chaves')
   const [activeTab, setActiveTab] = useState('eliminatoria');
+  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
 
   // Control Form state
   const [roundNumber, setRoundNumber] = useState(1);
@@ -474,14 +475,28 @@ export default function Presenter({ championshipId, navigateTo }) {
   return (
     <div style={{ padding: '2rem 1.5rem', maxWidth: '1280px', margin: '0 auto' }}>
       
-      {/* Navigation */}
-      <button
-        onClick={() => navigateTo(`championship/${championshipId}`)}
-        className="btn btn-secondary"
-        style={{ marginBottom: '1.5rem' }}
-      >
-        <ArrowLeft size={16} /> Voltar ao Campeonato
-      </button>
+      <div className="dashboard-header-right" style={{ marginBottom: '1.5rem', width: '100%', alignItems: 'flex-end', display: 'flex', flexDirection: 'column' }}>
+        <div>
+          <button 
+            className="mobile-menu-toggle" 
+            onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
+          >
+            {isMobileMenuOpen ? <X size={24} /> : <Menu size={24} />}
+          </button>
+        </div>
+        <div className={`action-buttons ${isMobileMenuOpen ? 'open' : ''}`} style={{ alignSelf: 'flex-end' }}>
+          <button
+            onClick={() => navigateTo(`championship/${championshipId}`)}
+            className="btn btn-secondary"
+            style={{ padding: '0.5rem 1rem' }}
+          >
+            <ArrowLeft size={16} /> Voltar ao Campeonato
+          </button>
+          <button onClick={fetchBattles} className="btn btn-secondary" style={{ padding: '0.5rem 1rem' }}>
+            <RefreshCw size={14} /> Atualizar Tudo
+          </button>
+        </div>
+      </div>
 
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '2rem', flexWrap: 'wrap', gap: '1rem' }}>
         <div>
@@ -494,9 +509,6 @@ export default function Presenter({ championshipId, navigateTo }) {
         </div>
         <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
           <SponsorHeaderSlider sponsors={camp?.patrocinadoresVinculados} intervalSeconds={camp?.tempo_slider_patrocinadores || 5} />
-          <button onClick={fetchBattles} className="btn btn-secondary" style={{ padding: '0.5rem 1rem', fontSize: '0.85rem' }}>
-            <RefreshCw size={14} /> Atualizar Tudo
-          </button>
         </div>
       </div>
 
