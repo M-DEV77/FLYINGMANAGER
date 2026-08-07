@@ -277,9 +277,9 @@ class AuthController {
         include: [{
           model: Usuario,
           as: 'solicitanteCreator',
-          attributes: ['id', 'nome', 'email', 'role', 'telefone', 'createdAt']
+          attributes: ['id', 'nome', 'email', 'role', 'telefone', 'created_at']
         }],
-        order: [['createdAt', 'DESC']]
+        order: [['created_at', 'DESC']]
       });
       return res.json(solicitacoes);
     } catch (error) {

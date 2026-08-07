@@ -1,3 +1,4 @@
 1. 2026-08-07 14:08 - Versão incrementada para ver 0.06. Histórico anterior movido para historico.md.
 2. 2026-08-07 14:12 - Ajuste de responsividade no Presenter.jsx, empilhando verticalmente os botões de controle de fase (Gerar Batalhas, Avançar Vencedores, etc) em dispositivos móveis.
 3. 2026-08-07 14:19 - Atualizado o perfil do usuário no Dashboard para mostrar todos os seus dados cadastrais através de um grid contendo Nome, Email, Telefone, Endereço, Idade, Altura, Peso, Crew e Nacionalidade, e o plano de assinatura em formato de badge.
+4. 2026-08-07 14:25 - Correção de erro SQL (SQLITE_ERROR: no such column) no AuthController ao listar solicitações de creator, alterando o atributo consultado de 'createdAt' para 'created_at'.
