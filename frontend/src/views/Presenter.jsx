@@ -591,59 +591,62 @@ export default function Presenter({ championshipId, navigateTo }) {
         {/* Left Side: Battles Sidebar */}
         <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
           
-          {/* Phase tab select */}
-          <div className="card" style={{ padding: '1rem' }}>
-            <h3 style={{ fontFamily: 'var(--font-mono)', fontSize: '1rem', marginBottom: '0.75rem', display: 'flex', gap: '4px', alignItems: 'center' }}>
-              <List size={16} /> SELECIONAR FASE
-            </h3>
+          {/* Combined Left Sidebar Card */}
+          <div className="card" style={{ display: 'flex', flexDirection: 'column', maxHeight: '75vh', padding: 0, overflow: 'hidden' }}>
             
-            <div style={{ display: 'flex', gap: '0.5rem' }}>
-              <button
-                onClick={() => {
-                  setActiveTab('eliminatoria');
-                  // Auto select first battle in list
-                  const el = battles.find(b => b.fase === 'eliminatoria');
-                  if (el) setActiveBattleId(el.id);
-                }}
-                className="btn"
-                style={{
-                  flex: 1,
-                  padding: '0.5rem',
-                  fontSize: '0.8rem',
-                  backgroundColor: activeTab === 'eliminatoria' ? 'var(--text-primary)' : 'var(--bg-secondary)',
-                  color: activeTab === 'eliminatoria' ? 'var(--bg-primary)' : 'var(--text-primary)',
-                  border: '1px solid var(--border-medium)'
-                }}
-              >
-                Eliminatórias
-              </button>
-              <button
-                onClick={() => {
-                  setActiveTab('chaves');
-                  // Auto select first battle in list
-                  const ch = battles.find(b => b.fase === 'chaves');
-                  if (ch) setActiveBattleId(ch.id);
-                }}
-                className="btn"
-                style={{
-                  flex: 1,
-                  padding: '0.5rem',
-                  fontSize: '0.8rem',
-                  backgroundColor: activeTab === 'chaves' ? 'var(--text-primary)' : 'var(--bg-secondary)',
-                  color: activeTab === 'chaves' ? 'var(--bg-primary)' : 'var(--text-primary)',
-                  border: '1px solid var(--border-medium)'
-                }}
-              >
-                Playoffs (Chaves)
-              </button>
+            {/* Phase tab select */}
+            <div style={{ padding: '1.25rem 1.25rem 1rem', borderBottom: '1px solid var(--border-medium)', backgroundColor: 'var(--bg-card)' }}>
+              <h3 style={{ fontFamily: 'var(--font-mono)', fontSize: '1rem', marginBottom: '0.75rem', display: 'flex', gap: '4px', alignItems: 'center' }}>
+                <List size={16} /> SELECIONAR FASE
+              </h3>
+              
+              <div style={{ display: 'flex', gap: '0.5rem' }}>
+                <button
+                  onClick={() => {
+                    setActiveTab('eliminatoria');
+                    // Auto select first battle in list
+                    const el = battles.find(b => b.fase === 'eliminatoria');
+                    if (el) setActiveBattleId(el.id);
+                  }}
+                  className="btn"
+                  style={{
+                    flex: 1,
+                    padding: '0.5rem',
+                    fontSize: '0.8rem',
+                    backgroundColor: activeTab === 'eliminatoria' ? 'var(--text-primary)' : 'var(--bg-secondary)',
+                    color: activeTab === 'eliminatoria' ? 'var(--bg-primary)' : 'var(--text-primary)',
+                    border: '1px solid var(--border-medium)'
+                  }}
+                >
+                  Eliminatórias
+                </button>
+                <button
+                  onClick={() => {
+                    setActiveTab('chaves');
+                    // Auto select first battle in list
+                    const ch = battles.find(b => b.fase === 'chaves');
+                    if (ch) setActiveBattleId(ch.id);
+                  }}
+                  className="btn"
+                  style={{
+                    flex: 1,
+                    padding: '0.5rem',
+                    fontSize: '0.8rem',
+                    backgroundColor: activeTab === 'chaves' ? 'var(--text-primary)' : 'var(--bg-secondary)',
+                    color: activeTab === 'chaves' ? 'var(--bg-primary)' : 'var(--text-primary)',
+                    border: '1px solid var(--border-medium)'
+                  }}
+                >
+                  Playoffs (Chaves)
+                </button>
+              </div>
             </div>
-          </div>
 
-          {/* Battles List container */}
-          <div className="card" style={{ maxHeight: '60vh', overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
-            <h4 style={{ fontFamily: 'var(--font-mono)', fontSize: '0.9rem', borderBottom: '1px solid var(--border-light)', paddingBottom: '0.5rem' }}>
-              BATALHAS ({filteredBattles.length})
-            </h4>
+            {/* Battles List container */}
+            <div style={{ overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: '0.75rem', padding: '1.25rem', flex: 1 }}>
+              <h4 style={{ fontFamily: 'var(--font-mono)', fontSize: '0.9rem', borderBottom: '1px solid var(--border-light)', paddingBottom: '0.5rem' }}>
+                BATALHAS ({filteredBattles.length})
+              </h4>
 
             {filteredBattles.length === 0 ? (
               <p style={{ fontSize: '0.8rem', color: 'var(--text-muted)', textAlign: 'center', padding: '2rem 1rem' }}>
@@ -699,8 +702,8 @@ export default function Presenter({ championshipId, navigateTo }) {
               })
             )}
           </div>
-          
         </div>
+      </div>
 
         {/* Right Side: Main Controls & Scores */}
         <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
