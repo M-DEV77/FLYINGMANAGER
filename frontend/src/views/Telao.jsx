@@ -1674,13 +1674,13 @@ export default function Telao({ championshipId }) {
 
                     {/* VS Center (Clash Impact Animation) */}
                     <div style={{
-                      fontSize: '2.2rem',
+                      fontSize: '2.5rem',
                       fontWeight: '900',
                       color: '#ffb300',
                       fontFamily: 'var(--font-mono)',
                       backgroundColor: '#0a0a0a',
-                      width: '70px',
-                      height: '70px',
+                      width: '90px',
+                      height: '90px',
                       borderRadius: '50%',
                       display: 'flex',
                       justifyContent: 'center',

@@ -4,3 +4,4 @@
 4. 2026-08-07 14:25 - Correção de erro SQL (SQLITE_ERROR: no such column) no AuthController ao listar solicitações de creator, alterando o atributo consultado de 'createdAt' para 'created_at'.
 5. 2026-08-07 14:34 - Aumentado o tamanho dos botões (thumbs) dos inputs range (sliders) e a espessura da barra no CSS global (index.css) para melhorar a usabilidade em dispositivos móveis, facilitando o toque.
 6. 2026-08-07 14:47 - Adicionado controle customizável de tamanho, formato (redondo/quadrado) e borda do avatar dos dançarinos na tela principal (Telão). Configurações inseridas no painel do Presenter.
+7. 2026-08-07 14:54 - Aumentado o ícone 'VS' no meio dos avatares (no Telão) para ter mais espaçamento (padding) e destacar mais o embate.
