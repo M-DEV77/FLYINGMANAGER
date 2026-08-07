@@ -268,6 +268,12 @@ module.exports = (io) => {
       console.log(`Championship ${championshipId} avatar style updated: size=${size}, shape=${shape}, border=${border}`);
     });
 
+    // Stop timer (Presenter -> Telão)
+    socket.on('stop_timer', ({ championshipId }) => {
+      io.to(`championship_${championshipId}`).emit('timer_stopped');
+      console.log(`Championship ${championshipId} timer stopped (reset to 0)`);
+    });
+
     socket.on('disconnect', () => {
       console.log(`Socket disconnected: ${socket.id}`);
     });

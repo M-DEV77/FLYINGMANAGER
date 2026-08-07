@@ -343,6 +343,9 @@ export default function Presenter({ championshipId, navigateTo }) {
       });
 
       if (res.ok) {
+        if (socket) {
+          socket.emit('stop_timer', { championshipId });
+        }
         fetchBattles();
       } else {
         showAlert('ERRO', 'Erro ao finalizar batalha.');

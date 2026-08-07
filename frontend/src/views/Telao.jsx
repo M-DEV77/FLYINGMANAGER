@@ -242,6 +242,12 @@ export default function Telao({ championshipId }) {
       if (border !== undefined) setAvatarBorder(border);
     });
 
+    // Timer stopped by Presenter (Encerrar Batalha)
+    socket.on('timer_stopped', () => {
+      setTimer(0);
+      if (timerIntervalRef.current) clearInterval(timerIntervalRef.current);
+    });
+
     // MC view update
     socket.on('telao_view_changed', ({ viewMode: newMode, activeBattleId }) => {
       setViewMode(newMode);
