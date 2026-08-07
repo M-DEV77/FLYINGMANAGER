@@ -1517,7 +1517,7 @@ export default function Dashboard({ navigateTo }) {
           ))}
         </div>
       )}
-        </div>
+        </>
       )}
 
       {/* Leagues Section */}
