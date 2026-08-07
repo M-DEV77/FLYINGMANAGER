@@ -1816,60 +1816,110 @@ export default function Telao({ championshipId }) {
               RESULTADO DOS JURADOS
             </h2>
             
-            {/* Dancer Names Legend Header */}
-            <div style={{ display: 'flex', gap: '3rem', marginBottom: '2.5rem', justifyContent: 'center', alignItems: 'center' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', backgroundColor: 'rgba(0,0,0,0.6)', padding: '0.6rem 1.25rem', borderRadius: '30px', border: `2px solid ${camp?.cor_lado_a || '#ff9500'}` }}>
-                <div style={{ width: '18px', height: '18px', borderRadius: '4px', backgroundColor: camp?.cor_lado_a || '#ff9500' }} />
-                <span style={{ fontSize: '1.25rem', fontWeight: 'bold', color: '#fff' }}>
-                  {activeBattle.competidores?.[0]?.nome_artistico || activeBattle.competidores?.[0]?.detalhesUsuario?.nome || 'Lado A'}
-                </span>
-              </div>
-              <span style={{ color: 'var(--text-muted)', fontWeight: 'bold', fontSize: '1.2rem' }}>VS</span>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', backgroundColor: 'rgba(0,0,0,0.6)', padding: '0.6rem 1.25rem', borderRadius: '30px', border: `2px solid ${camp?.cor_lado_b || '#007aff'}` }}>
-                <div style={{ width: '18px', height: '18px', borderRadius: '4px', backgroundColor: camp?.cor_lado_b || '#007aff' }} />
-                <span style={{ fontSize: '1.25rem', fontWeight: 'bold', color: '#fff' }}>
-                  {activeBattle.competidores?.[1]?.nome_artistico || activeBattle.competidores?.[1]?.detalhesUsuario?.nome || 'Lado B'}
-                </span>
-              </div>
-            </div>
-
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem', alignItems: 'center', width: '100%', maxWidth: '850px' }}>
               {(() => {
-                const { rounds, judges, matrix } = getGridResults();
+                const { rounds, judges, matrix, colorA, colorB } = getGridResults();
                 if (rounds.length === 0 || judges.length === 0) {
                   return <p style={{ textAlign: 'center', color: 'var(--text-muted)', fontSize: '1.2rem' }}>Nenhum voto registrado ainda.</p>;
                 }
 
+                let pointsA = 0;
+                let pointsB = 0;
+                let tiePoints = 0;
+                rounds.forEach(rNum => {
+                  judges.forEach(jId => {
+                    const color = matrix[rNum]?.[jId];
+                    if (color === colorA) pointsA++;
+                    else if (color === colorB) pointsB++;
+                    else if (color === '#888888') tiePoints++;
+                  });
+                });
+
+                let winnerColor = 'transparent';
+                if (pointsA > pointsB) winnerColor = colorA;
+                else if (pointsB > pointsA) winnerColor = colorB;
+                else if (pointsA === pointsB && (pointsA > 0 || tiePoints > 0)) winnerColor = '#888888';
+
                 return (
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem', width: '100%' }}>
-                    {rounds.map(rNum => (
-                      <div key={rNum} style={{ display: 'flex', alignItems: 'center', width: '100%', justifyContent: 'center' }}>
-                        {/* Rectangles Row (Judges) */}
-                        <div style={{ display: 'flex', gap: '0.75rem', flex: 1, maxWidth: '650px' }}>
-                          {judges.map(jId => {
-                            const color = matrix[rNum]?.[jId] || 'transparent';
-                            return (
-                              <div
-                                key={jId}
-                                style={{
-                                  flex: 1,
-                                  height: '65px',
-                                  backgroundColor: color,
-                                  border: color === 'transparent' ? '2px dashed #444' : '2px solid #000',
-                                  borderRadius: '6px',
-                                  boxShadow: color !== 'transparent' ? '0 4px 12px rgba(0,0,0,0.6)' : 'none',
-                                  transition: 'all 0.3s ease'
-                                }}
-                              />
-                            );
-                          })}
+                  <>
+                    {/* Dancer Names Legend Header with Points */}
+                    <div style={{ display: 'flex', gap: '3rem', marginBottom: '2.5rem', justifyContent: 'center', alignItems: 'center' }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', backgroundColor: 'rgba(0,0,0,0.6)', padding: '0.6rem 1.25rem', borderRadius: '30px', border: `2px solid ${colorA}` }}>
+                        <div style={{ width: '18px', height: '18px', borderRadius: '4px', backgroundColor: colorA }} />
+                        <span style={{ fontSize: '1.25rem', fontWeight: 'bold', color: '#fff' }}>
+                          {activeBattle.competidores?.[0]?.nome_artistico || activeBattle.competidores?.[0]?.detalhesUsuario?.nome || 'Lado A'}
+                        </span>
+                        <span style={{ fontSize: '1.25rem', fontWeight: '900', color: colorA, marginLeft: '0.5rem' }}>({pointsA})</span>
+                      </div>
+                      <span style={{ color: 'var(--text-muted)', fontWeight: 'bold', fontSize: '1.2rem' }}>VS</span>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', backgroundColor: 'rgba(0,0,0,0.6)', padding: '0.6rem 1.25rem', borderRadius: '30px', border: `2px solid ${colorB}` }}>
+                        <span style={{ fontSize: '1.25rem', fontWeight: '900', color: colorB, marginRight: '0.5rem' }}>({pointsB})</span>
+                        <span style={{ fontSize: '1.25rem', fontWeight: 'bold', color: '#fff' }}>
+                          {activeBattle.competidores?.[1]?.nome_artistico || activeBattle.competidores?.[1]?.detalhesUsuario?.nome || 'Lado B'}
+                        </span>
+                        <div style={{ width: '18px', height: '18px', borderRadius: '4px', backgroundColor: colorB }} />
+                      </div>
+                    </div>
+
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem', width: '100%', maxWidth: '850px', alignItems: 'center' }}>
+                      {rounds.map(rNum => (
+                        <div key={rNum} style={{ display: 'flex', alignItems: 'center', width: '100%', justifyContent: 'center' }}>
+                          {/* Rectangles Row (Judges) */}
+                          <div style={{ display: 'flex', gap: '0.75rem', flex: 1, maxWidth: '650px' }}>
+                            {judges.map(jId => {
+                              const color = matrix[rNum]?.[jId] || 'transparent';
+                              return (
+                                <div
+                                  key={jId}
+                                  style={{
+                                    flex: 1,
+                                    height: '65px',
+                                    backgroundColor: color,
+                                    border: color === 'transparent' ? '2px dashed #444' : '2px solid #000',
+                                    borderRadius: '6px',
+                                    boxShadow: color !== 'transparent' ? '0 4px 12px rgba(0,0,0,0.6)' : 'none',
+                                    transition: 'all 0.3s ease'
+                                  }}
+                                />
+                              );
+                            })}
+                          </div>
+                        </div>
+                      ))}
+
+                      {/* Winner Full-Width Thinner Rectangle */}
+                      <div style={{ display: 'flex', alignItems: 'center', width: '100%', justifyContent: 'center', marginTop: '0.5rem' }}>
+                        <div style={{ display: 'flex', flex: 1, maxWidth: '650px' }}>
+                          <div
+                            style={{
+                              flex: 1,
+                              height: '20px',
+                              backgroundColor: winnerColor,
+                              border: winnerColor === 'transparent' ? '2px dashed #444' : '2px solid #000',
+                              borderRadius: '6px',
+                              boxShadow: winnerColor !== 'transparent' ? '0 4px 12px rgba(0,0,0,0.6)' : 'none',
+                              transition: 'all 0.5s ease',
+                              display: 'flex',
+                              alignItems: 'center',
+                              justifyContent: 'center'
+                            }}
+                          >
+                            {winnerColor !== 'transparent' && winnerColor !== '#888888' && (
+                              <span style={{ color: '#000', fontSize: '0.7rem', fontWeight: 'bold', textTransform: 'uppercase', letterSpacing: '2px' }}>
+                                Vencedor
+                              </span>
+                            )}
+                            {winnerColor === '#888888' && (
+                              <span style={{ color: '#000', fontSize: '0.7rem', fontWeight: 'bold', textTransform: 'uppercase', letterSpacing: '2px' }}>
+                                Empate
+                              </span>
+                            )}
+                          </div>
                         </div>
                       </div>
-                    ))}
-                  </div>
+                    </div>
+                  </>
                 );
               })()}
-            </div>
           </div>
         )}
 
