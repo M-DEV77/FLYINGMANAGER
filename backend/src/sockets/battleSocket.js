@@ -262,6 +262,12 @@ module.exports = (io) => {
       console.log(`Championship ${championshipId} background stream: ${enabled ? 'ON' : 'OFF'}`);
     });
 
+    // Avatar styling (Presenter -> Telão)
+    socket.on('update_avatar_style', ({ championshipId, size, shape, border }) => {
+      io.to(`championship_${championshipId}`).emit('avatar_style_updated', { size, shape, border });
+      console.log(`Championship ${championshipId} avatar style updated: size=${size}, shape=${shape}, border=${border}`);
+    });
+
     socket.on('disconnect', () => {
       console.log(`Socket disconnected: ${socket.id}`);
     });

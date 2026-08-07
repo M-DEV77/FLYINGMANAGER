@@ -39,6 +39,11 @@ export default function Presenter({ championshipId, navigateTo }) {
   const [viewMode, setViewMode] = useState('brackets');
   const [bgStreamEnabled, setBgStreamEnabled] = useState(false);
 
+  // Avatar customization for Telao
+  const [avatarSize, setAvatarSize] = useState(120);
+  const [avatarShape, setAvatarShape] = useState('round');
+  const [avatarBorder, setAvatarBorder] = useState(true);
+
   // Real-time votes list for the selected battle
   const [liveVotes, setLiveVotes] = useState([]);
 
@@ -205,7 +210,18 @@ export default function Presenter({ championshipId, navigateTo }) {
       socket.off('judge_confirmation_status');
       socket.off('advance_blocked');
     };
-  }, [socket, championshipId, activeBattleId]);
+  }, [socket, championshipId, activeBattleId, showAlert]);
+
+  // Sync avatar styling settings via socket when they change
+  useEffect(() => {
+    if (!socket || !championshipId) return;
+    socket.emit('update_avatar_style', {
+      championshipId,
+      size: avatarSize,
+      shape: avatarShape,
+      border: avatarBorder
+    });
+  }, [socket, championshipId, avatarSize, avatarShape, avatarBorder]);
 
   // Actions
   const handleToggleBgStream = () => {
@@ -1033,6 +1049,46 @@ export default function Presenter({ championshipId, navigateTo }) {
                       {bgStreamEnabled ? <VideoOff size={14} style={{ marginRight: '0.25rem' }} /> : <Video size={14} style={{ marginRight: '0.25rem' }} />}
                       {bgStreamEnabled ? '⏹ Desativar Transmissão de Fundo' : '📹 Transmissão de Fundo (Ao Vivo)'}
                     </button>
+
+                    {/* Avatar Customization */}
+                    <div style={{ borderTop: '1px solid var(--border-light)', margin: '1rem 0 0.5rem 0', paddingTop: '0.75rem' }}>
+                      <h4 style={{ fontSize: '0.8rem', color: 'var(--text-secondary)', marginBottom: '0.75rem' }}>Configuração do Dançarino no Telão</h4>
+                      
+                      <div className="form-group" style={{ marginBottom: '1rem' }}>
+                        <label className="form-label" style={{ fontSize: '0.75rem', display: 'flex', justifyContent: 'space-between', marginBottom: '0.5rem' }}>
+                          <span>Tamanho do Avatar</span>
+                          <span style={{ color: 'var(--text-primary)' }}>{avatarSize}px</span>
+                        </label>
+                        <input
+                          type="range"
+                          min="80"
+                          max="300"
+                          value={avatarSize}
+                          onChange={(e) => setAvatarSize(Number(e.target.value))}
+                          style={{ width: '100%', cursor: 'pointer' }}
+                        />
+                      </div>
+                      
+                      <div style={{ display: 'flex', gap: '1rem', alignItems: 'center' }}>
+                        <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
+                          <label style={{ fontSize: '0.75rem', color: 'var(--text-secondary)' }}>Formato:</label>
+                          <div style={{ display: 'flex', gap: '0.5rem' }}>
+                            <label style={{ display: 'flex', alignItems: 'center', gap: '0.25rem', fontSize: '0.75rem', cursor: 'pointer' }}>
+                              <input type="radio" name="avatar_shape" value="round" checked={avatarShape === 'round'} onChange={() => setAvatarShape('round')} /> Redondo
+                            </label>
+                            <label style={{ display: 'flex', alignItems: 'center', gap: '0.25rem', fontSize: '0.75rem', cursor: 'pointer' }}>
+                              <input type="radio" name="avatar_shape" value="square" checked={avatarShape === 'square'} onChange={() => setAvatarShape('square')} /> Quadrado
+                            </label>
+                          </div>
+                        </div>
+                        
+                        <div style={{ borderLeft: '1px solid var(--border-light)', height: '20px' }}></div>
+                        
+                        <label style={{ display: 'flex', alignItems: 'center', gap: '0.25rem', fontSize: '0.75rem', cursor: 'pointer' }}>
+                          <input type="checkbox" checked={avatarBorder} onChange={(e) => setAvatarBorder(e.target.checked)} /> Com Borda
+                        </label>
+                      </div>
+                    </div>
                   </div>
                 </div>
 

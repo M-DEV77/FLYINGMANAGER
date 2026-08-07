@@ -3,3 +3,4 @@
 3. 2026-08-07 14:19 - Atualizado o perfil do usuário no Dashboard para mostrar todos os seus dados cadastrais através de um grid contendo Nome, Email, Telefone, Endereço, Idade, Altura, Peso, Crew e Nacionalidade, e o plano de assinatura em formato de badge.
 4. 2026-08-07 14:25 - Correção de erro SQL (SQLITE_ERROR: no such column) no AuthController ao listar solicitações de creator, alterando o atributo consultado de 'createdAt' para 'created_at'.
 5. 2026-08-07 14:34 - Aumentado o tamanho dos botões (thumbs) dos inputs range (sliders) e a espessura da barra no CSS global (index.css) para melhorar a usabilidade em dispositivos móveis, facilitando o toque.
+6. 2026-08-07 14:47 - Adicionado controle customizável de tamanho, formato (redondo/quadrado) e borda do avatar dos dançarinos na tela principal (Telão). Configurações inseridas no painel do Presenter.

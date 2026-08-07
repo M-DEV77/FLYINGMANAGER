@@ -49,6 +49,20 @@ export default function Telao({ championshipId }) {
   const [bgStreamError, setBgStreamError] = useState(null);
   const bgVideoRef = useRef(null);
   const [camp, setCamp] = useState(null);
+
+  // Avatar Display Config State
+  const [avatarSize, setAvatarSize] = useState(() => Number(localStorage.getItem('telaoAvatarSize')) || 120);
+  const [avatarShape, setAvatarShape] = useState(() => localStorage.getItem('telaoAvatarShape') || 'round');
+  const [avatarBorder, setAvatarBorder] = useState(() => {
+    const val = localStorage.getItem('telaoAvatarBorder');
+    return val !== null ? val === 'true' : true;
+  });
+
+  useEffect(() => {
+    localStorage.setItem('telaoAvatarSize', avatarSize);
+    localStorage.setItem('telaoAvatarShape', avatarShape);
+    localStorage.setItem('telaoAvatarBorder', avatarBorder);
+  }, [avatarSize, avatarShape, avatarBorder]);
   
   // Round & Entry state
   const [timer, setTimer] = useState(0);
@@ -214,6 +228,18 @@ export default function Telao({ championshipId }) {
     // Pause toggle
     socket.on('pause_toggled', ({ paused }) => {
       setPaused(paused);
+    });
+
+    // Background stream toggle
+    socket.on('bg_stream_toggled', ({ enabled }) => {
+      setBgStreamEnabled(enabled);
+    });
+
+    // Avatar styling updated
+    socket.on('avatar_style_updated', ({ size, shape, border }) => {
+      if (size) setAvatarSize(size);
+      if (shape) setAvatarShape(shape);
+      if (border !== undefined) setAvatarBorder(border);
     });
 
     // MC view update
@@ -1598,29 +1624,29 @@ export default function Telao({ championshipId }) {
                             src={photo1}
                             alt={name1}
                             style={{
-                              width: '120px',
-                              height: '120px',
-                              borderRadius: '50%',
+                              width: `${avatarSize}px`,
+                              height: `${avatarSize}px`,
+                              borderRadius: avatarShape === 'round' ? '50%' : '8px',
                               objectFit: 'cover',
-                              border: `4px solid ${colorA}`,
+                              border: avatarBorder ? `4px solid ${colorA}` : 'none',
                               boxShadow: dancerSlot === 0 ? `0 0 35px ${colorA}cc` : `0 0 15px ${colorA}44`,
                               transition: 'all 0.4s ease'
                             }}
                           />
                         ) : (
                           <div style={{
-                            width: '120px',
-                            height: '120px',
-                            borderRadius: '50%',
+                            width: `${avatarSize}px`,
+                            height: `${avatarSize}px`,
+                            borderRadius: avatarShape === 'round' ? '50%' : '8px',
                             backgroundColor: '#181818',
                             display: 'flex',
                             justifyContent: 'center',
                             alignItems: 'center',
-                            border: `4px solid ${colorA}`,
+                            border: avatarBorder ? `4px solid ${colorA}` : 'none',
                             boxShadow: dancerSlot === 0 ? `0 0 35px ${colorA}cc` : 'none',
                             transition: 'all 0.4s ease'
                           }}>
-                            <User size={54} style={{ color: colorA }} />
+                            <User size={avatarSize * 0.45} style={{ color: colorA }} />
                           </div>
                         )}
                         <div style={{
@@ -1680,29 +1706,29 @@ export default function Telao({ championshipId }) {
                             src={photo2}
                             alt={name2}
                             style={{
-                              width: '120px',
-                              height: '120px',
-                              borderRadius: '50%',
+                              width: `${avatarSize}px`,
+                              height: `${avatarSize}px`,
+                              borderRadius: avatarShape === 'round' ? '50%' : '8px',
                               objectFit: 'cover',
-                              border: `4px solid ${colorB}`,
+                              border: avatarBorder ? `4px solid ${colorB}` : 'none',
                               boxShadow: dancerSlot === 1 ? `0 0 35px ${colorB}cc` : `0 0 15px ${colorB}44`,
                               transition: 'all 0.4s ease'
                             }}
                           />
                         ) : (
                           <div style={{
-                            width: '120px',
-                            height: '120px',
-                            borderRadius: '50%',
+                            width: `${avatarSize}px`,
+                            height: `${avatarSize}px`,
+                            borderRadius: avatarShape === 'round' ? '50%' : '8px',
                             backgroundColor: '#181818',
                             display: 'flex',
                             justifyContent: 'center',
                             alignItems: 'center',
-                            border: `4px solid ${colorB}`,
+                            border: avatarBorder ? `4px solid ${colorB}` : 'none',
                             boxShadow: dancerSlot === 1 ? `0 0 35px ${colorB}cc` : 'none',
                             transition: 'all 0.4s ease'
                           }}>
-                            <User size={54} style={{ color: colorB }} />
+                            <User size={avatarSize * 0.45} style={{ color: colorB }} />
                           </div>
                         )}
                         <div style={{
