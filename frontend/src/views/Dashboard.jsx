@@ -1256,19 +1256,29 @@ export default function Dashboard({ navigateTo }) {
             <span style={{ fontSize: '0.7rem', padding: '0.2rem 0.5rem', backgroundColor: 'var(--bg-secondary)', borderRadius: '4px', border: '1px solid var(--border-light)', textTransform: 'uppercase', color: 'var(--text-secondary)' }}>
               {user?.role === 'superadmin' ? 'Super Admin' : user?.role || 'Usuário'}
             </span>
+            <span style={{ fontSize: '0.7rem', padding: '0.2rem 0.5rem', backgroundColor: 'var(--primary-color)', borderRadius: '4px', textTransform: 'uppercase', color: '#000', fontWeight: 'bold' }}>
+              Plano: {user?.plano_status || 'Grátis'}
+            </span>
           </h2>
-          <p style={{ color: 'var(--text-secondary)', marginBottom: '0.25rem', fontSize: '0.9rem' }}><strong>Email:</strong> {user?.email}</p>
-          {(user?.crew_grupo || user?.nacionalidade) && (
-            <p style={{ color: 'var(--text-secondary)', marginBottom: '0.25rem', fontSize: '0.9rem' }}>
-              {user?.crew_grupo && <span><strong>Crew:</strong> {user.crew_grupo}</span>}
-              {user?.crew_grupo && user?.nacionalidade && <span> &bull; </span>}
-              {user?.nacionalidade && <span><strong>Origem:</strong> {user.nacionalidade}</span>}
-            </p>
-          )}
+          
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '0.5rem', marginTop: '1rem', color: 'var(--text-secondary)', fontSize: '0.9rem' }}>
+            {user?.nome && <div><strong>Nome Completo:</strong> {user.nome}</div>}
+            {user?.email && <div><strong>Email:</strong> {user.email}</div>}
+            {user?.telefone && <div><strong>Telefone:</strong> {user.telefone}</div>}
+            {user?.endereco && <div><strong>Endereço:</strong> {user.endereco}</div>}
+            {user?.nacionalidade && <div><strong>Origem:</strong> {user.nacionalidade}</div>}
+            {user?.idade && <div><strong>Idade:</strong> {user.idade} anos</div>}
+            {user?.altura && <div><strong>Altura:</strong> {user.altura}m</div>}
+            {user?.peso && <div><strong>Peso:</strong> {user.peso}kg</div>}
+            {user?.crew_grupo && <div><strong>Crew/Grupo:</strong> {user.crew_grupo}</div>}
+          </div>
+
           {user?.resumo_artistico && (
-            <p style={{ color: 'var(--text-secondary)', marginTop: '0.75rem', fontStyle: 'italic', fontSize: '0.85rem', lineHeight: '1.4' }}>
-              "{user.resumo_artistico}"
-            </p>
+            <div style={{ marginTop: '1rem', padding: '1rem', backgroundColor: 'var(--bg-secondary)', borderRadius: '6px', border: '1px solid var(--border-light)' }}>
+              <p style={{ fontStyle: 'italic', fontSize: '0.85rem', lineHeight: '1.4', margin: 0 }}>
+                "{user.resumo_artistico}"
+              </p>
+            </div>
           )}
         </div>
       </div>
