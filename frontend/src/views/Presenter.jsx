@@ -586,19 +586,19 @@ export default function Presenter({ championshipId, navigateTo }) {
         </div>
       )}
 
-      <div className="grid" style={{ display: 'grid', gridTemplateColumns: '340px 1fr', gap: '1.5rem', alignItems: 'start' }}>
+      <div style={{ width: '100%' }}>{/* Main Layout Container */}
         
-        {/* Left Side: Battles Sidebar */}
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
+        {/* Horizontal Bar: Phase Select & Battles */}
+        <div className="card" style={{ display: 'flex', flexDirection: 'column', padding: 0, overflow: 'hidden', marginBottom: '1.5rem' }}>
           
-          {/* Combined Left Sidebar Card */}
-          <div className="card" style={{ display: 'flex', flexDirection: 'column', maxHeight: '75vh', padding: 0, overflow: 'hidden' }}>
-            
-            {/* Phase tab select */}
-            <div style={{ padding: '1.25rem 1.25rem 1rem', borderBottom: '1px solid var(--border-medium)', backgroundColor: 'var(--bg-card)' }}>
-              <h3 style={{ fontFamily: 'var(--font-mono)', fontSize: '1rem', marginBottom: '0.75rem', display: 'flex', gap: '4px', alignItems: 'center' }}>
-                <List size={16} /> SELECIONAR FASE
-              </h3>
+          {/* Phase tab select */}
+          <div style={{ padding: '1rem 1.25rem', borderBottom: '1px solid var(--border-light)', backgroundColor: 'var(--bg-card)', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '1rem' }}>
+            <h3 style={{ fontFamily: 'var(--font-mono)', fontSize: '1rem', display: 'flex', gap: '8px', alignItems: 'center', margin: 0 }}>
+              <List size={16} /> SELECIONAR FASE E BATALHA
+              <span style={{ color: 'var(--text-muted)', fontSize: '0.8rem', marginLeft: '0.5rem', fontWeight: 'normal' }}>
+                ({filteredBattles.length} batalhas)
+              </span>
+            </h3>
               
               <div style={{ display: 'flex', gap: '0.5rem' }}>
                 <button
@@ -641,12 +641,9 @@ export default function Presenter({ championshipId, navigateTo }) {
                 </button>
               </div>
             </div>
-
-            {/* Battles List container */}
-            <div style={{ overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: '0.75rem', padding: '1.25rem', flex: 1 }}>
-              <h4 style={{ fontFamily: 'var(--font-mono)', fontSize: '0.9rem', borderBottom: '1px solid var(--border-light)', paddingBottom: '0.5rem' }}>
-                BATALHAS ({filteredBattles.length})
-              </h4>
+              
+            {/* Battles Carousel */}
+            <div className="horizontal-battles-carousel" style={{ overflowX: 'auto', display: 'flex', flexDirection: 'row', gap: '1rem', padding: '1rem 1.25rem', backgroundColor: 'var(--bg-secondary)', alignItems: 'center', minHeight: '130px' }}>
 
             {filteredBattles.length === 0 ? (
               <p style={{ fontSize: '0.8rem', color: 'var(--text-muted)', textAlign: 'center', padding: '2rem 1rem' }}>
@@ -663,14 +660,17 @@ export default function Presenter({ championshipId, navigateTo }) {
                     key={b.id}
                     onClick={() => setActiveBattleId(b.id)}
                     style={{
+                      minWidth: '280px',
+                      flexShrink: 0,
                       padding: '0.75rem',
                       borderRadius: '6px',
                       border: '1px solid ' + (isSelected ? 'var(--text-primary)' : 'var(--border-light)'),
-                      backgroundColor: isSelected ? 'var(--bg-hover)' : 'var(--bg-secondary)',
+                      backgroundColor: isSelected ? 'var(--bg-hover)' : 'var(--bg-card)',
                       cursor: 'pointer',
                       display: 'flex',
                       justifyContent: 'space-between',
-                      alignItems: 'center'
+                      alignItems: 'center',
+                      boxShadow: 'var(--shadow-sm)'
                     }}
                   >
                     <div style={{ flex: 1, minWidth: 0 }}>
@@ -703,7 +703,6 @@ export default function Presenter({ championshipId, navigateTo }) {
             )}
           </div>
         </div>
-      </div>
 
         {/* Right Side: Main Controls & Scores */}
         <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>

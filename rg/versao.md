@@ -6,3 +6,4 @@
 6. 2026-08-07 13:35 - Ajuste no menu de abas em ChampionshipDetails para que fique vertical em telas de dispositivos móveis (mobile).
 7. 2026-08-07 13:45 - Movida a sessão BATALHA SELECIONADA no Painel de Controle (Presenter) para o topo, em forma de barra horizontal.
 8. 2026-08-07 13:58 - Unificadas as sessões de SELECIONAR FASE e BATALHAS em um único card na barra lateral esquerda do Presenter.
+9. 2026-08-07 14:04 - Alterado o layout da tela de Apresentador (Presenter.jsx) para exibir a seleção de fases e lista de batalhas como uma segunda barra horizontal em formato de carrossel.
