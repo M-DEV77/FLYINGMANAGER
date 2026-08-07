@@ -1678,11 +1678,11 @@ export default function Telao({ championshipId }) {
                       {crew1 && <span style={{ fontSize: '0.85rem', color: 'var(--text-secondary)' }}>{crew1}</span>}
                     </div>
 
-                    {/* VS Center (Clash Impact Animation) */}
+                    {/* VS Center / Timer (Clash Impact Animation) */}
                     <div style={{
-                      fontSize: '2.5rem',
+                      fontSize: timer > 0 ? '2.2rem' : '2.5rem',
                       fontWeight: '900',
-                      color: '#ffb300',
+                      color: (timer > 0 && timer <= 10) ? '#ff3b30' : '#ffb300',
                       fontFamily: 'var(--font-mono)',
                       backgroundColor: '#0a0a0a',
                       width: '90px',
@@ -1691,12 +1691,13 @@ export default function Telao({ championshipId }) {
                       display: 'flex',
                       justifyContent: 'center',
                       alignItems: 'center',
-                      border: '3px solid #ffb300',
-                      boxShadow: '0 0 25px rgba(255, 179, 0, 0.6)',
+                      border: `3px solid ${(timer > 0 && timer <= 10) ? '#ff3b30' : '#ffb300'}`,
+                      boxShadow: (timer > 0 && timer <= 10) ? '0 0 25px rgba(255, 59, 48, 0.6)' : '0 0 25px rgba(255, 179, 0, 0.6)',
                       animation: 'vsImpactClash 0.7s cubic-bezier(0.175, 0.885, 0.32, 1.275) 0.3s backwards',
-                      zIndex: 5
+                      zIndex: 5,
+                      transition: 'all 0.3s ease'
                     }}>
-                      VS
+                      {timer > 0 ? `${timer}s` : 'VS'}
                     </div>
 
                     {/* Dancer 2 (Right Side Face Coming to Center) */}
@@ -1769,33 +1770,6 @@ export default function Telao({ championshipId }) {
                 </div>
               );
             })()}
-
-            {/* Timer indicator */}
-            {timer > 0 && (
-              <div style={{
-                display: 'flex',
-                justifyContent: 'center',
-                alignItems: 'center',
-                margin: '1.5rem 0'
-              }}>
-                <div style={{
-                  fontFamily: 'var(--font-mono)',
-                  fontSize: '8rem',
-                  fontWeight: '900',
-                  lineHeight: '1',
-                  padding: '1.5rem 3rem',
-                  border: `4px solid ${timer <= 10 && timer > 0 ? '#ff3b30' : '#ffffff'}`,
-                  borderRadius: '16px',
-                  color: timer <= 10 && timer > 0 ? '#ff3b30' : '#ffffff',
-                  textShadow: timer <= 10 && timer > 0 ? '0 0 20px rgba(255, 59, 48, 0.4)' : 'none',
-                  minWidth: '280px',
-                  textAlign: 'center',
-                  transition: 'color 0.3s ease, border-color 0.3s ease'
-                }}>
-                  {timer}s
-                </div>
-              </div>
-            )}
 
             {/* Judges live score display (Rectangles Grid) */}
             <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem', maxWidth: '850px', margin: '0 auto', width: '100%', marginTop: '2rem' }}>

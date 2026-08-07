@@ -6,3 +6,4 @@
 6. 2026-08-07 14:47 - Adicionado controle customizável de tamanho, formato (redondo/quadrado) e borda do avatar dos dançarinos na tela principal (Telão). Configurações inseridas no painel do Presenter.
 7. 2026-08-07 14:54 - Aumentado o ícone 'VS' no meio dos avatares (no Telão) para ter mais espaçamento (padding) e destacar mais o embate.
 8. 2026-08-07 15:02 - O cronômetro do telão agora zera automaticamente ao clicar no botão 'Encerrar Batalha' no painel do Presenter.
+9. 2026-08-07 15:05 - O cronômetro do telão foi reposicionado para aparecer dentro do círculo central (onde fica o ícone 'VS') durante as batalhas, desaparecendo (e voltando para 'VS') quando a batalha termina.
