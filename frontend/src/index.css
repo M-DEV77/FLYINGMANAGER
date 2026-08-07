@@ -300,3 +300,29 @@ input[type="range"]::-moz-range-thumb {
     gap: 0.5rem;
   }
 }
+
+/* Tabs Menu - Mobile Vertical Stacking */
+@media (max-width: 768px) {
+  .horizontal-tabs-container {
+    flex-direction: column !important;
+    border-bottom: none !important;
+    gap: 0.5rem !important;
+    padding-bottom: 1rem;
+  }
+  .horizontal-tabs-container button {
+    border-bottom: none !important;
+    border-left: 2px solid transparent !important;
+    text-align: left !important;
+    justify-content: flex-start !important;
+    padding-left: 1rem !important;
+    padding-top: 0.75rem !important;
+    padding-bottom: 0.75rem !important;
+    background: rgba(255, 255, 255, 0.03) !important;
+    border-radius: 4px;
+    margin-bottom: 0 !important;
+  }
+  .horizontal-tabs-container button.active-tab {
+    border-left: 3px solid #ffb300 !important;
+    background: rgba(255, 179, 0, 0.1) !important;
+  }
+}

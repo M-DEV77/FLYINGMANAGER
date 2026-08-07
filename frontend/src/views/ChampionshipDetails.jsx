@@ -921,7 +921,7 @@ export default function ChampionshipDetails({ championshipId, navigateTo }) {
       </div>
 
       {/* Horizontal Section Tabs */}
-      <div style={{ display: 'flex', gap: '0', borderBottom: '2px solid var(--border-medium)', marginBottom: '1.5rem', overflowX: 'auto', overflowY: 'hidden' }}>
+      <div className="horizontal-tabs-container" style={{ display: 'flex', gap: '0', borderBottom: '2px solid var(--border-medium)', marginBottom: '1.5rem', overflowX: 'auto', overflowY: 'hidden' }}>
         {[
           { id: 'solicitacoes', label: 'Solicitações e Convites', icon: '📨' },
           { id: 'participantes', label: 'Participantes e Equipe', icon: '👥' },
@@ -930,6 +930,7 @@ export default function ChampionshipDetails({ championshipId, navigateTo }) {
         ].filter(Boolean).map(tab => (
           <button
             key={tab.id}
+            className={activeSection === tab.id ? 'active-tab' : ''}
             onClick={() => {
               setActiveSection(tab.id);
               if (tab.id === 'editar') {
