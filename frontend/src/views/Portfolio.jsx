@@ -40,7 +40,7 @@ export default function Portfolio({ navigateTo }) {
   const [creatorRequestSending, setCreatorRequestSending] = useState(false);
   const [creatorRequestSent, setCreatorRequestSent] = useState(false);
 
-  // Helper: verifica se o usuÃ¡rio pode criar campeonatos/ligas
+  // Helper: verifica se o usuário pode criar campeonatos/ligas
   const canCreate = user?.role === 'creator' || user?.role === 'superadmin';
 
   const handleNovaLiga = () => {
@@ -72,12 +72,12 @@ export default function Portfolio({ navigateTo }) {
         setCreatorRequestSent(true);
         setCreatorRequestStatus('pendente');
       } else {
-        // JÃ¡ tem pendente ou jÃ¡ Ã© creator
+        // Já tem pendente ou já é creator
         if (data.error?.includes('pendente')) setCreatorRequestStatus('pendente');
         showAlert('AVISO', data.error);
       }
     } catch {
-      showAlert('ERRO', 'Erro de conexÃ£o.');
+      showAlert('ERRO', 'Erro de conexão.');
     } finally {
       setCreatorRequestSending(false);
     }
@@ -156,15 +156,15 @@ export default function Portfolio({ navigateTo }) {
         body: JSON.stringify({ mensagem: 'Gostaria de participar deste campeonato!' })
       });
       if (res.ok) {
-        showAlert('SUCESSO', 'SolicitaÃ§Ã£o enviada! Aguarde a aprovaÃ§Ã£o do organizador.');
+        showAlert('SUCESSO', 'Solicitação enviada! Aguarde a aprovação do organizador.');
         fetchAllChampionships();
       } else {
         const err = await res.json();
-        showAlert('ATENÃ‡ÃƒO', err.error || 'Erro ao solicitar participaÃ§Ã£o.');
+        showAlert('ATENÇÃO', err.error || 'Erro ao solicitar participação.');
       }
     } catch (err) {
       console.error(err);
-      showAlert('ERRO', 'Erro de conexÃ£o.');
+      showAlert('ERRO', 'Erro de conexão.');
     } finally {
       setLoadingRequest(null);
     }
@@ -191,7 +191,7 @@ export default function Portfolio({ navigateTo }) {
       }
     } catch (err) {
       console.error(err);
-      showAlert('ERRO', 'Erro de conexÃ£o.');
+      showAlert('ERRO', 'Erro de conexão.');
     }
   };
 
@@ -221,7 +221,7 @@ export default function Portfolio({ navigateTo }) {
       }
     } catch (err) {
       console.error(err);
-      showAlert('ERRO', 'Erro de conexÃ£o ao fazer upload.');
+      showAlert('ERRO', 'Erro de conexão ao fazer upload.');
     }
   };
 
@@ -297,7 +297,7 @@ export default function Portfolio({ navigateTo }) {
       } else {
         showAlert('ERRO', data.error || 'Erro no upload.');
       }
-    } catch { showAlert('ERRO', 'Erro de conexÃ£o.'); }
+    } catch { showAlert('ERRO', 'Erro de conexão.'); }
     finally { setUploadingPhoto(false); }
   };
 
@@ -310,7 +310,7 @@ export default function Portfolio({ navigateTo }) {
   // DANCER DASHBOARD
   // ========================
   if (user?.role !== 'creator' && user?.role !== 'superadmin') {
-    const roleLabel = user?.role === 'superadmin' ? 'SUPER ADMIN' : (user?.role || 'DanÃ§arino').toUpperCase();
+    const roleLabel = user?.role === 'superadmin' ? 'SUPER ADMIN' : (user?.role || 'Dançarino').toUpperCase();
     const displayName = user?.nome_artistico || user?.apelido || user?.nome || 'Atleta';
 
     return (
@@ -382,7 +382,7 @@ export default function Portfolio({ navigateTo }) {
                     display: 'flex', alignItems: 'center', justifyContent: 'center',
                     fontSize: '3rem', border: '3px solid rgba(255,255,255,0.15)',
                     boxShadow: '0 8px 32px rgba(0,0,0,0.5)'
-                  }}>ðŸ‘¤</div>
+                  }}>👤</div>
                 )}
                 {/* Online dot */}
                 <div style={{
@@ -416,16 +416,16 @@ export default function Portfolio({ navigateTo }) {
                       background: 'rgba(234,179,8,0.2)', color: '#fbbf24',
                       borderRadius: '20px', fontWeight: '700', letterSpacing: '0.1em',
                       border: '1px solid rgba(251,191,36,0.3)', backdropFilter: 'blur(8px)'
-                    }}>âœ¦ {user.plano_status}</span>
+                    }}>✦ {user.plano_status}</span>
                   )}
                 </div>
                 <div style={{ display: 'flex', gap: '1.25rem', flexWrap: 'wrap', color: 'rgba(255,255,255,0.65)', fontSize: '0.85rem' }}>
                   {(user?.nome_artistico && user?.nome) && (
-                    <span>ðŸ‘¤ {user.nome}</span>
+                    <span>👤 {user.nome}</span>
                   )}
-                  {user?.crew_grupo && <span>ðŸ´ {user.crew_grupo}</span>}
-                  {user?.nacionalidade && <span>ðŸŒŽ {user.nacionalidade}</span>}
-                  {user?.email && <span>âœ‰ï¸ {user.email}</span>}
+                  {user?.crew_grupo && <span>🏴 {user.crew_grupo}</span>}
+                  {user?.nacionalidade && <span>🌎 {user.nacionalidade}</span>}
+                  {user?.email && <span>✉️ {user.email}</span>}
                 </div>
               </div>
 
@@ -512,7 +512,7 @@ export default function Portfolio({ navigateTo }) {
                   background: 'var(--color-danger)', border: 'none', cursor: 'pointer',
                   color: '#fff', fontSize: '10px', display: 'flex',
                   alignItems: 'center', justifyContent: 'center'
-                }}>Ã—</button>
+                }}>×</button>
               )}
             </div>
           ))}
@@ -530,7 +530,7 @@ export default function Portfolio({ navigateTo }) {
           onMouseOver={e => { e.currentTarget.style.borderColor = 'rgba(255,255,255,0.5)'; e.currentTarget.style.color = 'rgba(255,255,255,0.8)'; }}
           onMouseOut={e => { e.currentTarget.style.borderColor = 'rgba(255,255,255,0.2)'; e.currentTarget.style.color = 'rgba(255,255,255,0.4)'; }}>
             <input type="file" accept="image/*" style={{ display: 'none' }} onChange={handleGalleryUpload} disabled={uploadingPhoto} />
-            {uploadingPhoto ? 'â³' : <><Upload size={14} /><span style={{ marginTop: '2px' }}>+Foto</span></>}
+            {uploadingPhoto ? '⏳' : <><Upload size={14} /><span style={{ marginTop: '2px' }}>+Foto</span></>}
           </label>
         </div>
 
@@ -545,10 +545,10 @@ export default function Portfolio({ navigateTo }) {
             marginBottom: '2rem'
           }}>
             {[
-              { label: 'Campeonatos', value: campeonatos.length, icon: 'ðŸ†', color: 'var(--color-primary)' },
-              { label: 'Convites', value: myInvites.length, icon: 'ðŸ“¨', color: 'var(--color-info)' },
-              { label: 'Fotos', value: allPhotos.length, icon: 'ðŸ“¸', color: '#8b5cf6' },
-              { label: 'Pendentes', value: pendingInvites.length, icon: 'â³', color: 'var(--color-danger)' },
+              { label: 'Campeonatos', value: campeonatos.length, icon: '🏆', color: 'var(--color-primary)' },
+              { label: 'Convites', value: myInvites.length, icon: '📨', color: 'var(--color-info)' },
+              { label: 'Fotos', value: allPhotos.length, icon: '📸', color: '#8b5cf6' },
+              { label: 'Pendentes', value: pendingInvites.length, icon: '⏳', color: 'var(--color-danger)' },
             ].map((stat, i) => (
               <div key={i} style={{
                 background: 'var(--bg-card)',
@@ -581,14 +581,14 @@ export default function Portfolio({ navigateTo }) {
               borderRadius: '12px',
               padding: '1.5rem'
             }}>
-              <h3 style={{ fontFamily: 'var(--font-mono)', fontSize: '0.75rem', color: 'var(--text-muted)', letterSpacing: '0.12em', marginBottom: '1rem', textTransform: 'uppercase' }}>ðŸ“„ Bio & Resumo</h3>
+              <h3 style={{ fontFamily: 'var(--font-mono)', fontSize: '0.75rem', color: 'var(--text-muted)', letterSpacing: '0.12em', marginBottom: '1rem', textTransform: 'uppercase' }}>📄 Bio & Resumo</h3>
               {user?.resumo_artistico ? (
                 <p style={{ color: 'var(--text-secondary)', lineHeight: 1.7, fontSize: '0.9rem', fontStyle: 'italic' }}>
                   "{user.resumo_artistico}"
                 </p>
               ) : (
                 <p style={{ color: 'var(--text-muted)', fontSize: '0.85rem', fontStyle: 'italic' }}>
-                  Sem resumo artÃ­stico. Edite seu perfil para adicionar uma bio.
+                  Sem resumo artístico. Edite seu perfil para adicionar uma bio.
                 </p>
               )}
               <button
@@ -612,7 +612,7 @@ export default function Portfolio({ navigateTo }) {
               borderRadius: '12px',
               padding: '1.5rem'
             }}>
-              <h3 style={{ fontFamily: 'var(--font-mono)', fontSize: '0.75rem', color: 'var(--text-muted)', letterSpacing: '0.12em', marginBottom: '1rem', textTransform: 'uppercase' }}>ðŸ¥‹ Dados do Atleta</h3>
+              <h3 style={{ fontFamily: 'var(--font-mono)', fontSize: '0.75rem', color: 'var(--text-muted)', letterSpacing: '0.12em', marginBottom: '1rem', textTransform: 'uppercase' }}>🥋 Dados do Atleta</h3>
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem' }}>
                 {[
                   { label: 'Nome', value: user?.nome },
@@ -624,9 +624,9 @@ export default function Portfolio({ navigateTo }) {
                   { label: 'Peso', value: user?.peso ? `${user.peso}kg` : null },
                   { label: 'Telefone', value: user?.telefone },
                   { label: 'Email', value: user?.email },
-                  { label: 'EndereÃ§o', value: user?.endereco },
+                  { label: 'Endereço', value: user?.endereco },
                 ].filter(f => f.value).map((field, i) => (
-                  <div key={i} style={{ gridColumn: field.label === 'Email' || field.label === 'EndereÃ§o' ? 'span 2' : 'span 1' }}>
+                  <div key={i} style={{ gridColumn: field.label === 'Email' || field.label === 'Endereço' ? 'span 2' : 'span 1' }}>
                     <div style={{ fontSize: '0.65rem', color: 'var(--text-muted)', fontWeight: '700', textTransform: 'uppercase', letterSpacing: '0.08em', marginBottom: '0.15rem' }}>{field.label}</div>
                     <div style={{ fontSize: '0.85rem', color: 'var(--text-primary)', wordBreak: 'break-all' }}>{field.value}</div>
                   </div>
@@ -665,10 +665,10 @@ export default function Portfolio({ navigateTo }) {
             ))}
           </div>
 
-          {/* Tab: Campeonatos DisponÃ­veis */}
+          {/* Tab: Campeonatos Disponíveis */}
           {activeTab === 'disponiveis' && (
             <>
-              <h3 style={{ marginBottom: '1rem', fontFamily: 'var(--font-mono)', fontSize: '0.8rem', color: 'var(--text-muted)', letterSpacing: '0.1em' }}>ðŸ† TODOS OS CAMPEONATOS</h3>
+              <h3 style={{ marginBottom: '1rem', fontFamily: 'var(--font-mono)', fontSize: '0.8rem', color: 'var(--text-muted)', letterSpacing: '0.1em' }}>🏆 TODOS OS CAMPEONATOS</h3>
               {allChampionships.length === 0 ? (
                 <div className="card" style={{ textAlign: 'center', padding: '3rem', color: 'var(--text-secondary)' }}>
                   Nenhum campeonato cadastrado no momento.
@@ -688,7 +688,7 @@ export default function Portfolio({ navigateTo }) {
                         <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontSize: '0.85rem', color: 'var(--text-secondary)', marginBottom: '0.4rem' }}><Calendar size={14} /> {camp.data}</div>
                         <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontSize: '0.85rem', color: 'var(--text-secondary)', marginBottom: '0.4rem' }}><MapPin size={14} /> {camp.local}</div>
                         <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontSize: '0.85rem', color: 'var(--text-secondary)', marginBottom: '0.4rem' }}><Award size={14} /> {camp.tipo_danca}</div>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontSize: '0.85rem', color: 'var(--text-secondary)', marginBottom: '0.4rem' }}><Users size={14} /> {camp.total_dancarinos} danÃ§arinos | {camp.formato_disputa}</div>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontSize: '0.85rem', color: 'var(--text-secondary)', marginBottom: '0.4rem' }}><Users size={14} /> {camp.total_dancarinos} dançarinos | {camp.formato_disputa}</div>
                         {camp.criador && <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)', marginTop: '0.25rem' }}>Organizador: {camp.criador.nome}</div>}
                       </div>
                       <div style={{ marginTop: '1rem', borderTop: '1px solid var(--border-light)', paddingTop: '1rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center', position: 'relative', zIndex: 1 }}>
@@ -701,10 +701,10 @@ export default function Portfolio({ navigateTo }) {
                           <span style={{ fontSize: '0.75rem', fontWeight: 'bold', color: 'var(--color-danger)', display: 'flex', alignItems: 'center', gap: '4px' }}><X size={14} /> Rejeitado</span>
                         ) : camp.status === 'aberto' ? (
                           <button className="btn btn-primary" style={{ fontSize: '0.75rem', padding: '0.4rem 0.8rem' }} onClick={() => handleRequestParticipation(camp.id)} disabled={loadingRequest === camp.id}>
-                            {loadingRequest === camp.id ? 'Enviando...' : 'Solicitar ParticipaÃ§Ã£o'}
+                            {loadingRequest === camp.id ? 'Enviando...' : 'Solicitar Participação'}
                           </button>
                         ) : (
-                          <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>InscriÃ§Ãµes encerradas</span>
+                          <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>Inscrições encerradas</span>
                         )}
                       </div>
                     </div>
@@ -717,10 +717,10 @@ export default function Portfolio({ navigateTo }) {
           {/* Tab: Meus Eventos */}
           {activeTab === 'meus' && (
             <>
-              <h3 style={{ marginBottom: '1rem', fontFamily: 'var(--font-mono)', fontSize: '0.8rem', color: 'var(--text-muted)', letterSpacing: '0.1em' }}>â­ SEUS EVENTOS E CONTRATOS</h3>
+              <h3 style={{ marginBottom: '1rem', fontFamily: 'var(--font-mono)', fontSize: '0.8rem', color: 'var(--text-muted)', letterSpacing: '0.1em' }}>⭐ SEUS EVENTOS E CONTRATOS</h3>
               {campeonatos.length === 0 ? (
                 <div className="card" style={{ textAlign: 'center', padding: '3rem', color: 'var(--text-secondary)' }}>
-                  VocÃª nÃ£o estÃ¡ alocado em nenhum campeonato. Solicite participaÃ§Ã£o na aba Campeonatos.
+                  Você não está alocado em nenhum campeonato. Solicite participação na aba Campeonatos.
                 </div>
               ) : (
                 <div className="grid grid-cols-3" style={{ gap: '1.5rem' }}>
@@ -749,7 +749,7 @@ export default function Portfolio({ navigateTo }) {
           {/* Tab: Convites */}
           {activeTab === 'convites' && (
             <>
-              <h3 style={{ marginBottom: '1rem', fontFamily: 'var(--font-mono)', fontSize: '0.8rem', color: 'var(--text-muted)', letterSpacing: '0.1em' }}>ðŸ“¨ CONVITES RECEBIDOS</h3>
+              <h3 style={{ marginBottom: '1rem', fontFamily: 'var(--font-mono)', fontSize: '0.8rem', color: 'var(--text-muted)', letterSpacing: '0.1em' }}>📨 CONVITES RECEBIDOS</h3>
               {myInvites.length === 0 ? (
                 <div className="card" style={{ textAlign: 'center', padding: '3rem', color: 'var(--text-secondary)' }}>Nenhum convite recebido.</div>
               ) : (
@@ -773,7 +773,7 @@ export default function Portfolio({ navigateTo }) {
                           </>
                         ) : (
                           <span style={{ fontSize: '0.75rem', fontWeight: 'bold', color: invite.status === 'aprovado' ? 'var(--color-success)' : 'var(--color-danger)' }}>
-                            {invite.status === 'aprovado' ? 'âœ“ Aceito' : 'âœ— Recusado'}
+                            {invite.status === 'aprovado' ? '✓ Aceito' : '✗ Recusado'}
                           </span>
                         )}
                       </div>
@@ -787,9 +787,9 @@ export default function Portfolio({ navigateTo }) {
           {/* Tab: Ligas */}
           {activeTab === 'ligas' && (
             <>
-              <h3 style={{ marginBottom: '1rem', fontFamily: 'var(--font-mono)', fontSize: '0.8rem', color: 'var(--text-muted)', letterSpacing: '0.1em' }}>ðŸ”— LIGAS DISPONÃVEIS</h3>
+              <h3 style={{ marginBottom: '1rem', fontFamily: 'var(--font-mono)', fontSize: '0.8rem', color: 'var(--text-muted)', letterSpacing: '0.1em' }}>🔗 LIGAS DISPONÍVEIS</h3>
               <div className="card" style={{ textAlign: 'center', padding: '3rem', color: 'var(--text-secondary)' }}>
-                Explore as ligas disponÃ­veis na seÃ§Ã£o <button onClick={() => navigateTo('#leagues')} style={{ background: 'none', border: 'none', color: 'var(--primary-color)', cursor: 'pointer', textDecoration: 'underline', fontSize: '0.9rem' }}>Ligas</button>.
+                Explore as ligas disponíveis na seção <button onClick={() => navigateTo('#leagues')} style={{ background: 'none', border: 'none', color: 'var(--primary-color)', cursor: 'pointer', textDecoration: 'underline', fontSize: '0.9rem' }}>Ligas</button>.
               </div>
             </>
           )}
@@ -800,7 +800,7 @@ export default function Portfolio({ navigateTo }) {
         {lightboxPhoto && (
           <div onClick={() => setLightboxPhoto(null)} style={{ position: 'fixed', inset: 0, zIndex: 9999, background: 'rgba(0,0,0,0.92)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '1rem', cursor: 'zoom-out' }}>
             <img src={getImgUrl(lightboxPhoto)} alt="Foto ampliada" style={{ maxWidth: '90vw', maxHeight: '90vh', borderRadius: '12px', objectFit: 'contain', boxShadow: '0 20px 80px rgba(0,0,0,0.8)' }} />
-            <button onClick={() => setLightboxPhoto(null)} style={{ position: 'fixed', top: '1.5rem', right: '1.5rem', background: 'rgba(255,255,255,0.1)', border: '1px solid rgba(255,255,255,0.2)', color: '#fff', borderRadius: '50%', width: '44px', height: '44px', fontSize: '1.25rem', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>Ã—</button>
+            <button onClick={() => setLightboxPhoto(null)} style={{ position: 'fixed', top: '1.5rem', right: '1.5rem', background: 'rgba(255,255,255,0.1)', border: '1px solid rgba(255,255,255,0.2)', color: '#fff', borderRadius: '50%', width: '44px', height: '44px', fontSize: '1.25rem', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>×</button>
           </div>
         )}
 
@@ -809,15 +809,15 @@ export default function Portfolio({ navigateTo }) {
           <div style={{ position: 'fixed', inset: 0, zIndex: 9999, backgroundColor: 'rgba(0,0,0,0.8)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '1rem', animation: 'fadeIn 0.2s ease' }}>
             <div style={{ background: 'linear-gradient(145deg, #0f172a, #1e1b4b)', border: '1px solid rgba(167,139,250,0.3)', borderRadius: '20px', padding: '2.5rem', maxWidth: '500px', width: '100%', boxShadow: '0 30px 70px rgba(0,0,0,0.7)', textAlign: 'center' }}>
               <div style={{ width: '72px', height: '72px', borderRadius: '50%', background: creatorRequestStatus === 'pendente' ? 'linear-gradient(135deg, var(--color-primary), var(--color-primary-dark))' : 'linear-gradient(135deg, var(--color-accent-purple), var(--color-accent-purple-dark))', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 1.5rem', fontSize: '2rem', boxShadow: '0 0 32px rgba(167,139,250,0.4)' }}>
-                {creatorRequestStatus === 'pendente' ? 'â³' : 'ðŸ†'}
+                {creatorRequestStatus === 'pendente' ? '⏳' : '🏆'}
               </div>
-              <h2 style={{ fontFamily: 'var(--font-mono)', color: 'var(--color-accent-purple)', marginBottom: '0.75rem', fontSize: '1.3rem' }}>SOLICITAR PERMISSÃƒO DE CRIADOR</h2>
-              <p style={{ color: 'var(--text-secondary)', marginBottom: '1.5rem', lineHeight: 1.6, fontSize: '0.95rem' }}>Para criar campeonatos e ligas, vocÃª precisa da aprovaÃ§Ã£o do administrador.</p>
+              <h2 style={{ fontFamily: 'var(--font-mono)', color: 'var(--color-accent-purple)', marginBottom: '0.75rem', fontSize: '1.3rem' }}>SOLICITAR PERMISSÃO DE CRIADOR</h2>
+              <p style={{ color: 'var(--text-secondary)', marginBottom: '1.5rem', lineHeight: 1.6, fontSize: '0.95rem' }}>Para criar campeonatos e ligas, você precisa da aprovação do administrador.</p>
               <textarea className="form-input" rows={4} placeholder="Explique brevemente..." value={creatorRequestMsg} onChange={e => setCreatorRequestMsg(e.target.value)} style={{ resize: 'none', marginBottom: '1rem', fontSize: '0.9rem' }} />
               <div style={{ display: 'flex', gap: '0.75rem' }}>
                 <button onClick={() => setShowPermissionModal(false)} className="btn btn-secondary" style={{ flex: 1 }}>Cancelar</button>
                 <button onClick={handleSendCreatorRequest} disabled={creatorRequestSending} style={{ flex: 2, background: 'linear-gradient(135deg, var(--color-accent-purple), var(--color-accent-purple-dark))', border: 'none', borderRadius: '8px', padding: '0.65rem 1rem', color: '#fff', fontWeight: '700', cursor: 'pointer', fontSize: '0.95rem' }}>
-                  {creatorRequestSending ? 'Enviando...' : 'ðŸ“¤ Enviar SolicitaÃ§Ã£o'}
+                  {creatorRequestSending ? 'Enviando...' : '📤 Enviar Solicitação'}
                 </button>
               </div>
             </div>
@@ -831,63 +831,310 @@ export default function Portfolio({ navigateTo }) {
   // ========================
 
 
+  const creatorRoleLabel = user?.role === 'superadmin' ? 'SUPER ADMIN' : 'CRIADOR';
+  const creatorDisplayName = user?.nome_artistico || user?.apelido || user?.nome || 'Usuário';
+
   return (
-    <div style={{ padding: '2rem 1.5rem', maxWidth: '1200px', margin: '0 auto' }}>
+    <div>
 
       {user?.role === 'superadmin' && (
-        <AdminPanel navigateTo={navigateTo} isEmbedded={true} isActive={portfolioTab === 'admin'} />
+        <div style={{ maxWidth: '1200px', margin: '0 auto', padding: portfolioTab === 'admin' ? '2rem 1.5rem' : '0' }}>
+          <AdminPanel navigateTo={navigateTo} isEmbedded={true} isActive={portfolioTab === 'admin'} />
+        </div>
       )}
 
       {portfolioTab === 'profile' && (
-        <>      {/* User Profile Card */}
-      <div className="card" style={{ marginBottom: '2rem', display: 'flex', gap: '2rem', alignItems: 'center', flexWrap: 'wrap' }}>
-        {user?.foto_url ? (
-          <img src={getImgUrl(user?.foto_url)} alt="Profile" style={{ width: '100px', height: '100px', borderRadius: '50%', objectFit: 'cover', border: '2px solid var(--border-medium)' }} />
-        ) : (
-          <div style={{ width: '100px', height: '100px', borderRadius: '50%', backgroundColor: 'var(--bg-secondary)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '3rem', color: 'var(--text-secondary)', border: '2px solid var(--border-medium)' }}>
-            ðŸ‘¤
-          </div>
-        )}
-        <div style={{ flex: 1, minWidth: '250px' }}>
-          <h2 style={{ fontSize: '1.5rem', marginBottom: '0.5rem', color: 'var(--text-primary)', display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
-            {user?.nome_artistico || user?.apelido || user?.nome}
-            <span style={{ fontSize: '0.7rem', padding: '0.2rem 0.5rem', backgroundColor: 'var(--bg-secondary)', borderRadius: '4px', border: '1px solid var(--border-light)', textTransform: 'uppercase', color: 'var(--text-secondary)' }}>
-              {user?.role === 'superadmin' ? 'Super Admin' : user?.role || 'UsuÃ¡rio'}
-            </span>
-            <span style={{ fontSize: '0.7rem', padding: '0.2rem 0.5rem', backgroundColor: 'var(--primary-color)', borderRadius: '4px', textTransform: 'uppercase', color: '#000', fontWeight: 'bold' }}>
-              Plano: {user?.plano_status || 'GrÃ¡tis'}
-            </span>
-          </h2>
-          
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '0.5rem', marginTop: '1rem', color: 'var(--text-secondary)', fontSize: '0.9rem' }}>
-            {user?.nome && <div><strong>Nome Completo:</strong> {user.nome}</div>}
-            {user?.email && <div><strong>Email:</strong> {user.email}</div>}
-            {user?.telefone && <div><strong>Telefone:</strong> {user.telefone}</div>}
-            {user?.endereco && <div><strong>EndereÃ§o:</strong> {user.endereco}</div>}
-            {user?.nacionalidade && <div><strong>Origem:</strong> {user.nacionalidade}</div>}
-            {user?.idade && <div><strong>Idade:</strong> {user.idade} anos</div>}
-            {user?.altura && <div><strong>Altura:</strong> {user.altura}m</div>}
-            {user?.peso && <div><strong>Peso:</strong> {user.peso}kg</div>}
-            {user?.crew_grupo && <div><strong>Crew/Grupo:</strong> {user.crew_grupo}</div>}
+        <div style={{ fontFamily: 'var(--font-sans)', minHeight: '100vh' }}>
+
+          {/* ====== HERO / SLIDER SECTION ====== */}
+          <div style={{
+            position: 'relative',
+            width: '100%',
+            height: '360px',
+            overflow: 'hidden',
+            background: 'linear-gradient(135deg, #0d0d1a 0%, #1a0a2e 50%, #0d1a0d 100%)'
+          }}>
+            {allPhotos.length > 0 ? (
+              <div style={{
+                position: 'absolute', inset: 0,
+                backgroundImage: `url(${getImgUrl(allPhotos[sliderIndex])})`,
+                backgroundSize: 'cover',
+                backgroundPosition: 'center',
+                transition: 'all 0.6s ease',
+                filter: 'brightness(0.4) blur(2px)',
+                transform: 'scale(1.05)'
+              }} />
+            ) : (
+              <div style={{
+                position: 'absolute', inset: 0,
+                background: 'linear-gradient(135deg, var(--color-accent-purple-dark) 0%, #0d1117 60%, var(--color-primary-dark) 130%)'
+              }} />
+            )}
+
+            <div style={{
+              position: 'absolute', inset: 0,
+              background: 'linear-gradient(to bottom, rgba(0,0,0,0.1) 0%, rgba(0,0,0,0.6) 60%, rgba(0,0,0,0.95) 100%)'
+            }} />
+
+            <div style={{
+              position: 'relative', zIndex: 2,
+              height: '100%',
+              display: 'flex',
+              alignItems: 'flex-end',
+              padding: '0 2.5rem 2rem'
+            }}>
+              <div style={{ display: 'flex', alignItems: 'flex-end', gap: '1.75rem', width: '100%' }}>
+                <div style={{ position: 'relative', flexShrink: 0 }}>
+                  {user?.foto_url ? (
+                    <img
+                      src={getImgUrl(user.foto_url)}
+                      alt={creatorDisplayName}
+                      onClick={() => setLightboxPhoto(user.foto_url)}
+                      style={{
+                        width: '110px', height: '110px', borderRadius: '50%',
+                        objectFit: 'cover',
+                        border: '3px solid rgba(255,255,255,0.2)',
+                        boxShadow: '0 8px 32px rgba(0,0,0,0.5)',
+                        cursor: 'pointer'
+                      }}
+                    />
+                  ) : (
+                    <div style={{
+                      width: '110px', height: '110px', borderRadius: '50%',
+                      background: 'linear-gradient(135deg, var(--color-primary), var(--color-primary-dark))',
+                      display: 'flex', alignItems: 'center', justifyContent: 'center',
+                      fontSize: '2.75rem', border: '3px solid rgba(255,255,255,0.15)',
+                      boxShadow: '0 8px 32px rgba(0,0,0,0.5)'
+                    }}>{user?.role === 'superadmin' ? <Shield size={44} color="#fff" /> : '👤'}</div>
+                  )}
+                  <div style={{
+                    position: 'absolute', bottom: '5px', right: '5px',
+                    width: '15px', height: '15px', borderRadius: '50%',
+                    background: 'var(--color-success)', border: '2px solid #000',
+                    boxShadow: '0 0 8px var(--color-success)'
+                  }} />
+                </div>
+
+                <div style={{ flex: 1, minWidth: 0 }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', flexWrap: 'wrap', marginBottom: '0.35rem' }}>
+                    <h1 style={{
+                      fontSize: 'clamp(1.6rem, 4vw, 2.3rem)',
+                      fontWeight: '800',
+                      color: '#fff',
+                      margin: 0,
+                      letterSpacing: '-0.02em',
+                      textShadow: '0 2px 12px rgba(0,0,0,0.5)'
+                    }}>{creatorDisplayName}</h1>
+                    <span style={{
+                      fontSize: '0.65rem', padding: '0.2rem 0.6rem',
+                      background: 'rgba(255,179,0,0.85)', color: '#1a1200',
+                      borderRadius: '20px', fontWeight: '700', letterSpacing: '0.1em',
+                      border: '1px solid rgba(255,179,0,0.4)', backdropFilter: 'blur(8px)'
+                    }}>{creatorRoleLabel}</span>
+                    {user?.plano_status && (
+                      <span style={{
+                        fontSize: '0.65rem', padding: '0.2rem 0.6rem',
+                        background: 'rgba(234,179,8,0.2)', color: '#fbbf24',
+                        borderRadius: '20px', fontWeight: '700', letterSpacing: '0.1em',
+                        border: '1px solid rgba(251,191,36,0.3)', backdropFilter: 'blur(8px)'
+                      }}>✦ {user.plano_status}</span>
+                    )}
+                  </div>
+                  <div style={{ display: 'flex', gap: '1.25rem', flexWrap: 'wrap', color: 'rgba(255,255,255,0.65)', fontSize: '0.85rem' }}>
+                    {user?.email && <span>✉️ {user.email}</span>}
+                    {user?.nacionalidade && <span>🌎 {user.nacionalidade}</span>}
+                    {user?.telefone && <span>📞 {user.telefone}</span>}
+                  </div>
+                </div>
+
+                {allPhotos.length > 1 && (
+                  <div style={{ display: 'flex', gap: '0.5rem', flexShrink: 0 }}>
+                    <button onClick={handleSliderPrev} style={{
+                      background: 'rgba(255,255,255,0.1)', border: '1px solid rgba(255,255,255,0.2)',
+                      borderRadius: '50%', width: '38px', height: '38px',
+                      display: 'flex', alignItems: 'center', justifyContent: 'center',
+                      cursor: 'pointer', color: '#fff', backdropFilter: 'blur(8px)'
+                    }}><ChevronLeft size={18} /></button>
+                    <button onClick={handleSliderNext} style={{
+                      background: 'rgba(255,255,255,0.1)', border: '1px solid rgba(255,255,255,0.2)',
+                      borderRadius: '50%', width: '38px', height: '38px',
+                      display: 'flex', alignItems: 'center', justifyContent: 'center',
+                      cursor: 'pointer', color: '#fff', backdropFilter: 'blur(8px)'
+                    }}><ChevronRight size={18} /></button>
+                  </div>
+                )}
+              </div>
+            </div>
+
+            {allPhotos.length > 1 && (
+              <div style={{
+                position: 'absolute', bottom: '10px', left: '50%',
+                transform: 'translateX(-50%)',
+                display: 'flex', gap: '6px', zIndex: 3
+              }}>
+                {allPhotos.map((_, i) => (
+                  <button key={i} onClick={() => setSliderIndex(i)} style={{
+                    width: i === sliderIndex ? '20px' : '6px',
+                    height: '6px', borderRadius: '3px',
+                    background: i === sliderIndex ? '#fff' : 'rgba(255,255,255,0.4)',
+                    border: 'none', cursor: 'pointer', transition: 'all 0.3s'
+                  }} />
+                ))}
+              </div>
+            )}
           </div>
 
-          {user?.resumo_artistico && (
-            <div style={{ marginTop: '1rem', padding: '1rem', backgroundColor: 'var(--bg-secondary)', borderRadius: '6px', border: '1px solid var(--border-light)' }}>
-              <p style={{ fontStyle: 'italic', fontSize: '0.85rem', lineHeight: '1.4', margin: 0 }}>
-                "{user.resumo_artistico}"
-              </p>
+          {/* ====== GALLERY THUMBNAILS BAR ====== */}
+          <div style={{
+            background: 'rgba(0,0,0,0.6)',
+            backdropFilter: 'blur(12px)',
+            borderBottom: '1px solid rgba(255,255,255,0.07)',
+            padding: '0.75rem 2rem',
+            display: 'flex', gap: '0.5rem', alignItems: 'center', overflowX: 'auto'
+          }}>
+            {allPhotos.map((photo, i) => (
+              <div key={i} style={{ position: 'relative', flexShrink: 0 }}>
+                <img
+                  src={getImgUrl(photo)}
+                  onClick={() => { setSliderIndex(i); setLightboxPhoto(photo); }}
+                  style={{
+                    width: '52px', height: '52px', borderRadius: '8px',
+                    objectFit: 'cover', cursor: 'pointer',
+                    border: i === sliderIndex ? '2px solid #fff' : '2px solid transparent',
+                    opacity: i === sliderIndex ? 1 : 0.55, transition: 'all 0.2s'
+                  }}
+                />
+                {i > 0 && (
+                  <button onClick={() => removeGalleryPhoto(i - 1)} style={{
+                    position: 'absolute', top: '-4px', right: '-4px',
+                    width: '16px', height: '16px', borderRadius: '50%',
+                    background: 'var(--color-danger)', border: 'none', cursor: 'pointer',
+                    color: '#fff', fontSize: '10px', display: 'flex',
+                    alignItems: 'center', justifyContent: 'center'
+                  }}>×</button>
+                )}
+              </div>
+            ))}
+
+            <label style={{
+              width: '52px', height: '52px', borderRadius: '8px',
+              border: '2px dashed rgba(255,255,255,0.2)',
+              display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center',
+              cursor: uploadingPhoto ? 'wait' : 'pointer',
+              color: 'rgba(255,255,255,0.4)', fontSize: '0.55rem',
+              flexShrink: 0, background: 'rgba(255,255,255,0.03)'
+            }}>
+              <input type="file" accept="image/*" style={{ display: 'none' }} onChange={handleGalleryUpload} disabled={uploadingPhoto} />
+              {uploadingPhoto ? '⏳' : <><Upload size={14} /><span style={{ marginTop: '2px' }}>+Foto</span></>}
+            </label>
+          </div>
+
+          {/* ====== MAIN CONTENT ====== */}
+          <div style={{ maxWidth: '1200px', margin: '0 auto', padding: '2rem 1.5rem' }}>
+
+            {/* Stats Bar */}
+            <div style={{
+              display: 'grid',
+              gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))',
+              gap: '1rem', marginBottom: '2rem'
+            }}>
+              {[
+                { label: 'Campeonatos', value: campeonatos.length, icon: '🏆', color: 'var(--color-primary)' },
+                { label: 'Fotos', value: allPhotos.length, icon: '📸', color: 'var(--color-accent-purple)' },
+                { label: 'Chaveamento Máx.', value: user?.plano_max_chaveamento || 4, icon: '📊', color: 'var(--color-info)' },
+              ].map((stat, i) => (
+                <div key={i} style={{
+                  background: 'var(--bg-card)', border: '1px solid var(--border-medium)',
+                  borderRadius: '12px', padding: '1.25rem', textAlign: 'center',
+                  position: 'relative', overflow: 'hidden'
+                }}>
+                  <div style={{ position: 'absolute', top: 0, left: 0, right: 0, height: '2px', background: stat.color }} />
+                  <div style={{ fontSize: '1.75rem', marginBottom: '0.25rem' }}>{stat.icon}</div>
+                  <div style={{ fontSize: '1.75rem', fontWeight: '800', color: stat.color, lineHeight: 1 }}>{stat.value}</div>
+                  <div style={{ fontSize: '0.7rem', color: 'var(--text-secondary)', marginTop: '0.25rem', fontWeight: '600', textTransform: 'uppercase', letterSpacing: '0.05em' }}>{stat.label}</div>
+                </div>
+              ))}
+            </div>
+
+            {/* Profile Info Grid */}
+            <div style={{
+              display: 'grid',
+              gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))',
+              gap: '1.5rem', marginBottom: '2rem'
+            }}>
+              <div style={{ background: 'var(--bg-card)', border: '1px solid var(--border-medium)', borderRadius: '12px', padding: '1.5rem' }}>
+                <h3 style={{ fontFamily: 'var(--font-mono)', fontSize: '0.75rem', color: 'var(--text-muted)', letterSpacing: '0.12em', marginBottom: '1rem', textTransform: 'uppercase' }}>📄 Bio & Resumo</h3>
+                {user?.resumo_artistico ? (
+                  <p style={{ color: 'var(--text-secondary)', lineHeight: 1.7, fontSize: '0.9rem', fontStyle: 'italic' }}>"{user.resumo_artistico}"</p>
+                ) : (
+                  <p style={{ color: 'var(--text-muted)', fontSize: '0.85rem', fontStyle: 'italic' }}>Sem resumo. Edite seu perfil para adicionar uma bio.</p>
+                )}
+                <button
+                  onClick={() => navigateTo('#profile/edit')}
+                  style={{
+                    marginTop: '1rem', padding: '0.5rem 1rem', borderRadius: '8px',
+                    background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.1)',
+                    color: 'var(--text-secondary)', cursor: 'pointer', fontSize: '0.8rem',
+                    display: 'flex', alignItems: 'center', gap: '0.4rem'
+                  }}>
+                  <Edit size={13} /> Editar Perfil
+                </button>
+              </div>
+
+              <div style={{ background: 'var(--bg-card)', border: '1px solid var(--border-medium)', borderRadius: '12px', padding: '1.5rem' }}>
+                <h3 style={{ fontFamily: 'var(--font-mono)', fontSize: '0.75rem', color: 'var(--text-muted)', letterSpacing: '0.12em', marginBottom: '1rem', textTransform: 'uppercase' }}>🗂️ Dados do Organizador</h3>
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem' }}>
+                  {[
+                    { label: 'Nome', value: user?.nome },
+                    { label: 'Apelido', value: user?.apelido },
+                    { label: 'Origem', value: user?.nacionalidade },
+                    { label: 'Telefone', value: user?.telefone },
+                    { label: 'Email', value: user?.email },
+                    { label: 'Endereço', value: user?.endereco },
+                  ].filter(f => f.value).map((field, i) => (
+                    <div key={i} style={{ gridColumn: field.label === 'Email' || field.label === 'Endereço' ? 'span 2' : 'span 1' }}>
+                      <div style={{ fontSize: '0.65rem', color: 'var(--text-muted)', fontWeight: '700', textTransform: 'uppercase', letterSpacing: '0.08em', marginBottom: '0.15rem' }}>{field.label}</div>
+                      <div style={{ fontSize: '0.85rem', color: 'var(--text-primary)', wordBreak: 'break-all' }}>{field.value}</div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
+
+            {/* Quick access cards */}
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: '1.5rem' }}>
+              <button onClick={() => navigateTo('#events')} className="card" style={{
+                textAlign: 'left', cursor: 'pointer', border: '1px solid var(--border-medium)',
+                display: 'flex', alignItems: 'center', gap: '1rem', padding: '1.5rem'
+              }}>
+                <Trophy size={28} color="var(--color-primary)" />
+                <div>
+                  <h4 style={{ fontSize: '1rem', color: 'var(--text-primary)', marginBottom: '0.2rem' }}>Gerenciar Campeonatos</h4>
+                  <p style={{ fontSize: '0.8rem', color: 'var(--text-secondary)', margin: 0 }}>{campeonatos.length} campeonato(s) cadastrado(s)</p>
+                </div>
+              </button>
+              <button onClick={() => navigateTo('#leagues')} className="card" style={{
+                textAlign: 'left', cursor: 'pointer', border: '1px solid var(--border-medium)',
+                display: 'flex', alignItems: 'center', gap: '1rem', padding: '1.5rem'
+              }}>
+                <Layers size={28} color="var(--color-accent-purple)" />
+                <div>
+                  <h4 style={{ fontSize: '1rem', color: 'var(--text-primary)', marginBottom: '0.2rem' }}>Gerenciar Ligas</h4>
+                  <p style={{ fontSize: '0.8rem', color: 'var(--text-secondary)', margin: 0 }}>Criar e administrar ligas</p>
+                </div>
+              </button>
+            </div>
+          </div>
+
+          {/* ====== LIGHTBOX ====== */}
+          {lightboxPhoto && (
+            <div onClick={() => setLightboxPhoto(null)} style={{ position: 'fixed', inset: 0, zIndex: 9999, background: 'rgba(0,0,0,0.92)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '1rem', cursor: 'zoom-out' }}>
+              <img src={getImgUrl(lightboxPhoto)} alt="Foto ampliada" style={{ maxWidth: '90vw', maxHeight: '90vh', borderRadius: '12px', objectFit: 'contain', boxShadow: '0 20px 80px rgba(0,0,0,0.8)' }} />
+              <button onClick={() => setLightboxPhoto(null)} style={{ position: 'fixed', top: '1.5rem', right: '1.5rem', background: 'rgba(255,255,255,0.1)', border: '1px solid rgba(255,255,255,0.2)', color: '#fff', borderRadius: '50%', width: '44px', height: '44px', fontSize: '1.25rem', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>×</button>
             </div>
           )}
-        </div>
-      </div>
 
-      {/* Create form foi movido para Events.jsx */}
-
-      {/* Ligas grid foi movido para Leagues.jsx */}
-
-
-
-      {/* Modal de SolicitaÃ§Ã£o de PermissÃ£o de Criador */}
+      {/* Modal de Solicitação de Permissão de Criador */}
       {showPermissionModal && (
         <div style={{
           position: 'fixed', inset: 0, zIndex: 9999,
@@ -904,7 +1151,7 @@ export default function Portfolio({ navigateTo }) {
             textAlign: 'center'
           }}>
 
-            {/* Ãcone */}
+            {/* Ícone */}
             <div style={{
               width: '72px', height: '72px', borderRadius: '50%',
               background: creatorRequestStatus === 'pendente'
@@ -916,21 +1163,21 @@ export default function Portfolio({ navigateTo }) {
               margin: '0 auto 1.5rem', fontSize: '2rem',
               boxShadow: '0 0 32px rgba(167,139,250,0.4)'
             }}>
-              {creatorRequestStatus === 'pendente' ? 'â³'
-                : creatorRequestStatus === 'rejeitado' ? 'âŒ'
-                : 'ðŸ†'}
+              {creatorRequestStatus === 'pendente' ? '⏳'
+                : creatorRequestStatus === 'rejeitado' ? '❌'
+                : '🏆'}
             </div>
 
-            {/* TÃ­tulo dinÃ¢mico */}
+            {/* Título dinâmico */}
             {creatorRequestStatus === 'pendente' ? (
               <>
                 <h2 style={{ fontFamily: 'var(--font-mono)', color: 'var(--color-primary)', marginBottom: '0.75rem', fontSize: '1.2rem' }}>
-                  AGUARDANDO APROVAÃ‡ÃƒO
+                  AGUARDANDO APROVAÇÃO
                 </h2>
                 <p style={{ color: 'var(--text-secondary)', marginBottom: '1.75rem', lineHeight: 1.6 }}>
-                  Sua solicitaÃ§Ã£o para se tornar criador jÃ¡ foi enviada e estÃ¡ <strong style={{ color: 'var(--color-primary)' }}>aguardando anÃ¡lise</strong> do administrador.
+                  Sua solicitação para se tornar criador já foi enviada e está <strong style={{ color: 'var(--color-primary)' }}>aguardando análise</strong> do administrador.
                   <br /><br />
-                  VocÃª serÃ¡ notificado assim que houver uma resposta.
+                  Você será notificado assim que houver uma resposta.
                 </p>
                 <div style={{ display: 'flex', gap: '0.5rem' }}>
                   <a href="https://wa.me/5541992764459" target="_blank" rel="noopener noreferrer"
@@ -940,7 +1187,7 @@ export default function Portfolio({ navigateTo }) {
                       borderRadius: '10px', padding: '0.65rem', color: 'var(--color-success)',
                       textDecoration: 'none', fontWeight: '600', fontSize: '0.85rem'
                     }}>
-                    ðŸ“± WhatsApp
+                    📱 WhatsApp
                   </a>
                   <button onClick={() => setShowPermissionModal(false)} className="btn btn-secondary" style={{ flex: 1 }}>
                     Fechar
@@ -950,10 +1197,10 @@ export default function Portfolio({ navigateTo }) {
             ) : creatorRequestStatus === 'rejeitado' ? (
               <>
                 <h2 style={{ fontFamily: 'var(--font-mono)', color: 'var(--color-danger-light)', marginBottom: '0.75rem', fontSize: '1.2rem' }}>
-                  SOLICITAÃ‡ÃƒO REJEITADA
+                  SOLICITAÇÃO REJEITADA
                 </h2>
                 <p style={{ color: 'var(--text-secondary)', marginBottom: '1.75rem', lineHeight: 1.6 }}>
-                  Sua solicitaÃ§Ã£o anterior foi rejeitada. VocÃª pode enviar uma nova solicitaÃ§Ã£o ou entrar em contato diretamente com o administrador.
+                  Sua solicitação anterior foi rejeitada. Você pode enviar uma nova solicitação ou entrar em contato diretamente com o administrador.
                 </p>
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem', marginBottom: '1rem' }}>
                   <textarea
@@ -973,7 +1220,7 @@ export default function Portfolio({ navigateTo }) {
                       color: '#fff', fontWeight: '700', cursor: 'pointer', fontSize: '0.95rem'
                     }}
                   >
-                    {creatorRequestSending ? 'Enviando...' : 'ðŸ“¤ Reenviar SolicitaÃ§Ã£o'}
+                    {creatorRequestSending ? 'Enviando...' : '📤 Reenviar Solicitação'}
                   </button>
                   <button onClick={() => setShowPermissionModal(false)} className="btn btn-secondary">
                     Fechar
@@ -983,10 +1230,10 @@ export default function Portfolio({ navigateTo }) {
             ) : creatorRequestSent ? (
               <>
                 <h2 style={{ fontFamily: 'var(--font-mono)', color: 'var(--color-success)', marginBottom: '0.75rem', fontSize: '1.2rem' }}>
-                  SOLICITAÃ‡ÃƒO ENVIADA! âœ…
+                  SOLICITAÇÃO ENVIADA! ✅
                 </h2>
                 <p style={{ color: 'var(--text-secondary)', marginBottom: '1.75rem', lineHeight: 1.6 }}>
-                  Sua solicitaÃ§Ã£o foi enviada com sucesso! O administrador irÃ¡ analisÃ¡-la em breve.
+                  Sua solicitação foi enviada com sucesso! O administrador irá analisá-la em breve.
                 </p>
                 <button onClick={() => setShowPermissionModal(false)} className="btn btn-secondary" style={{ width: '100%' }}>
                   Fechar
@@ -995,11 +1242,11 @@ export default function Portfolio({ navigateTo }) {
             ) : (
               <>
                 <h2 style={{ fontFamily: 'var(--font-mono)', color: 'var(--color-accent-purple)', marginBottom: '0.75rem', fontSize: '1.3rem', letterSpacing: '0.05em' }}>
-                  SOLICITAR PERMISSÃƒO DE CRIADOR
+                  SOLICITAR PERMISSÃO DE CRIADOR
                 </h2>
                 <p style={{ color: 'var(--text-secondary)', marginBottom: '1.5rem', lineHeight: 1.6, fontSize: '0.95rem' }}>
-                  Para criar campeonatos e ligas, vocÃª precisa da aprovaÃ§Ã£o do administrador.
-                  Envie sua solicitaÃ§Ã£o abaixo:
+                  Para criar campeonatos e ligas, você precisa da aprovação do administrador.
+                  Envie sua solicitação abaixo:
                 </p>
 
                 <textarea
@@ -1022,7 +1269,7 @@ export default function Portfolio({ navigateTo }) {
                       borderRadius: '8px', padding: '0.5rem', color: 'var(--color-info-light)',
                       textDecoration: 'none', fontSize: '0.8rem', fontWeight: '600'
                     }}>
-                    ðŸ“§ E-mail
+                    📧 E-mail
                   </a>
                   <a href="https://wa.me/5541992764459" target="_blank" rel="noopener noreferrer"
                     style={{
@@ -1031,7 +1278,7 @@ export default function Portfolio({ navigateTo }) {
                       borderRadius: '8px', padding: '0.5rem', color: 'var(--color-success)',
                       textDecoration: 'none', fontSize: '0.8rem', fontWeight: '600'
                     }}>
-                    ðŸ“± WhatsApp
+                    📱 WhatsApp
                   </a>
                 </div>
 
@@ -1052,7 +1299,7 @@ export default function Portfolio({ navigateTo }) {
                     onMouseOver={e => e.currentTarget.style.opacity = '0.85'}
                     onMouseOut={e => e.currentTarget.style.opacity = '1'}
                   >
-                    {creatorRequestSending ? 'Enviando...' : 'ðŸ“¤ Enviar SolicitaÃ§Ã£o'}
+                    {creatorRequestSending ? 'Enviando...' : '📤 Enviar Solicitação'}
                   </button>
                 </div>
               </>
@@ -1060,7 +1307,7 @@ export default function Portfolio({ navigateTo }) {
           </div>
         </div>
       )}
-      </>
+        </div>
       )}
     </div>
   );

@@ -665,11 +665,12 @@ export default function AdminPanel({ navigateTo, isEmbedded, isActive = true }) 
           </div>
         )}
 
+        {!isEmbedded && (
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '2rem' }}>
           <div className="dashboard-header-right" style={{ marginLeft: 'auto', display: 'flex', flexDirection: 'column', alignItems: 'flex-end' }}>
             <div>
-              <button 
-                className="mobile-menu-toggle" 
+              <button
+                className="mobile-menu-toggle"
                 onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
                 style={{ padding: '0.4rem', background: 'rgba(255,255,255,0.06)', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '6px', color: '#ccc', cursor: 'pointer' }}
               >
@@ -728,6 +729,7 @@ export default function AdminPanel({ navigateTo, isEmbedded, isActive = true }) 
             </div>
           </div>
         </div>
+        )}
 
         {/* Feedback toast */}
         {feedback && (

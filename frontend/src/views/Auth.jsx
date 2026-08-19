@@ -542,7 +542,7 @@ export default function Auth({ onAuthSuccess }) {
         color: '#606070',
         fontSize: '0.85rem'
       }}>
-        FlyingManager ver 0.02 — Sistema de Gestão e Operação de Campeonatos de Dança
+        FlyingManager ver 0.08 — Sistema de Gestão e Operação de Campeonatos de Dança
       </footer>
 
     </div>
