@@ -296,8 +296,8 @@ export default function Dancer({ championshipId }) {
               top: '12px',
               right: '12px',
               backgroundColor: 'rgba(255, 179, 0, 0.15)',
-              color: '#ffb300',
-              border: '1px solid #ffb300',
+              color: 'var(--color-primary)',
+              border: '1px solid var(--color-primary)',
               borderRadius: '20px',
               padding: '2px 8px',
               fontSize: '0.65rem',
@@ -321,7 +321,7 @@ export default function Dancer({ championshipId }) {
                 borderRadius: '50%', 
                 objectFit: 'cover', 
                 margin: '0 auto 1rem', 
-                border: `3px solid ${link.is_bypass ? '#ffb300' : 'var(--border-medium)'}`,
+                border: `3px solid ${link.is_bypass ? 'var(--color-primary)' : 'var(--border-medium)'}`,
                 boxShadow: link.is_bypass ? '0 0 16px rgba(255, 179, 0, 0.3)' : '0 4px 12px rgba(0,0,0,0.4)'
               }}
             />
@@ -335,7 +335,7 @@ export default function Dancer({ championshipId }) {
               justifyContent: 'center', 
               alignItems: 'center', 
               margin: '0 auto 1rem',
-              border: `3px solid ${link.is_bypass ? '#ffb300' : 'var(--border-medium)'}`
+              border: `3px solid ${link.is_bypass ? 'var(--color-primary)' : 'var(--border-medium)'}`
             }}>
               <User size={40} style={{ color: 'var(--text-secondary)' }} />
             </div>
@@ -384,7 +384,7 @@ export default function Dancer({ championshipId }) {
             <span style={{ 
               fontSize: '0.9rem', 
               fontWeight: '700', 
-              color: link.status_cadastro === 'concluido' ? '#34c759' : '#ff9500'
+              color: link.status_cadastro === 'concluido' ? 'var(--color-success)' : 'var(--color-primary)'
             }}>
               {link.status_cadastro === 'concluido' ? '✓ Concluída' : '⚠️ Pendente'}
             </span>
@@ -395,7 +395,7 @@ export default function Dancer({ championshipId }) {
             <span style={{ 
               fontSize: '0.9rem', 
               fontWeight: '700', 
-              color: link.status_pagamento === 'Pago' || link.status_pagamento === 'Adiantado' || link.status_pagamento === 'Isento' ? '#34c759' : '#ff3b30'
+              color: link.status_pagamento === 'Pago' || link.status_pagamento === 'Adiantado' || link.status_pagamento === 'Isento' ? 'var(--color-success)' : 'var(--color-danger)'
             }}>
               {link.status_pagamento || 'Pendente'}
             </span>
@@ -450,7 +450,7 @@ export default function Dancer({ championshipId }) {
           {myPerformance ? (
             <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', backgroundColor: 'var(--bg-secondary)', padding: '0.75rem', borderRadius: '6px', border: '1px solid var(--border-light)' }}>
-                <span style={{ fontSize: '0.8rem', display: 'flex', alignItems: 'center', gap: '6px', color: '#ffb300', fontWeight: '600' }}>
+                <span style={{ fontSize: '0.8rem', display: 'flex', alignItems: 'center', gap: '6px', color: 'var(--color-primary)', fontWeight: '600' }}>
                   <Trophy size={14} /> Posição Geral:
                 </span>
                 <strong style={{ fontSize: '1.2rem', fontFamily: 'var(--font-mono)' }}>#{generalRank}</strong>
@@ -477,7 +477,7 @@ export default function Dancer({ championshipId }) {
                 </span>
                 <div>
                   <span style={{ fontSize: '0.75rem', color: 'var(--text-secondary)', marginRight: '0.5rem' }}>Média:</span>
-                  <strong style={{ fontSize: '1.3rem', color: '#ff9500', fontFamily: 'var(--font-mono)' }}>{myPerformance.mediaTotal}</strong>
+                  <strong style={{ fontSize: '1.3rem', color: 'var(--color-primary)', fontFamily: 'var(--font-mono)' }}>{myPerformance.mediaTotal}</strong>
                 </div>
               </div>
             </div>
@@ -518,7 +518,7 @@ export default function Dancer({ championshipId }) {
           right: 0,
           zIndex: 9999,
           padding: '1rem 1.5rem',
-          background: 'linear-gradient(135deg, #ff9500, #ff6b00)',
+          background: 'linear-gradient(135deg, var(--color-primary), var(--color-primary-dark))',
           color: '#fff',
           textAlign: 'center',
           fontWeight: '700',
@@ -580,7 +580,7 @@ export default function Dancer({ championshipId }) {
             gap: '0.5rem'
           }}
         >
-          <Zap size={14} style={{ color: activeTab === 'arena' ? '#ff9500' : 'var(--text-secondary)' }} />
+          <Zap size={14} style={{ color: activeTab === 'arena' ? 'var(--color-primary)' : 'var(--text-secondary)' }} />
           Arena
         </button>
         <button
@@ -603,7 +603,7 @@ export default function Dancer({ championshipId }) {
             gap: '0.5rem'
           }}
         >
-          <User size={14} style={{ color: activeTab === 'perfil' ? '#ffb300' : 'var(--text-secondary)' }} />
+          <User size={14} style={{ color: activeTab === 'perfil' ? 'var(--color-primary)' : 'var(--text-secondary)' }} />
           Meu Perfil
         </button>
       </div>
@@ -613,7 +613,7 @@ export default function Dancer({ championshipId }) {
           // Active battle view
           (() => {
             const isSideA = activeBattle?.competidores?.[0]?.usuario_id === user.id;
-            const colorSide = isSideA ? (championship?.cor_lado_a || '#ff9500') : (championship?.cor_lado_b || '#007aff');
+            const colorSide = isSideA ? (championship?.cor_lado_a || 'var(--color-primary)') : (championship?.cor_lado_b || 'var(--color-info)');
             const sideLabel = isSideA ? 'LADO A' : 'LADO B';
             const N = championship?.tamanho_chaveamento || 8;
             const bracketSlot = activeBattle?.bracket_slot;
@@ -694,7 +694,7 @@ export default function Dancer({ championshipId }) {
                 {/* Active Battle Info */}
                 <div className="card" style={{ margin: '1rem 0', textAlign: 'center' }}>
                   <span style={{ fontSize: '0.85rem', color: 'var(--text-secondary)' }}>ROUND {roundNumber}</span>
-                  <div style={{ fontSize: '3.5rem', fontWeight: '900', fontFamily: 'var(--font-mono)', margin: '0.25rem 0', color: timer <= 10 ? '#ff453a' : 'var(--text-primary)' }}>
+                  <div style={{ fontSize: '3.5rem', fontWeight: '900', fontFamily: 'var(--font-mono)', margin: '0.25rem 0', color: timer <= 10 ? 'var(--color-danger)' : 'var(--text-primary)' }}>
                     {timer}s
                   </div>
                   {musica && (
@@ -729,7 +729,7 @@ export default function Dancer({ championshipId }) {
             );
 
             const isSideA = myBracketBattle?.competidores?.[0]?.usuario_id === user.id;
-            const myColor = myBracketBattle ? (isSideA ? (championship?.cor_lado_a || '#ff9500') : (championship?.cor_lado_b || '#007aff')) : null;
+            const myColor = myBracketBattle ? (isSideA ? (championship?.cor_lado_a || 'var(--color-primary)') : (championship?.cor_lado_b || 'var(--color-info)')) : null;
 
             return (
               <div style={{ display: 'flex', flexDirection: 'column', flex: 1, justifyContent: 'center', gap: '1.25rem' }}>
@@ -762,7 +762,7 @@ export default function Dancer({ championshipId }) {
                       alignItems: 'center',
                       gap: '0.5rem'
                     }}>
-                      <span style={{ fontSize: '0.75rem', textTransform: 'uppercase', color: '#ffb300', fontWeight: '800', letterSpacing: '0.08em' }}>
+                      <span style={{ fontSize: '0.75rem', textTransform: 'uppercase', color: 'var(--color-primary)', fontWeight: '800', letterSpacing: '0.08em' }}>
                         📍 SUA ALOCAÇÃO NO CHAVEAMENTO
                       </span>
                       <h4 style={{ fontSize: '1.3rem', fontWeight: '900', color: '#fff', margin: 0, fontFamily: 'var(--font-mono)' }}>
@@ -795,7 +795,7 @@ export default function Dancer({ championshipId }) {
 
                 {activeBattle && (
                   <div className="card" style={{ border: '1px solid var(--border-medium)', padding: '1rem' }}>
-                    <span style={{ fontSize: '0.75rem', textTransform: 'uppercase', color: '#ffb300', fontWeight: '700' }}>
+                    <span style={{ fontSize: '0.75rem', textTransform: 'uppercase', color: 'var(--color-primary)', fontWeight: '700' }}>
                       Batalha Atual no Telão:
                     </span>
                     <p style={{ fontWeight: '600', fontSize: '0.95rem', marginTop: '0.25rem' }}>
@@ -827,7 +827,7 @@ export default function Dancer({ championshipId }) {
           overflowY: 'auto'
         }}>
           <div className="card" style={{ maxWidth: '450px', width: '100%', maxHeight: '90vh', overflowY: 'auto', border: '1px solid var(--border-medium)' }}>
-            <h3 style={{ fontFamily: 'var(--font-mono)', marginBottom: '1.5rem', fontSize: '1.2rem', color: '#ffb300' }}>EDITAR PERFIL</h3>
+            <h3 style={{ fontFamily: 'var(--font-mono)', marginBottom: '1.5rem', fontSize: '1.2rem', color: 'var(--color-primary)' }}>EDITAR PERFIL</h3>
             <form onSubmit={handleUpdateProfile} style={{ display: 'flex', flexDirection: 'column', gap: '1rem', textAlign: 'left' }}>
               <div className="form-group">
                 <label className="form-label">Nome Completo</label>
@@ -870,7 +870,7 @@ export default function Dancer({ championshipId }) {
                 {fotoUrl && (
                   <div style={{ marginTop: '0.5rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
                     <img src={getImgUrl(fotoUrl)} alt="Preview" style={{ width: '36px', height: '36px', borderRadius: '50%', objectFit: 'cover' }} />
-                    <span style={{ fontSize: '0.7rem', color: '#34c759' }}>Imagem carregada!</span>
+                    <span style={{ fontSize: '0.7rem', color: 'var(--color-success)' }}>Imagem carregada!</span>
                   </div>
                 )}
               </div>

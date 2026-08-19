@@ -64,9 +64,9 @@ export default function Auth({ onAuthSuccess }) {
         alignItems: 'center'
       }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
-          <Trophy size={28} color="#ffb300" />
+          <Trophy size={28} color="var(--color-primary)" />
           <span style={{ fontFamily: 'var(--font-mono, monospace)', fontWeight: '800', fontSize: '1.4rem', letterSpacing: '0.08em', color: '#ffffff' }}>
-            FLYING<span style={{ color: '#ffb300' }}>MANAGER</span>
+            FLYING<span style={{ color: 'var(--color-primary)' }}>MANAGER</span>
           </span>
         </div>
         <div style={{ display: 'flex', gap: '1rem' }}>
@@ -103,7 +103,7 @@ export default function Auth({ onAuthSuccess }) {
           gap: '0.5rem',
           backgroundColor: 'rgba(255, 179, 0, 0.12)',
           border: '1px solid rgba(255, 179, 0, 0.3)',
-          color: '#ffb300',
+          color: 'var(--color-primary)',
           padding: '0.4rem 1rem',
           borderRadius: '20px',
           fontSize: '0.85rem',
@@ -194,7 +194,7 @@ export default function Auth({ onAuthSuccess }) {
       }}>
         <div style={{ maxWidth: '1100px', margin: '0 auto' }}>
           <div style={{ textAlign: 'center', marginBottom: '4rem' }}>
-            <h2 style={{ fontSize: '2.2rem', fontWeight: '800', color: '#ffb300' }}>
+            <h2 style={{ fontSize: '2.2rem', fontWeight: '800', color: 'var(--color-primary)' }}>
               Como Usar o FlyingManager em 4 Passos
             </h2>
             <p style={{ color: '#9090a0', marginTop: '0.5rem', fontSize: '1.05rem' }}>
@@ -217,7 +217,7 @@ export default function Auth({ onAuthSuccess }) {
                 height: '48px',
                 borderRadius: '12px',
                 backgroundColor: 'rgba(255, 179, 0, 0.15)',
-                color: '#ffb300',
+                color: 'var(--color-primary)',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
@@ -228,7 +228,7 @@ export default function Auth({ onAuthSuccess }) {
                 01
               </div>
               <h3 style={{ fontSize: '1.25rem', fontWeight: '700', marginBottom: '0.75rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                <Users size={20} color="#ffb300" /> Cadastro & Perfil
+                <Users size={20} color="var(--color-primary)" /> Cadastro & Perfil
               </h3>
               <p style={{ color: '#a0a0b0', fontSize: '0.95rem', lineHeight: '1.5' }}>
                 Crie sua conta escolhendo seu papel inicial (Dançarino, Jurado, DJ, MC ou Produção). Preencha seu perfil artístico unificado uma única vez.
@@ -248,7 +248,7 @@ export default function Auth({ onAuthSuccess }) {
                 height: '48px',
                 borderRadius: '12px',
                 backgroundColor: 'rgba(0, 122, 255, 0.15)',
-                color: '#007aff',
+                color: 'var(--color-info)',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
@@ -259,7 +259,7 @@ export default function Auth({ onAuthSuccess }) {
                 02
               </div>
               <h3 style={{ fontSize: '1.25rem', fontWeight: '700', marginBottom: '0.75rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                <Trophy size={20} color="#007aff" /> Chaveamento & Planos
+                <Trophy size={20} color="var(--color-info)" /> Chaveamento & Planos
               </h3>
               <p style={{ color: '#a0a0b0', fontSize: '0.95rem', lineHeight: '1.5' }}>
                 Criadores configuram eventos selecionando o tamanho do chaveamento (4, 8, 16+). Gerencie colaboradores e convide competidores por QR Code.
@@ -279,7 +279,7 @@ export default function Auth({ onAuthSuccess }) {
                 height: '48px',
                 borderRadius: '12px',
                 backgroundColor: 'rgba(52, 199, 89, 0.15)',
-                color: '#34c759',
+                color: 'var(--color-success)',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
@@ -290,7 +290,7 @@ export default function Auth({ onAuthSuccess }) {
                 03
               </div>
               <h3 style={{ fontSize: '1.25rem', fontWeight: '700', marginBottom: '0.75rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                <Tv size={20} color="#34c759" /> Votação & Telão Vivo
+                <Tv size={20} color="var(--color-success)" /> Votação & Telão Vivo
               </h3>
               <p style={{ color: '#a0a0b0', fontSize: '0.95rem', lineHeight: '1.5' }}>
                 Jurados atribuem notas de Corpo, Mente e Alma no celular via Wi-Fi local. O placar e retângulos de cores são exibidos instantaneamente no Telão.
@@ -310,7 +310,7 @@ export default function Auth({ onAuthSuccess }) {
                 height: '48px',
                 borderRadius: '12px',
                 backgroundColor: 'rgba(255, 45, 85, 0.15)',
-                color: '#ff2d55',
+                color: 'var(--color-danger)',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
@@ -321,7 +321,7 @@ export default function Auth({ onAuthSuccess }) {
                 04
               </div>
               <h3 style={{ fontSize: '1.25rem', fontWeight: '700', marginBottom: '0.75rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                <DollarSign size={20} color="#ff2d55" /> Finanças & Patrocínios
+                <DollarSign size={20} color="var(--color-danger)" /> Finanças & Patrocínios
               </h3>
               <p style={{ color: '#a0a0b0', fontSize: '0.95rem', lineHeight: '1.5' }}>
                 Acompanhe o balanço financeiro do torneio e exiba os patrocinadores Master e patrocinadores locais com carrossel dinâmico de alta fidelidade.
@@ -344,7 +344,7 @@ export default function Auth({ onAuthSuccess }) {
           {/* Formulário Side */}
           <div className="auth-form-side">
             <div style={{ textAlign: 'center', marginBottom: '2rem' }}>
-              <div style={{ display: 'inline-flex', padding: '0.6rem', borderRadius: '50%', backgroundColor: 'rgba(255, 179, 0, 0.15)', color: '#ffb300', marginBottom: '0.75rem' }}>
+              <div style={{ display: 'inline-flex', padding: '0.6rem', borderRadius: '50%', backgroundColor: 'rgba(255, 179, 0, 0.15)', color: 'var(--color-primary)', marginBottom: '0.75rem' }}>
                 <Shield size={28} />
               </div>
               <h2 style={{ fontFamily: 'var(--font-mono)', fontSize: '1.8rem', letterSpacing: '0.05em', color: '#ffffff' }}>
@@ -358,8 +358,8 @@ export default function Auth({ onAuthSuccess }) {
             {error && (
               <div style={{
                 backgroundColor: '#3a1a1a',
-                border: '1px solid #ff453a',
-                color: '#ff453a',
+                border: '1px solid var(--color-danger)',
+                color: 'var(--color-danger)',
                 padding: '0.75rem',
                 borderRadius: '6px',
                 fontSize: '0.9rem',
@@ -475,7 +475,7 @@ export default function Auth({ onAuthSuccess }) {
                 style={{
                   background: 'none',
                   border: 'none',
-                  color: '#ffb300',
+                  color: 'var(--color-primary)',
                   textDecoration: 'underline',
                   cursor: 'pointer',
                   fontWeight: '700',

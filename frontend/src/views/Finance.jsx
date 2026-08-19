@@ -96,13 +96,13 @@ export default function Finance({ championshipId, navigateTo }) {
           display: 'flex',
           alignItems: 'center',
           gap: '1.25rem',
-          borderLeft: `4px solid ${data.lucroLiquido >= 0 ? '#ffffff' : '#ff453a'}`
+          borderLeft: `4px solid ${data.lucroLiquido >= 0 ? '#ffffff' : 'var(--color-danger)'}`
         }}>
           <div style={{
             backgroundColor: 'var(--border-light)',
             padding: '0.75rem',
             borderRadius: '8px',
-            color: data.lucroLiquido >= 0 ? '#ffffff' : '#ff453a'
+            color: data.lucroLiquido >= 0 ? '#ffffff' : 'var(--color-danger)'
           }}>
             <DollarSign size={24} />
           </div>
@@ -191,7 +191,7 @@ export default function Finance({ championshipId, navigateTo }) {
                 Retenção média projetada de 15% calculada sobre as receitas brutas (R$ {data.receitas.total.toFixed(2)}).
               </p>
             </div>
-            <span style={{ fontWeight: '600', color: '#ff453a' }}>
+            <span style={{ fontWeight: '600', color: 'var(--color-danger)' }}>
               - {formatCurrency(data.impostos)}
             </span>
           </div>

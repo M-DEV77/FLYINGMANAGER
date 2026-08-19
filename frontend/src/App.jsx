@@ -18,6 +18,7 @@ import LeagueDetails from './views/LeagueDetails';
 import AdminPanel from './views/AdminPanel';
 import Events from './views/Events';
 import Leagues from './views/Leagues';
+import ProfileEdit from './views/ProfileEdit';
 import VersionBadge from './components/VersionBadge';
 import Layout from './components/layout/Layout';
 
@@ -70,6 +71,10 @@ function AppContent() {
 
   // Helper to render inner content
   const renderContent = () => {
+    if (currentPath === '#profile/edit') {
+      return <ProfileEdit navigateTo={navigateTo} />;
+    }
+
     if (currentPath === '#portfolio' || currentPath === '') {
       return <Portfolio navigateTo={navigateTo} />;
     }

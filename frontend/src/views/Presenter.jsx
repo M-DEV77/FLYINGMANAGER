@@ -541,11 +541,11 @@ export default function Presenter({ championshipId, navigateTo }) {
       ) : (
         <div className="card" style={{ marginBottom: '1.5rem' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.5rem', borderBottom: '1px solid var(--border-light)', paddingBottom: '0.75rem' }}>
-            <span style={{ fontSize: '0.8rem', fontWeight: 'bold', fontFamily: 'var(--font-mono)', color: '#ff9500' }}>
+            <span style={{ fontSize: '0.8rem', fontWeight: 'bold', fontFamily: 'var(--font-mono)', color: 'var(--color-primary)' }}>
               BATALHA SELECIONADA (FASE: {selectedBattle.fase.toUpperCase()})
             </span>
             {selectedBattle.status === 'ativa' && (
-              <span style={{ display: 'flex', alignItems: 'center', gap: '4px', fontSize: '0.75rem', color: '#ff3b30', fontWeight: 'bold', textTransform: 'uppercase' }}>
+              <span style={{ display: 'flex', alignItems: 'center', gap: '4px', fontSize: '0.75rem', color: 'var(--color-danger)', fontWeight: 'bold', textTransform: 'uppercase' }}>
                 <Activity size={14} className="animate-pulse" /> Ao Vivo no Telão
               </span>
             )}
@@ -702,7 +702,7 @@ export default function Presenter({ championshipId, navigateTo }) {
                           borderRadius: '3px',
                           fontWeight: 'bold',
                           textTransform: 'uppercase',
-                          backgroundColor: b.status === 'ativa' ? '#e11d48' : b.status === 'encerrada' ? 'var(--border-medium)' : '#d97706',
+                          backgroundColor: b.status === 'ativa' ? 'var(--color-danger)' : b.status === 'encerrada' ? 'var(--border-medium)' : 'var(--color-primary-dark)',
                           color: '#fff'
                         }}>
                           {b.status === 'ativa' ? 'Ao Vivo' : b.status === 'encerrada' ? 'Fim' : 'Pendente'}
@@ -780,7 +780,7 @@ export default function Presenter({ championshipId, navigateTo }) {
                     </div>
 
                     <div style={{ padding: '0.5rem 0.75rem', backgroundColor: 'var(--bg-secondary)', borderRadius: '6px', fontSize: '0.75rem', color: 'var(--text-secondary)', border: '1px solid var(--border-light)' }}>
-                      <strong style={{ color: 'var(--text-primary)' }}>{totalRounds} round{totalRounds > 1 ? 's' : ''}</strong> = <strong style={{ color: '#ffb300' }}>{totalRounds * 2} entradas</strong> totais
+                      <strong style={{ color: 'var(--text-primary)' }}>{totalRounds} round{totalRounds > 1 ? 's' : ''}</strong> = <strong style={{ color: 'var(--color-primary)' }}>{totalRounds * 2} entradas</strong> totais
                       {indefiniteTimer ? ' · Sem timer — MC avança manualmente' : ` · ${timerSeconds}s por entrada`}
                     </div>
 
@@ -809,7 +809,7 @@ export default function Presenter({ championshipId, navigateTo }) {
                       <button
                         onClick={handleTogglePause}
                         className={`btn ${paused ? 'btn-primary' : 'btn-danger'}`}
-                        style={{ flex: 1, padding: '0.6rem', fontSize: '0.8rem', display: 'flex', gap: '4px', backgroundColor: paused ? '' : '#3a1a1a', borderColor: paused ? '' : '#ef4444', color: paused ? '' : '#ef4444' }}
+                        style={{ flex: 1, padding: '0.6rem', fontSize: '0.8rem', display: 'flex', gap: '4px', backgroundColor: paused ? '' : '#3a1a1a', borderColor: paused ? '' : 'var(--color-danger)', color: paused ? '' : 'var(--color-danger)' }}
                       >
                         {paused ? <Play size={14} /> : <Pause size={14} />}
                         {paused ? 'Retomar' : 'Pausar'}
@@ -830,14 +830,14 @@ export default function Presenter({ championshipId, navigateTo }) {
                       <div style={{
                         padding: '0.75rem',
                         backgroundColor: confirmedJudgeIds.length >= totalJudges ? 'rgba(52, 199, 89, 0.1)' : 'rgba(255, 149, 0, 0.1)',
-                        border: `1px solid ${confirmedJudgeIds.length >= totalJudges ? '#34c759' : '#ff9500'}`,
+                        border: `1px solid ${confirmedJudgeIds.length >= totalJudges ? 'var(--color-success)' : 'var(--color-primary)'}`,
                         borderRadius: '6px',
                         display: 'flex',
                         flexDirection: 'column',
                         gap: '0.5rem'
                       }}>
                         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                          <span style={{ fontSize: '0.75rem', fontFamily: 'var(--font-mono)', fontWeight: 'bold', textTransform: 'uppercase', color: confirmedJudgeIds.length >= totalJudges ? '#34c759' : '#ff9500' }}>
+                          <span style={{ fontSize: '0.75rem', fontFamily: 'var(--font-mono)', fontWeight: 'bold', textTransform: 'uppercase', color: confirmedJudgeIds.length >= totalJudges ? 'var(--color-success)' : 'var(--color-primary)' }}>
                             {confirmedJudgeIds.length >= totalJudges ? '✅ Todos os jurados confirmaram' : `⏳ Aguardando jurados (${confirmedJudgeIds.length}/${totalJudges})`}
                           </span>
                         </div>
@@ -850,9 +850,9 @@ export default function Presenter({ championshipId, navigateTo }) {
                                 padding: '2px 8px',
                                 borderRadius: '12px',
                                 fontWeight: '600',
-                                backgroundColor: isConfirmed ? '#34c759' : 'var(--bg-secondary)',
+                                backgroundColor: isConfirmed ? 'var(--color-success)' : 'var(--bg-secondary)',
                                 color: isConfirmed ? '#fff' : 'var(--text-secondary)',
-                                border: `1px solid ${isConfirmed ? '#34c759' : 'var(--border-light)'}`,
+                                border: `1px solid ${isConfirmed ? 'var(--color-success)' : 'var(--border-light)'}`,
                                 transition: 'all 0.3s ease'
                               }}>
                                 {isConfirmed ? '✓' : '⏳'} {judge.nome_artistico || judge.detalhesUsuario?.nome || `Jurado ${judge.usuario_id}`}
@@ -875,8 +875,8 @@ export default function Presenter({ championshipId, navigateTo }) {
                           display: 'flex',
                           gap: '4px',
                           backgroundColor: 'rgba(255, 149, 0, 0.1)',
-                          color: '#ff9500',
-                          border: '1px solid #ff9500',
+                          color: 'var(--color-primary)',
+                          border: '1px solid var(--color-primary)',
                           opacity: 0.8
                         }}
                       >
@@ -888,7 +888,7 @@ export default function Presenter({ championshipId, navigateTo }) {
                       <button
                         onClick={handleFinishBattle}
                         className="btn btn-danger"
-                        style={{ width: '100%', padding: '0.6rem', fontSize: '0.8rem', display: 'flex', gap: '4px', backgroundColor: '#3f1515', borderColor: '#ef4444', color: '#ef4444' }}
+                        style={{ width: '100%', padding: '0.6rem', fontSize: '0.8rem', display: 'flex', gap: '4px', backgroundColor: '#3f1515', borderColor: 'var(--color-danger)', color: 'var(--color-danger)' }}
                       >
                         <Check size={14} /> Encerrar Batalha
                       </button>
@@ -986,9 +986,9 @@ export default function Presenter({ championshipId, navigateTo }) {
                       className="btn"
                       style={{
                         justifyContent: 'start',
-                        backgroundColor: viewMode === 'sponsors' ? '#34c759' : 'var(--bg-secondary)',
-                        color: viewMode === 'sponsors' ? '#000' : '#34c759',
-                        border: '1px solid #34c759',
+                        backgroundColor: viewMode === 'sponsors' ? 'var(--color-success)' : 'var(--bg-secondary)',
+                        color: viewMode === 'sponsors' ? '#000' : 'var(--color-success)',
+                        border: '1px solid var(--color-success)',
                         padding: '0.6rem 0.8rem',
                         fontSize: '0.8rem',
                         fontWeight: 'bold'
@@ -1002,9 +1002,9 @@ export default function Presenter({ championshipId, navigateTo }) {
                       className="btn"
                       style={{
                         justifyContent: 'start',
-                        backgroundColor: viewMode === 'champion' ? '#ffb300' : 'var(--bg-secondary)',
-                        color: viewMode === 'champion' ? '#000' : '#ffb300',
-                        border: '1px solid #ffb300',
+                        backgroundColor: viewMode === 'champion' ? 'var(--color-primary)' : 'var(--bg-secondary)',
+                        color: viewMode === 'champion' ? '#000' : 'var(--color-primary)',
+                        border: '1px solid var(--color-primary)',
                         padding: '0.6rem 0.8rem',
                         fontSize: '0.8rem',
                         fontWeight: 'bold'
@@ -1018,9 +1018,9 @@ export default function Presenter({ championshipId, navigateTo }) {
                       className="btn"
                       style={{
                         justifyContent: 'start',
-                        backgroundColor: viewMode === 'live_camera' ? '#e11d48' : 'var(--bg-secondary)',
+                        backgroundColor: viewMode === 'live_camera' ? 'var(--color-danger)' : 'var(--bg-secondary)',
                         color: viewMode === 'live_camera' ? '#fff' : 'var(--text-primary)',
-                        border: viewMode === 'live_camera' ? '1px solid #e11d48' : '1px solid var(--border-medium)',
+                        border: viewMode === 'live_camera' ? '1px solid var(--color-danger)' : '1px solid var(--border-medium)',
                         padding: '0.6rem 0.8rem',
                         fontSize: '0.8rem',
                         boxShadow: viewMode === 'live_camera' ? '0 0 12px rgba(225, 29, 72, 0.45)' : 'none',
@@ -1040,9 +1040,9 @@ export default function Presenter({ championshipId, navigateTo }) {
                       className="btn"
                       style={{
                         justifyContent: 'start',
-                        backgroundColor: bgStreamEnabled ? '#e11d48' : 'var(--bg-secondary)',
+                        backgroundColor: bgStreamEnabled ? 'var(--color-danger)' : 'var(--bg-secondary)',
                         color: bgStreamEnabled ? '#fff' : 'var(--text-primary)',
-                        border: bgStreamEnabled ? '1px solid #e11d48' : '1px solid var(--border-medium)',
+                        border: bgStreamEnabled ? '1px solid var(--color-danger)' : '1px solid var(--border-medium)',
                         padding: '0.6rem 0.8rem',
                         fontSize: '0.8rem',
                         boxShadow: bgStreamEnabled ? '0 0 12px rgba(225, 29, 72, 0.45)' : 'none',
@@ -1140,7 +1140,7 @@ export default function Presenter({ championshipId, navigateTo }) {
                               <td style={{ padding: '0.5rem 0.25rem', textAlign: 'center', fontFamily: 'var(--font-mono)' }}>
                                 {parseFloat(v.nota_alma).toFixed(1)}
                               </td>
-                              <td style={{ padding: '0.5rem 0.25rem', textAlign: 'right', fontWeight: '700', fontFamily: 'var(--font-mono)', color: '#34c759' }}>
+                              <td style={{ padding: '0.5rem 0.25rem', textAlign: 'right', fontWeight: '700', fontFamily: 'var(--font-mono)', color: 'var(--color-success)' }}>
                                 {parseFloat(v.nota_total).toFixed(1)}
                               </td>
                             </tr>
@@ -1159,7 +1159,7 @@ export default function Presenter({ championshipId, navigateTo }) {
           {camp && (
             <div className="card">
               <h3 style={{ fontFamily: 'var(--font-mono)', fontSize: '1rem', marginBottom: '0.75rem', display: 'flex', alignItems: 'center', gap: '4px' }}>
-                <Award size={16} style={{ color: '#ffb300' }} /> GERENCIADOR DE ESTÁGIOS E CRIAÇÃO DE BATALHAS
+                <Award size={16} style={{ color: 'var(--color-primary)' }} /> GERENCIADOR DE ESTÁGIOS E CRIAÇÃO DE BATALHAS
               </h3>
               <p style={{ fontSize: '0.8rem', color: 'var(--text-secondary)', marginBottom: '1rem' }}>
                 Configure as eliminatórias classificatórias ou feche a classificação para gerar as chaves oficiais de playoffs.
@@ -1174,7 +1174,7 @@ export default function Presenter({ championshipId, navigateTo }) {
                 </div>
                 <div style={{ padding: '0.5rem', backgroundColor: 'var(--bg-secondary)', border: '1px solid var(--border-light)', borderRadius: '4px', textAlign: 'center' }}>
                   <span style={{ fontSize: '0.7rem', color: 'var(--text-secondary)' }}>BYPASS</span>
-                  <h3 style={{ fontSize: '1.35rem', fontFamily: 'var(--font-mono)', color: '#ffb300' }}>
+                  <h3 style={{ fontSize: '1.35rem', fontFamily: 'var(--font-mono)', color: 'var(--color-primary)' }}>
                     {camp.participantes?.filter(p => (p.role === 'dancer' || p.role === 'dancarino') && p.is_bypass).length || 0}
                   </h3>
                 </div>
@@ -1212,7 +1212,7 @@ export default function Presenter({ championshipId, navigateTo }) {
                 <button
                   onClick={handleAdvanceBracketWinners}
                   className="btn btn-secondary"
-                  style={{ display: 'flex', gap: '4px', alignItems: 'center', padding: '0.5rem 1rem', fontSize: '0.8rem', borderColor: '#ffb300', color: '#ffb300', fontWeight: 'bold' }}
+                  style={{ display: 'flex', gap: '4px', alignItems: 'center', padding: '0.5rem 1rem', fontSize: '0.8rem', borderColor: 'var(--color-primary)', color: 'var(--color-primary)', fontWeight: 'bold' }}
                 >
                   <Trophy size={14} /> 🏆 Avançar Vencedores das Chaves
                 </button>
@@ -1220,7 +1220,7 @@ export default function Presenter({ championshipId, navigateTo }) {
                 <button
                   onClick={() => setIsResetBracketModalOpen(true)}
                   className="btn btn-secondary"
-                  style={{ display: 'flex', gap: '4px', alignItems: 'center', padding: '0.5rem 1rem', fontSize: '0.8rem', borderColor: '#ef4444', color: '#ef4444', fontWeight: 'bold' }}
+                  style={{ display: 'flex', gap: '4px', alignItems: 'center', padding: '0.5rem 1rem', fontSize: '0.8rem', borderColor: 'var(--color-danger)', color: 'var(--color-danger)', fontWeight: 'bold' }}
                 >
                   <RefreshCw size={14} /> 🔄 Resetar Campeonato / Do Zero
                 </button>

@@ -1,0 +1,315 @@
+import React, { useState, useEffect } from 'react';
+import { useAuth } from '../context/AuthContext';
+import { useModal } from '../context/ModalContext';
+import { getApiBaseUrl } from '../utils/apiConfig';
+import { getImgUrl } from '../utils/imageUrl';
+import { Settings, ArrowLeft } from 'lucide-react';
+
+export default function ProfileEdit({ navigateTo }) {
+  const { user, setUser, token } = useAuth();
+  const { showAlert } = useModal();
+
+  const [profileNome, setProfileNome] = useState('');
+  const [profileSenha, setProfileSenha] = useState('');
+  const [profileFotoUrl, setProfileFotoUrl] = useState('');
+  const [profileTelefone, setProfileTelefone] = useState('');
+  const [profileEndereco, setProfileEndereco] = useState('');
+  const [profileApelido, setProfileApelido] = useState('');
+  const [profileNomeArtistico, setProfileNomeArtistico] = useState('');
+  const [profileCrewGrupo, setProfileCrewGrupo] = useState('');
+  const [profileIdade, setProfileIdade] = useState('');
+  const [profileResumoArtistico, setProfileResumoArtistico] = useState('');
+  const [profileAltura, setProfileAltura] = useState('');
+  const [profilePeso, setProfilePeso] = useState('');
+  const [profileNacionalidade, setProfileNacionalidade] = useState('');
+  const [profileUpdating, setProfileUpdating] = useState(false);
+
+  useEffect(() => {
+    if (user) {
+      setProfileNome(user.nome || '');
+      setProfileFotoUrl(user.foto_url || '');
+      setProfileTelefone(user.telefone || '');
+      setProfileEndereco(user.endereco || '');
+      setProfileApelido(user.apelido || '');
+      setProfileNomeArtistico(user.nome_artistico || '');
+      setProfileCrewGrupo(user.crew_grupo || '');
+      setProfileIdade(user.idade ? String(user.idade) : '');
+      setProfileResumoArtistico(user.resumo_artistico || '');
+      setProfileAltura(user.altura ? String(user.altura) : '');
+      setProfilePeso(user.peso ? String(user.peso) : '');
+      setProfileNacionalidade(user.nacionalidade || '');
+    }
+  }, [user]);
+
+  const handleUpdateProfile = async (e) => {
+    e.preventDefault();
+    setProfileUpdating(true);
+    try {
+      const res = await fetch(`${getApiBaseUrl()}/api/auth/profile`, {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`
+        },
+        body: JSON.stringify({
+          nome: profileNome,
+          senha: profileSenha || undefined,
+          foto_url: profileFotoUrl,
+          telefone: profileTelefone,
+          endereco: profileEndereco,
+          apelido: profileApelido,
+          nome_artistico: profileNomeArtistico,
+          crew_grupo: profileCrewGrupo,
+          idade: profileIdade ? parseInt(profileIdade) : null,
+          resumo_artistico: profileResumoArtistico,
+          altura: profileAltura ? parseFloat(profileAltura) : null,
+          peso: profilePeso ? parseFloat(profilePeso) : null,
+          nacionalidade: profileNacionalidade
+        })
+      });
+
+      if (res.ok) {
+        const data = await res.json();
+        setUser(data.usuario);
+        showAlert('SUCESSO', 'Perfil atualizado com sucesso!');
+        navigateTo('#portfolio');
+      } else {
+        const err = await res.json();
+        showAlert('ERRO', err.error || 'Erro ao atualizar perfil.');
+      }
+    } catch (err) {
+      console.error(err);
+      showAlert('ERRO', 'Erro de conexão ao salvar perfil.');
+    } finally {
+      setProfileUpdating(false);
+    }
+  };
+
+  const handleFileUpload = async (e, setUrl) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    const formData = new FormData();
+    formData.append('image', file);
+    try {
+      const res = await fetch(`${getApiBaseUrl()}/api/upload`, {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${token}` },
+        body: formData
+      });
+      const data = await res.json();
+      if (res.ok) {
+        setUrl(data.imageUrl);
+        showAlert('SUCESSO', 'Imagem enviada com sucesso!');
+      } else {
+        showAlert('ERRO', data.error || 'Erro no upload da imagem.');
+      }
+    } catch {
+      showAlert('ERRO', 'Erro de conexão ao enviar imagem.');
+    }
+  };
+
+  return (
+    <div style={{ padding: '2rem 1.5rem', maxWidth: '850px', margin: '0 auto', fontFamily: 'var(--font-sans)' }}>
+      <button onClick={() => navigateTo('#portfolio')} className="btn btn-secondary" style={{ marginBottom: '1.5rem', display: 'inline-flex', alignItems: 'center', gap: '0.5rem', background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.1)', color: '#ccc', borderRadius: '8px', padding: '0.5rem 1rem', cursor: 'pointer', transition: 'all 0.2s' }} onMouseOver={e => e.currentTarget.style.background = 'rgba(255,255,255,0.1)'} onMouseOut={e => e.currentTarget.style.background = 'rgba(255,255,255,0.05)'}>
+        <ArrowLeft size={16} /> Voltar ao Portfólio
+      </button>
+
+      <div className="card" style={{ background: 'var(--bg-card)', border: '1px solid var(--border-medium)', borderRadius: '12px', padding: '2.5rem', boxShadow: 'var(--shadow-lg)' }}>
+        <h3 style={{
+          fontFamily: 'var(--font-mono)',
+          fontSize: '1.25rem',
+          color: 'var(--text-primary)',
+          marginBottom: '2rem',
+          letterSpacing: '0.02em',
+          textTransform: 'uppercase',
+          display: 'flex',
+          alignItems: 'center',
+          gap: '0.75rem',
+          borderBottom: '1px solid var(--border-light)',
+          paddingBottom: '1rem'
+        }}>
+          <Settings size={22} style={{ color: 'var(--primary-color)' }} /> Editar Seu Perfil
+        </h3>
+
+        <form onSubmit={handleUpdateProfile} className="grid grid-cols-2" style={{ gap: '1.5rem' }}>
+          <div className="form-group" style={{ gridColumn: 'span 2' }}>
+            <label className="form-label">Nome Completo</label>
+            <input
+              type="text"
+              className="form-input"
+              value={profileNome}
+              onChange={(e) => setProfileNome(e.target.value)}
+              required
+            />
+          </div>
+
+          <div className="form-group" style={{ gridColumn: 'span 2' }}>
+            <label className="form-label">Nova Senha (deixe em branco para não alterar)</label>
+            <input
+              type="password"
+              className="form-input"
+              value={profileSenha}
+              onChange={(e) => setProfileSenha(e.target.value)}
+              placeholder="Nova senha de acesso"
+            />
+          </div>
+
+          <div className="form-group">
+            <label className="form-label">Nome Artístico</label>
+            <input
+              type="text"
+              className="form-input"
+              value={profileNomeArtistico}
+              onChange={(e) => setProfileNomeArtistico(e.target.value)}
+              placeholder="Ex: B-Boy Style"
+            />
+          </div>
+
+          <div className="form-group">
+            <label className="form-label">Apelido</label>
+            <input
+              type="text"
+              className="form-input"
+              value={profileApelido}
+              onChange={(e) => setProfileApelido(e.target.value)}
+            />
+          </div>
+
+          <div className="form-group">
+            <label className="form-label">Grupo / Crew</label>
+            <input
+              type="text"
+              className="form-input"
+              value={profileCrewGrupo}
+              onChange={(e) => setProfileCrewGrupo(e.target.value)}
+            />
+          </div>
+
+          <div className="form-group">
+            <label className="form-label">Idade</label>
+            <input
+              type="number"
+              className="form-input"
+              value={profileIdade}
+              onChange={(e) => setProfileIdade(e.target.value)}
+            />
+          </div>
+
+          <div className="form-group">
+            <label className="form-label">Altura (metros)</label>
+            <input
+              type="number"
+              step="0.01"
+              className="form-input"
+              value={profileAltura}
+              onChange={(e) => setProfileAltura(e.target.value)}
+              placeholder="Ex: 1.75"
+            />
+          </div>
+
+          <div className="form-group">
+            <label className="form-label">Peso (kg)</label>
+            <input
+              type="number"
+              step="0.1"
+              className="form-input"
+              value={profilePeso}
+              onChange={(e) => setProfilePeso(e.target.value)}
+              placeholder="Ex: 70"
+            />
+          </div>
+
+          <div className="form-group">
+            <label className="form-label">Nacionalidade</label>
+            <input
+              type="text"
+              className="form-input"
+              value={profileNacionalidade}
+              onChange={(e) => setProfileNacionalidade(e.target.value)}
+            />
+          </div>
+
+          <div className="form-group">
+            <label className="form-label">Telefone</label>
+            <input
+              type="text"
+              className="form-input"
+              value={profileTelefone}
+              onChange={(e) => setProfileTelefone(e.target.value)}
+              placeholder="(00) 00000-0000"
+            />
+          </div>
+
+          <div className="form-group" style={{ gridColumn: 'span 2' }}>
+            <label className="form-label">Endereço</label>
+            <input
+              type="text"
+              className="form-input"
+              value={profileEndereco}
+              onChange={(e) => setProfileEndereco(e.target.value)}
+              placeholder="Rua, Número, Cidade"
+            />
+          </div>
+
+          <div className="form-group" style={{ gridColumn: 'span 2' }}>
+            <label className="form-label">Foto / Avatar (URL)</label>
+            <div style={{ display: 'flex', gap: '0.75rem', alignItems: 'center', flexWrap: 'wrap' }}>
+              <input
+                type="file"
+                accept="image/*"
+                onChange={(e) => handleFileUpload(e, setProfileFotoUrl)}
+                style={{ fontSize: '0.85rem' }}
+              />
+              <input
+                type="text"
+                className="form-input"
+                style={{ flex: 1, minWidth: '250px' }}
+                value={profileFotoUrl}
+                onChange={(e) => setProfileFotoUrl(e.target.value)}
+                placeholder="Ou insira URL da imagem"
+              />
+            </div>
+            {profileFotoUrl && (
+              <div style={{ marginTop: '0.75rem', display: 'flex', alignItems: 'center', gap: '0.75rem', background: 'rgba(52,199,89,0.1)', padding: '0.5rem', borderRadius: '8px', border: '1px solid rgba(52,199,89,0.2)' }}>
+                <img src={getImgUrl(profileFotoUrl)} alt="Preview" style={{ width: '40px', height: '40px', borderRadius: '50%', objectFit: 'cover', border: '2px solid var(--color-success)' }} />
+                <span style={{ fontSize: '0.8rem', color: 'var(--color-success)', fontWeight: '600' }}>Imagem carregada com sucesso!</span>
+              </div>
+            )}
+          </div>
+
+          <div className="form-group" style={{ gridColumn: 'span 2' }}>
+            <label className="form-label">Resumo Artístico / Mini Bio</label>
+            <textarea
+              className="form-input"
+              value={profileResumoArtistico}
+              onChange={(e) => setProfileResumoArtistico(e.target.value)}
+              rows={4}
+              placeholder="Conte um pouco sobre sua trajetória artística..."
+              style={{ resize: 'vertical' }}
+            />
+          </div>
+
+          <div style={{ gridColumn: 'span 2', display: 'flex', gap: '1rem', justifyContent: 'flex-end', marginTop: '1.5rem', borderTop: '1px solid var(--border-light)', paddingTop: '1.5rem' }}>
+            <button
+              type="button"
+              className="btn btn-secondary"
+              onClick={() => navigateTo('#portfolio')}
+              disabled={profileUpdating}
+              style={{ padding: '0.75rem 1.5rem' }}
+            >
+              Cancelar
+            </button>
+            <button
+              type="submit"
+              className="btn btn-primary"
+              disabled={profileUpdating}
+              style={{ padding: '0.75rem 2rem', fontWeight: 'bold' }}
+            >
+              {profileUpdating ? 'Salvando...' : 'Salvar Alterações'}
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  );
+}

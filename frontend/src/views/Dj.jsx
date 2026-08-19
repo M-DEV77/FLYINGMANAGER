@@ -113,7 +113,7 @@ export default function Dj({ championshipId }) {
           right: 0,
           zIndex: 9999,
           padding: '1rem 1.5rem',
-          background: 'linear-gradient(135deg, #ff9500, #ff6b00)',
+          background: 'linear-gradient(135deg, var(--color-primary), var(--color-primary-dark))',
           color: '#fff',
           textAlign: 'center',
           fontWeight: '700',
@@ -143,7 +143,7 @@ export default function Dj({ championshipId }) {
 
       {activeBattle ? (
         <div className="card" style={{ border: '1px solid var(--border-medium)', padding: '1.5rem', marginBottom: '1.5rem', textAlign: 'center' }}>
-          <span style={{ fontFamily: 'var(--font-mono)', fontSize: '0.8rem', color: '#ffb300', fontWeight: 'bold' }}>
+          <span style={{ fontFamily: 'var(--font-mono)', fontSize: '0.8rem', color: 'var(--color-primary)', fontWeight: 'bold' }}>
             BATALHA ATIVA EM ANDAMENTO
           </span>
           <h2 style={{ fontSize: '1.8rem', margin: '0.75rem 0', fontWeight: '800' }}>
@@ -192,7 +192,7 @@ export default function Dj({ championshipId }) {
                     textTransform: 'uppercase',
                     padding: '2px 6px',
                     borderRadius: '4px',
-                    backgroundColor: b.fase === 'eliminatoria' ? '#ff9500' : '#34c759',
+                    backgroundColor: b.fase === 'eliminatoria' ? 'var(--color-primary)' : 'var(--color-success)',
                     color: '#fff',
                     marginRight: '0.5rem',
                     fontWeight: 'bold'

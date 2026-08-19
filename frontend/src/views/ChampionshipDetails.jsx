@@ -31,8 +31,8 @@ export default function ChampionshipDetails({ championshipId, navigateTo }) {
   const [editTaxaRateio, setEditTaxaRateio] = useState(0);
   const [editArteUrl, setEditArteUrl] = useState('');
   const [editFormatoDisputa, setEditFormatoDisputa] = useState('1x1');
-  const [editCorLadoA, setEditCorLadoA] = useState('#ff9500');
-  const [editCorLadoB, setEditCorLadoB] = useState('#007aff');
+  const [editCorLadoA, setEditCorLadoA] = useState('var(--color-primary)');
+  const [editCorLadoB, setEditCorLadoB] = useState('var(--color-info)');
 
   // Participant Form state
   const [partEmail, setPartEmail] = useState('');
@@ -740,8 +740,8 @@ export default function ChampionshipDetails({ championshipId, navigateTo }) {
     setEditTamanhoChaveamento(camp.tamanho_chaveamento || 8);
     setEditTaxaRateio(camp.taxa_rateio_organizacao || 0);
     setEditArteUrl(camp.arte_url || '');
-    setEditCorLadoA(camp.cor_lado_a || '#ff9500');
-    setEditCorLadoB(camp.cor_lado_b || '#007aff');
+    setEditCorLadoA(camp.cor_lado_a || 'var(--color-primary)');
+    setEditCorLadoB(camp.cor_lado_b || 'var(--color-info)');
     setShowEditForm(true);
   };
 
@@ -837,7 +837,7 @@ export default function ChampionshipDetails({ championshipId, navigateTo }) {
         gap: '1rem'
       }}>
         <div style={{ fontSize: '2.5rem' }}>⚠️</div>
-        <div style={{ fontSize: '1.2rem', fontWeight: 'bold', color: '#ff453a' }}>Campeonato não encontrado ou sem acesso.</div>
+        <div style={{ fontSize: '1.2rem', fontWeight: 'bold', color: 'var(--color-danger)' }}>Campeonato não encontrado ou sem acesso.</div>
         <button onClick={() => navigateTo('dashboard')} className="btn btn-secondary" style={{ display: 'flex', gap: '6px', alignItems: 'center' }}>
           <ArrowLeft size={16} /> Voltar ao Painel
         </button>
@@ -897,10 +897,10 @@ export default function ChampionshipDetails({ championshipId, navigateTo }) {
               <button onClick={() => {
                 setShowPermissionsModal(true);
                 fetchPermissions();
-              }} className="btn btn-secondary" style={{ display: 'flex', gap: '4px', alignItems: 'center', borderColor: '#a78bfa', color: '#a78bfa', padding: '0.4rem 0.7rem', fontSize: '0.82rem' }}>
+              }} className="btn btn-secondary" style={{ display: 'flex', gap: '4px', alignItems: 'center', borderColor: 'var(--color-accent-purple)', color: 'var(--color-accent-purple)', padding: '0.4rem 0.7rem', fontSize: '0.82rem' }}>
                 <Users size={14} /> Permissões
               </button>
-              <button onClick={handleDeleteChampionship} className="btn btn-danger" style={{ display: 'flex', gap: '4px', alignItems: 'center', backgroundColor: '#ff453a', borderColor: 'transparent', color: '#fff', padding: '0.4rem 0.7rem', fontSize: '0.82rem' }}>
+              <button onClick={handleDeleteChampionship} className="btn btn-danger" style={{ display: 'flex', gap: '4px', alignItems: 'center', backgroundColor: 'var(--color-danger)', borderColor: 'transparent', color: '#fff', padding: '0.4rem 0.7rem', fontSize: '0.82rem' }}>
                 <Trash2 size={14} /> Excluir
               </button>
               <button onClick={() => navigateTo(`finance/${camp.id}`)} className="btn btn-secondary" style={{ display: 'flex', gap: '4px', alignItems: 'center', padding: '0.4rem 0.7rem', fontSize: '0.82rem' }}>
@@ -944,9 +944,9 @@ export default function ChampionshipDetails({ championshipId, navigateTo }) {
               fontFamily: 'var(--font-mono)',
               background: 'none',
               border: 'none',
-              borderBottom: activeSection === tab.id ? '2px solid #ffb300' : '2px solid transparent',
+              borderBottom: activeSection === tab.id ? '2px solid var(--color-primary)' : '2px solid transparent',
               marginBottom: '-2px',
-              color: activeSection === tab.id ? '#ffb300' : 'var(--text-secondary)',
+              color: activeSection === tab.id ? 'var(--color-primary)' : 'var(--text-secondary)',
               cursor: 'pointer',
               display: 'flex',
               alignItems: 'center',
@@ -964,7 +964,7 @@ export default function ChampionshipDetails({ championshipId, navigateTo }) {
 
       {/* Tab Content */}
       {activeSection === 'editar' && (
-        <div className="card" style={{ marginBottom: '2rem', border: '1px solid #ffb300', animation: 'fadeIn 0.3s ease' }}>
+        <div className="card" style={{ marginBottom: '2rem', border: '1px solid var(--color-primary)', animation: 'fadeIn 0.3s ease' }}>
           <h3 style={{ marginBottom: '1.5rem', borderBottom: '1px solid var(--border-light)', paddingBottom: '0.5rem', fontFamily: 'var(--font-mono)', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
             ⚙️ EDITAR CONFIGURAÇÕES DO CAMPEONATO
           </h3>
@@ -1126,7 +1126,7 @@ export default function ChampionshipDetails({ championshipId, navigateTo }) {
                     alt="Preview Banner"
                     style={{ height: '60px', width: '120px', borderRadius: '6px', objectFit: 'cover', border: '1px solid var(--border-medium)' }}
                   />
-                  <span style={{ fontSize: '0.75rem', color: '#34c759' }}>Banner/Arte de fundo carregado com sucesso!</span>
+                  <span style={{ fontSize: '0.75rem', color: 'var(--color-success)' }}>Banner/Arte de fundo carregado com sucesso!</span>
                 </div>
               )}
             </div>
@@ -1167,7 +1167,7 @@ export default function ChampionshipDetails({ championshipId, navigateTo }) {
                   fetchSystemUsers();
                 }}
                 className="btn btn-secondary"
-                style={{ padding: '0.4rem 0.8rem', fontSize: '0.8rem', borderColor: '#ffb300', color: '#ffb300', fontWeight: 'bold' }}
+                style={{ padding: '0.4rem 0.8rem', fontSize: '0.8rem', borderColor: 'var(--color-primary)', color: 'var(--color-primary)', fontWeight: 'bold' }}
               >
                 <Users size={14} /> Dançarinos do Sistema ({systemUsers.length})
               </button>
@@ -1190,7 +1190,7 @@ export default function ChampionshipDetails({ championshipId, navigateTo }) {
               }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem', flexWrap: 'wrap', gap: '0.5rem' }}>
                   <div>
-                    <h4 style={{ fontSize: '1rem', fontFamily: 'var(--font-mono)', display: 'flex', alignItems: 'center', gap: '0.5rem', color: '#ffb300' }}>
+                    <h4 style={{ fontSize: '1rem', fontFamily: 'var(--font-mono)', display: 'flex', alignItems: 'center', gap: '0.5rem', color: 'var(--color-primary)' }}>
                       <Users size={16} /> DANÇARINOS E USUÁRIOS CADASTRADOS NO SISTEMA
                     </h4>
                     <p style={{ fontSize: '0.78rem', color: 'var(--text-secondary)', marginTop: '2px' }}>
@@ -1227,9 +1227,9 @@ export default function ChampionshipDetails({ championshipId, navigateTo }) {
                         fontSize: '0.75rem',
                         fontWeight: '600',
                         cursor: 'pointer',
-                        border: roleFilter === tabItem.id ? '1px solid #ffb300' : '1px solid var(--border-light)',
+                        border: roleFilter === tabItem.id ? '1px solid var(--color-primary)' : '1px solid var(--border-light)',
                         backgroundColor: roleFilter === tabItem.id ? 'rgba(255, 179, 0, 0.15)' : 'var(--bg-primary)',
-                        color: roleFilter === tabItem.id ? '#ffb300' : 'var(--text-secondary)',
+                        color: roleFilter === tabItem.id ? 'var(--color-primary)' : 'var(--text-secondary)',
                         transition: 'all 0.2s ease'
                       }}
                     >
@@ -1324,7 +1324,7 @@ export default function ChampionshipDetails({ championshipId, navigateTo }) {
                                 border: isAlreadyAdded
                                   ? '1px solid rgba(52, 199, 89, 0.4)'
                                   : isSelected
-                                  ? '1px solid #ffb300'
+                                  ? '1px solid var(--color-primary)'
                                   : '1px solid rgba(255, 255, 255, 0.08)',
                                 borderRadius: '10px',
                                 padding: '0.9rem 1rem',
@@ -1353,7 +1353,7 @@ export default function ChampionshipDetails({ championshipId, navigateTo }) {
                                     display: 'flex',
                                     alignItems: 'center',
                                     justifyContent: 'center',
-                                    color: '#ffb300',
+                                    color: 'var(--color-primary)',
                                     fontWeight: '800',
                                     fontSize: '0.95rem'
                                   }}>
@@ -1368,7 +1368,7 @@ export default function ChampionshipDetails({ championshipId, navigateTo }) {
                                     {u.email}
                                   </div>
                                   {u.crew_grupo && (
-                                    <div style={{ fontSize: '0.7rem', color: '#ffb300', fontWeight: '600', marginTop: '2px' }}>
+                                    <div style={{ fontSize: '0.7rem', color: 'var(--color-primary)', fontWeight: '600', marginTop: '2px' }}>
                                       Crew: {u.crew_grupo}
                                     </div>
                                   )}
@@ -1398,7 +1398,7 @@ export default function ChampionshipDetails({ championshipId, navigateTo }) {
                                         padding: '3px 8px',
                                         borderRadius: '6px',
                                         backgroundColor: 'rgba(255, 179, 0, 0.12)',
-                                        color: '#ffb300',
+                                        color: 'var(--color-primary)',
                                         border: '1px solid rgba(255, 179, 0, 0.3)',
                                         fontWeight: '700',
                                         letterSpacing: '0.03em',
@@ -1419,7 +1419,7 @@ export default function ChampionshipDetails({ championshipId, navigateTo }) {
                                 {isAlreadyAdded ? (
                                   <span style={{
                                     fontSize: '0.75rem',
-                                    color: '#34c759',
+                                    color: 'var(--color-success)',
                                     fontWeight: '700',
                                     display: 'flex',
                                     alignItems: 'center',
@@ -1445,8 +1445,8 @@ export default function ChampionshipDetails({ championshipId, navigateTo }) {
                                         fontSize: '0.73rem',
                                         padding: '0.35rem 0.65rem',
                                         whiteSpace: 'nowrap',
-                                        borderColor: isSelected ? '#ffb300' : 'rgba(255,255,255,0.15)',
-                                        color: isSelected ? '#ffb300' : 'var(--text-secondary)'
+                                        borderColor: isSelected ? 'var(--color-primary)' : 'rgba(255,255,255,0.15)',
+                                        color: isSelected ? 'var(--color-primary)' : 'var(--text-secondary)'
                                       }}
                                       title="Selecionar para editar detalhes"
                                     >
@@ -1600,7 +1600,7 @@ export default function ChampionshipDetails({ championshipId, navigateTo }) {
                   {partFotoUrl && (
                     <div style={{ marginTop: '0.5rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
                       <img src={getImgUrl(partFotoUrl)} alt="Preview" style={{ width: '32px', height: '32px', borderRadius: '50%', objectFit: 'cover', border: '1px solid var(--border-medium)' }} />
-                      <span style={{ fontSize: '0.75rem', color: '#34c759' }}>Imagem carregada!</span>
+                      <span style={{ fontSize: '0.75rem', color: 'var(--color-success)' }}>Imagem carregada!</span>
                     </div>
                   )}
                 </div>
@@ -1653,9 +1653,9 @@ export default function ChampionshipDetails({ championshipId, navigateTo }) {
                           <button
                             onClick={() => toggleBypass(p.id)}
                             title={p.is_bypass ? "Bypass Ativo (Vai direto para chaves)" : "Definir Bypass (Vai direto para chaves)"}
-                            style={{ background: 'none', border: 'none', cursor: 'pointer', color: p.is_bypass ? '#ffb300' : 'var(--text-muted)', display: 'flex', alignItems: 'center', padding: 0 }}
+                            style={{ background: 'none', border: 'none', cursor: 'pointer', color: p.is_bypass ? 'var(--color-primary)' : 'var(--text-muted)', display: 'flex', alignItems: 'center', padding: 0 }}
                           >
-                            {p.is_bypass ? <Star size={16} fill="#ffb300" /> : <Star size={16} />}
+                            {p.is_bypass ? <Star size={16} fill="var(--color-primary)" /> : <Star size={16} />}
                           </button>
                         )}
                         {(user?.role === 'superadmin' || user?.role === 'admin' || user?.id === camp?.criador_id) ? (
@@ -1666,7 +1666,7 @@ export default function ChampionshipDetails({ championshipId, navigateTo }) {
                               fontSize: '0.72rem',
                               fontWeight: '700',
                               backgroundColor: 'rgba(255, 179, 0, 0.12)',
-                              color: '#ffb300',
+                              color: 'var(--color-primary)',
                               border: '1px solid rgba(255, 179, 0, 0.3)',
                               padding: '2px 6px',
                               borderRadius: '6px',
@@ -1706,7 +1706,7 @@ export default function ChampionshipDetails({ championshipId, navigateTo }) {
                       )}
                       {p.status_cadastro === 'pendente' && (
                         <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginTop: '0.5rem' }}>
-                          <span style={{ fontSize: '0.75rem', color: '#ffb300', display: 'flex', alignItems: 'center', gap: '2px' }}>
+                          <span style={{ fontSize: '0.75rem', color: 'var(--color-primary)', display: 'flex', alignItems: 'center', gap: '2px' }}>
                             <ShieldAlert size={12} /> Cadastro pendente
                           </span>
                           <button
@@ -1732,7 +1732,7 @@ export default function ChampionshipDetails({ championshipId, navigateTo }) {
                             target="_blank"
                             rel="noopener noreferrer"
                             style={{
-                              color: '#ffb300',
+                              color: 'var(--color-primary)',
                               fontSize: '0.75rem',
                               display: 'flex',
                               alignItems: 'center',
@@ -1750,7 +1750,7 @@ export default function ChampionshipDetails({ championshipId, navigateTo }) {
                             style={{
                               background: 'none',
                               border: 'none',
-                              color: '#ffb300',
+                              color: 'var(--color-primary)',
                               fontSize: '0.75rem',
                               display: 'flex',
                               alignItems: 'center',
@@ -1769,7 +1769,7 @@ export default function ChampionshipDetails({ championshipId, navigateTo }) {
                     <div style={{ textAlign: 'right', fontSize: '0.8rem' }}>
                       <p style={{ fontWeight: '600' }}>R$ {p.cache_valor}</p>
                       <p style={{
-                        color: p.status_pagamento === 'Pago' ? '#34c759' : '#ff3b30',
+                        color: p.status_pagamento === 'Pago' ? 'var(--color-success)' : 'var(--color-danger)',
                         fontWeight: '500'
                       }}>
                         {p.status_pagamento}
@@ -1786,7 +1786,7 @@ export default function ChampionshipDetails({ championshipId, navigateTo }) {
                       <button
                         onClick={() => handleDeleteParticipant(p.id)}
                         title="Remover"
-                        style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#ff453a', display: 'flex', alignItems: 'center', padding: '2px' }}
+                        style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--color-danger)', display: 'flex', alignItems: 'center', padding: '2px' }}
                       >
                         <Trash2 size={14} />
                       </button>
@@ -1828,7 +1828,7 @@ export default function ChampionshipDetails({ championshipId, navigateTo }) {
               flexWrap: 'wrap'
             }}>
               <div>
-                <span style={{ fontSize: '0.85rem', fontWeight: '600', color: '#ffb300', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+                <span style={{ fontSize: '0.85rem', fontWeight: '600', color: 'var(--color-primary)', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
                   ⏱️ Tempo do Slider
                 </span>
                 <p style={{ fontSize: '0.75rem', color: 'var(--text-secondary)', margin: 0 }}>
@@ -1920,7 +1920,7 @@ export default function ChampionshipDetails({ championshipId, navigateTo }) {
                 {sponLogo && (
                   <div style={{ marginTop: '0.5rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
                     <img src={getImgUrl(sponLogo)} alt="Preview" style={{ width: '40px', height: '40px', objectFit: 'contain', border: '1px solid var(--border-medium)', padding: '2px', borderRadius: '4px', backgroundColor: '#fff' }} />
-                    <span style={{ fontSize: '0.75rem', color: '#34c759' }}>Imagem carregada!</span>
+                    <span style={{ fontSize: '0.75rem', color: 'var(--color-success)' }}>Imagem carregada!</span>
                   </div>
                 )}
               </div>
@@ -1981,7 +1981,7 @@ export default function ChampionshipDetails({ championshipId, navigateTo }) {
             {camp.masterSponsors?.map((master) => (
               <div key={`master-${master.id}`} style={{
                 padding: '1rem',
-                border: '1px solid #ffb300',
+                border: '1px solid var(--color-primary)',
                 borderRadius: '6px',
                 backgroundColor: 'rgba(255, 179, 0, 0.05)',
                 display: 'flex',
@@ -1997,12 +1997,12 @@ export default function ChampionshipDetails({ championshipId, navigateTo }) {
                     />
                   )}
                   <div>
-                    <h5 style={{ fontSize: '0.95rem', fontWeight: '600', color: '#ffb300', display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
+                    <h5 style={{ fontSize: '0.95rem', fontWeight: '600', color: 'var(--color-primary)', display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
                       {master.nome_social}
-                      <span style={{ fontSize: '0.65rem', backgroundColor: '#ffb300', color: '#000', padding: '1px 5px', borderRadius: '4px', fontWeight: 'bold' }}>MASTER GLOBAL</span>
+                      <span style={{ fontSize: '0.65rem', backgroundColor: 'var(--color-primary)', color: '#000', padding: '1px 5px', borderRadius: '4px', fontWeight: 'bold' }}>MASTER GLOBAL</span>
                     </h5>
                     {master.link_social && (
-                      <a href={master.link_social} target="_blank" rel="noreferrer" style={{ fontSize: '0.75rem', color: '#ffb300', textDecoration: 'underline' }}>
+                      <a href={master.link_social} target="_blank" rel="noreferrer" style={{ fontSize: '0.75rem', color: 'var(--color-primary)', textDecoration: 'underline' }}>
                         Ver link
                       </a>
                     )}
@@ -2076,7 +2076,7 @@ export default function ChampionshipDetails({ championshipId, navigateTo }) {
                             background: 'rgba(255, 69, 58, 0.15)',
                             border: '1px solid rgba(255, 69, 58, 0.4)',
                             borderRadius: '4px',
-                            color: '#ff453a',
+                            color: 'var(--color-danger)',
                             padding: '0.35rem',
                             cursor: 'pointer',
                             display: 'flex',
@@ -2215,7 +2215,7 @@ export default function ChampionshipDetails({ championshipId, navigateTo }) {
                 flexDirection: 'column',
                 gap: '1rem'
               }}>
-                <h4 style={{ fontFamily: 'var(--font-mono)', fontSize: '0.9rem', color: '#ffb300', textTransform: 'uppercase' }}>
+                <h4 style={{ fontFamily: 'var(--font-mono)', fontSize: '0.9rem', color: 'var(--color-primary)', textTransform: 'uppercase' }}>
                   👤 Dados de Perfil / Cadastro
                 </h4>
                 
@@ -2343,7 +2343,7 @@ export default function ChampionshipDetails({ championshipId, navigateTo }) {
                     {editPartFotoUrl && (
                       <div style={{ marginTop: '0.5rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
                         <img src={getImgUrl(editPartFotoUrl)} alt="Preview" style={{ width: '32px', height: '32px', borderRadius: '50%', objectFit: 'cover', border: '1px solid var(--border-medium)' }} />
-                        <span style={{ fontSize: '0.75rem', color: '#34c759' }}>Imagem atualizada!</span>
+                        <span style={{ fontSize: '0.75rem', color: 'var(--color-success)' }}>Imagem atualizada!</span>
                       </div>
                     )}
                   </div>
@@ -2558,7 +2558,7 @@ export default function ChampionshipDetails({ championshipId, navigateTo }) {
                 {manFotoUrl && (
                   <div style={{ marginTop: '0.5rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
                     <img src={getImgUrl(manFotoUrl)} alt="Preview" style={{ width: '32px', height: '32px', borderRadius: '50%', objectFit: 'cover', border: '1px solid var(--border-medium)' }} />
-                    <span style={{ fontSize: '0.75rem', color: '#34c759' }}>Imagem carregada!</span>
+                    <span style={{ fontSize: '0.75rem', color: 'var(--color-success)' }}>Imagem carregada!</span>
                   </div>
                 )}
               </div>
@@ -2610,7 +2610,7 @@ export default function ChampionshipDetails({ championshipId, navigateTo }) {
             color: 'var(--text-primary)', fontFamily: 'var(--font-sans)', boxShadow: 'var(--shadow-lg)',
             animation: 'modalFadeIn 0.2s ease-out'
           }}>
-            <h3 style={{ fontFamily: 'var(--font-mono)', fontSize: '1.1rem', marginBottom: '1.25rem', color: '#ffb300', textTransform: 'uppercase' }}>
+            <h3 style={{ fontFamily: 'var(--font-mono)', fontSize: '1.1rem', marginBottom: '1.25rem', color: 'var(--color-primary)', textTransform: 'uppercase' }}>
               ✏️ Editar Patrocinador
             </h3>
             <form onSubmit={handleUpdateSponsor} style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
@@ -2657,7 +2657,7 @@ export default function ChampionshipDetails({ championshipId, navigateTo }) {
                 {editSponLogo && (
                   <div style={{ marginTop: '0.5rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
                     <img src={getImgUrl(editSponLogo)} alt="Preview" style={{ width: '40px', height: '40px', objectFit: 'contain', border: '1px solid var(--border-medium)', padding: '2px', borderRadius: '4px', backgroundColor: '#fff' }} />
-                    <span style={{ fontSize: '0.75rem', color: '#34c759' }}>Logo configurada!</span>
+                    <span style={{ fontSize: '0.75rem', color: 'var(--color-success)' }}>Logo configurada!</span>
                   </div>
                 )}
               </div>
@@ -2732,7 +2732,7 @@ export default function ChampionshipDetails({ championshipId, navigateTo }) {
             boxShadow: '0 20px 60px rgba(0,0,0,0.7)'
           }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.5rem' }}>
-              <h3 style={{ color: '#a78bfa', fontFamily: 'var(--font-mono)', fontSize: '1.2rem', margin: 0, display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+              <h3 style={{ color: 'var(--color-accent-purple)', fontFamily: 'var(--font-mono)', fontSize: '1.2rem', margin: 0, display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
                 <Users size={20} /> Permissões & Colaboradores
               </h3>
               <button onClick={() => setShowPermissionsModal(false)} className="btn btn-secondary" style={{ padding: '0.3rem 0.6rem', fontSize: '0.8rem' }}>
@@ -2759,7 +2759,7 @@ export default function ChampionshipDetails({ championshipId, navigateTo }) {
               </button>
             </form>
 
-            <h4 style={{ fontSize: '0.85rem', color: '#a78bfa', textTransform: 'uppercase', marginBottom: '0.75rem', fontWeight: '700' }}>
+            <h4 style={{ fontSize: '0.85rem', color: 'var(--color-accent-purple)', textTransform: 'uppercase', marginBottom: '0.75rem', fontWeight: '700' }}>
               Colaboradores Autorizados ({(Array.isArray(permissionsList) ? permissionsList : []).length})
             </h4>
 
@@ -2790,7 +2790,7 @@ export default function ChampionshipDetails({ championshipId, navigateTo }) {
                     <button
                       onClick={() => handleRemovePermission(p.usuario_id)}
                       className="btn btn-danger"
-                      style={{ padding: '0.3rem 0.6rem', fontSize: '0.75rem', backgroundColor: 'rgba(239,68,68,0.15)', border: '1px solid rgba(239,68,68,0.4)', color: '#f87171' }}
+                      style={{ padding: '0.3rem 0.6rem', fontSize: '0.75rem', backgroundColor: 'rgba(239,68,68,0.15)', border: '1px solid rgba(239,68,68,0.4)', color: 'var(--color-danger-light)' }}
                     >
                       Revogar
                     </button>
@@ -2956,7 +2956,7 @@ function ParticipationRequestsSection({ championshipId, token, showAlert, fetchD
           📩 SOLICITAÇÕES E CONVITES
           {pendingRequests.length > 0 && (
             <span style={{
-              backgroundColor: '#ff453a',
+              backgroundColor: 'var(--color-danger)',
               color: '#fff',
               borderRadius: '50%',
               width: '22px',
@@ -3010,7 +3010,7 @@ function ParticipationRequestsSection({ championshipId, token, showAlert, fetchD
             </button>
             <button
               className="btn btn-secondary"
-              style={{ fontSize: '0.75rem', padding: '0.4rem 0.8rem', whiteSpace: 'nowrap', borderColor: '#ffb300', color: '#ffb300' }}
+              style={{ fontSize: '0.75rem', padding: '0.4rem 0.8rem', whiteSpace: 'nowrap', borderColor: 'var(--color-primary)', color: 'var(--color-primary)' }}
               onClick={() => {
                 if (!showSystemDancers && systemDancersList.length === 0) fetchSystemDancers();
                 setShowSystemDancers(!showSystemDancers);
@@ -3024,13 +3024,13 @@ function ParticipationRequestsSection({ championshipId, token, showAlert, fetchD
           {showSystemDancers && (
             <div style={{
               backgroundColor: 'var(--bg-primary)',
-              border: '1px solid #ffb300',
+              border: '1px solid var(--color-primary)',
               borderRadius: '8px',
               padding: '1rem',
               marginBottom: '1.5rem'
             }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.75rem' }}>
-                <h4 style={{ fontSize: '0.9rem', color: '#ffb300', fontFamily: 'var(--font-mono)' }}>
+                <h4 style={{ fontSize: '0.9rem', color: 'var(--color-primary)', fontFamily: 'var(--font-mono)' }}>
                   💃 TODOS OS DANÇARINOS CADASTRADOS NO SISTEMA
                 </h4>
                 <button
@@ -3102,7 +3102,7 @@ function ParticipationRequestsSection({ championshipId, token, showAlert, fetchD
           {/* Pending Requests */}
           {pendingRequests.length > 0 && (
             <div style={{ marginBottom: '1.5rem' }}>
-              <h4 style={{ fontSize: '0.85rem', color: '#ffb300', marginBottom: '0.75rem', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
+              <h4 style={{ fontSize: '0.85rem', color: 'var(--color-primary)', marginBottom: '0.75rem', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
                 Solicitações Pendentes ({pendingRequests.length})
               </h4>
               <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
@@ -3114,7 +3114,7 @@ function ParticipationRequestsSection({ championshipId, token, showAlert, fetchD
                     padding: '0.75rem 1rem',
                     backgroundColor: 'var(--bg-secondary)',
                     borderRadius: '6px',
-                    border: '1px solid #ffb300',
+                    border: '1px solid var(--color-primary)',
                     flexWrap: 'wrap',
                     gap: '0.5rem'
                   }}>
@@ -3187,7 +3187,7 @@ function ParticipationRequestsSection({ championshipId, token, showAlert, fetchD
                     <span style={{
                       fontSize: '0.7rem',
                       fontWeight: 'bold',
-                      color: req.status === 'aprovado' ? '#34c759' : req.status === 'rejeitado' ? '#ff453a' : '#ffb300',
+                      color: req.status === 'aprovado' ? 'var(--color-success)' : req.status === 'rejeitado' ? 'var(--color-danger)' : 'var(--color-primary)',
                       textTransform: 'uppercase'
                     }}>
                       {req.status}

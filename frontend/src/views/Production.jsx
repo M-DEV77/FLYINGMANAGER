@@ -49,7 +49,7 @@ export default function Production({ championshipId }) {
       {/* Header */}
       <div style={{ textAlign: 'center', marginBottom: '2rem' }}>
         <div style={{ width: '80px', height: '80px', borderRadius: '50%', backgroundColor: 'var(--bg-secondary)', display: 'flex', justifyContent: 'center', alignItems: 'center', margin: '0 auto 1rem', border: '2px solid var(--border-medium)' }}>
-          <Shield size={36} style={{ color: '#ffb300' }} />
+          <Shield size={36} style={{ color: 'var(--color-primary)' }} />
         </div>
         <span style={{ fontSize: '0.75rem', textTransform: 'uppercase', color: 'var(--text-secondary)', letterSpacing: '0.05em' }}>
           Equipe de Produção / Staff
@@ -75,7 +75,7 @@ export default function Production({ championshipId }) {
               Cargo/Função: <strong>{staffDetail.sub_role || 'Staff Geral'}</strong>
             </p>
             <p style={{ fontSize: '0.9rem' }}>
-              Status do Cadastro: <strong style={{ color: '#34c759' }}>{staffDetail.status_cadastro === 'concluido' ? 'Concluído e Ativo' : 'Pendente'}</strong>
+              Status do Cadastro: <strong style={{ color: 'var(--color-success)' }}>{staffDetail.status_cadastro === 'concluido' ? 'Concluído e Ativo' : 'Pendente'}</strong>
             </p>
           </div>
 
@@ -87,7 +87,7 @@ export default function Production({ championshipId }) {
               Valor do Cachê: <strong>R$ {staffDetail.cache_valor}</strong>
             </p>
             <p style={{ fontSize: '0.9rem' }}>
-              Status do Pagamento: <strong style={{ color: staffDetail.status_pagamento === 'Pago' ? '#34c759' : '#ff3b30' }}>{staffDetail.status_pagamento}</strong>
+              Status do Pagamento: <strong style={{ color: staffDetail.status_pagamento === 'Pago' ? 'var(--color-success)' : 'var(--color-danger)' }}>{staffDetail.status_pagamento}</strong>
             </p>
           </div>
 

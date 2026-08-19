@@ -197,7 +197,7 @@ export default function LeagueDetails({ leagueId, navigateTo }) {
         </button>
         <div style={{ flex: 1 }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', marginBottom: '0.25rem' }}>
-            <Layers size={28} style={{ color: '#ff9500' }} />
+            <Layers size={28} style={{ color: 'var(--color-primary)' }} />
             <h1 style={{ fontFamily: 'var(--font-mono)', fontSize: '1.8rem', letterSpacing: '0.02em' }}>
               {liga.nome}
             </h1>
@@ -205,7 +205,7 @@ export default function LeagueDetails({ leagueId, navigateTo }) {
               fontSize: '0.7rem',
               fontWeight: 'bold',
               backgroundColor: liga.status === 'ativa' ? '#1a3a1a' : '#2a2a2a',
-              color: liga.status === 'ativa' ? '#34c759' : '#8e8e93',
+              color: liga.status === 'ativa' ? 'var(--color-success)' : '#8e8e93',
               padding: '3px 8px',
               borderRadius: '4px',
               textTransform: 'uppercase'
@@ -265,7 +265,7 @@ export default function LeagueDetails({ leagueId, navigateTo }) {
                       fontSize: '0.65rem',
                       fontWeight: 'bold',
                       backgroundColor: camp.status === 'aberto' ? '#1a3a1a' : camp.status === 'finalizado' ? '#2a2a2a' : '#1a2a3a',
-                      color: camp.status === 'aberto' ? '#34c759' : camp.status === 'finalizado' ? '#8e8e93' : '#007aff',
+                      color: camp.status === 'aberto' ? 'var(--color-success)' : camp.status === 'finalizado' ? '#8e8e93' : 'var(--color-info)',
                       padding: '2px 6px',
                       borderRadius: '4px',
                       textTransform: 'uppercase'
@@ -278,7 +278,7 @@ export default function LeagueDetails({ leagueId, navigateTo }) {
                         style={{
                           background: 'none',
                           border: 'none',
-                          color: '#ff453a',
+                          color: 'var(--color-danger)',
                           cursor: 'pointer',
                           padding: '2px'
                         }}
@@ -327,7 +327,7 @@ export default function LeagueDetails({ leagueId, navigateTo }) {
                     alignItems: 'center',
                     gap: '1rem',
                     padding: '0.75rem 1rem',
-                    border: idx < 3 ? `1px solid ${idx === 0 ? '#ffd700' : idx === 1 ? '#c0c0c0' : '#cd7f32'}` : '1px solid var(--border-light)'
+                    border: idx < 3 ? `1px solid ${idx === 0 ? 'var(--color-primary)' : idx === 1 ? '#c0c0c0' : '#cd7f32'}` : '1px solid var(--border-light)'
                   }}
                 >
                   <div style={{
@@ -339,7 +339,7 @@ export default function LeagueDetails({ leagueId, navigateTo }) {
                     justifyContent: 'center',
                     fontWeight: 'bold',
                     fontSize: '1rem',
-                    backgroundColor: idx === 0 ? '#ffd700' : idx === 1 ? '#c0c0c0' : idx === 2 ? '#cd7f32' : 'var(--border-medium)',
+                    backgroundColor: idx === 0 ? 'var(--color-primary)' : idx === 1 ? '#c0c0c0' : idx === 2 ? '#cd7f32' : 'var(--border-medium)',
                     color: idx < 3 ? '#000' : 'var(--text-primary)'
                   }}>
                     {idx + 1}
@@ -376,7 +376,7 @@ export default function LeagueDetails({ leagueId, navigateTo }) {
                     )}
                   </div>
                   <div style={{ textAlign: 'right' }}>
-                    <div style={{ fontFamily: 'var(--font-mono)', fontSize: '1.1rem', fontWeight: 'bold', color: '#ff9500' }}>
+                    <div style={{ fontFamily: 'var(--font-mono)', fontSize: '1.1rem', fontWeight: 'bold', color: 'var(--color-primary)' }}>
                       {entry.dataValues?.total_pontos || entry.total_pontos || 0}
                     </div>
                     <div style={{ fontSize: '0.65rem', color: 'var(--text-muted)', textTransform: 'uppercase' }}>
@@ -416,7 +416,7 @@ export default function LeagueDetails({ leagueId, navigateTo }) {
                         <td style={{ padding: '0.5rem 0.75rem', textAlign: 'center' }}>
                           {p.colocacao ? `${p.colocacao}º` : '-'}
                         </td>
-                        <td style={{ padding: '0.5rem 0.75rem', textAlign: 'right', fontWeight: 'bold', color: '#ff9500' }}>
+                        <td style={{ padding: '0.5rem 0.75rem', textAlign: 'right', fontWeight: 'bold', color: 'var(--color-primary)' }}>
                           {p.pontos}
                         </td>
                       </tr>

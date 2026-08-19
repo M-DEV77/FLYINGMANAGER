@@ -385,15 +385,15 @@ export default function Telao({ championshipId }) {
   }, []);
 
   const getGridResults = () => {
-    if (!activeBattle || !activeBattle.competidores) return { rounds: [], judges: [], matrix: {}, colorA: '#ff9500', colorB: '#007aff' };
+    if (!activeBattle || !activeBattle.competidores) return { rounds: [], judges: [], matrix: {}, colorA: 'var(--color-primary)', colorB: 'var(--color-info)' };
 
     const sideA = activeBattle.competidores[0];
     const sideB = activeBattle.competidores[1];
 
-    if (!sideA || !sideB) return { rounds: [], judges: [], matrix: {}, colorA: '#ff9500', colorB: '#007aff' };
+    if (!sideA || !sideB) return { rounds: [], judges: [], matrix: {}, colorA: 'var(--color-primary)', colorB: 'var(--color-info)' };
 
-    const colorA = camp?.cor_lado_a || '#ff9500';
-    const colorB = camp?.cor_lado_b || '#007aff';
+    const colorA = camp?.cor_lado_a || 'var(--color-primary)';
+    const colorB = camp?.cor_lado_b || 'var(--color-info)';
 
     // Unique judges list
     const judgeIdsSet = new Set();
@@ -474,7 +474,7 @@ export default function Telao({ championshipId }) {
     const isLive = battle?.status === 'ativa';
     const isPending = !battle || battle?.status === 'pendente';
 
-    const borderColor = isLive ? '#ffb300' : isFinished ? '#22c55e' : isFinal ? '#ffb300' : '#2a2a2a';
+    const borderColor = isLive ? 'var(--color-primary)' : isFinished ? 'var(--color-success)' : isFinal ? 'var(--color-primary)' : '#2a2a2a';
     const bgColor = isLive ? '#1c1708' : isFinished ? '#0a1f0e' : isFinal ? '#0f0f00' : '#0d0d0d';
 
     if (!battle) {
@@ -496,17 +496,17 @@ export default function Telao({ championshipId }) {
         backgroundColor: bgColor,
         textAlign: 'left',
         position: 'relative',
-        boxShadow: isLive ? `0 0 12px ${borderColor}55` : isFinished ? '0 0 6px #22c55e33' : 'none',
+        boxShadow: isLive ? `0 0 12px ${borderColor}55` : isFinished ? '0 0 6px var(--color-success)33' : 'none',
         transition: 'all 0.3s ease'
       }}>
         {/* Header */}
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.5rem', borderBottom: `1px solid ${borderColor}33`, paddingBottom: '0.3rem' }}>
-          <strong style={{ fontSize: '0.7rem', fontFamily: 'var(--font-mono)', color: isFinal ? '#ffb300' : '#666', textTransform: 'uppercase' }}>
+          <strong style={{ fontSize: '0.7rem', fontFamily: 'var(--font-mono)', color: isFinal ? 'var(--color-primary)' : '#666', textTransform: 'uppercase' }}>
             {isFinal ? '🏆 FINAL' : defaultLabel}
           </strong>
           <span style={{
             fontSize: '0.65rem',
-            color: isLive ? '#ffb300' : isFinished ? '#22c55e' : '#555',
+            color: isLive ? 'var(--color-primary)' : isFinished ? 'var(--color-success)' : '#555',
             textTransform: 'uppercase',
             fontWeight: 'bold',
             letterSpacing: '0.05em'
@@ -528,16 +528,16 @@ export default function Telao({ championshipId }) {
                   padding: '0.2rem 0.4rem',
                   borderRadius: '4px',
                   backgroundColor: isWinner ? 'rgba(34,197,94,0.15)' : 'transparent',
-                  border: isWinner ? '1px solid #22c55e44' : '1px solid transparent'
+                  border: isWinner ? '1px solid var(--color-success)44' : '1px solid transparent'
                 }}>
                   {c.dançarino?.foto_url ? (
-                    <img src={formatImgUrl(c.dançarino.foto_url)} alt="" style={{ width: '22px', height: '22px', borderRadius: '50%', objectFit: 'cover', border: isWinner ? '2px solid #22c55e' : '1px solid #333' }} />
+                    <img src={formatImgUrl(c.dançarino.foto_url)} alt="" style={{ width: '22px', height: '22px', borderRadius: '50%', objectFit: 'cover', border: isWinner ? '2px solid var(--color-success)' : '1px solid #333' }} />
                   ) : (
-                    <div style={{ width: '22px', height: '22px', borderRadius: '50%', backgroundColor: '#1a1a1a', display: 'flex', justifyContent: 'center', alignItems: 'center', border: isWinner ? '2px solid #22c55e' : '1px solid #2a2a2a' }}>
+                    <div style={{ width: '22px', height: '22px', borderRadius: '50%', backgroundColor: '#1a1a1a', display: 'flex', justifyContent: 'center', alignItems: 'center', border: isWinner ? '2px solid var(--color-success)' : '1px solid #2a2a2a' }}>
                       <User size={10} style={{ color: '#555' }} />
                     </div>
                   )}
-                  <span style={{ fontSize: '0.8rem', fontWeight: isWinner ? '700' : '400', color: isWinner ? '#22c55e' : '#ccc', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', flex: 1 }}>
+                  <span style={{ fontSize: '0.8rem', fontWeight: isWinner ? '700' : '400', color: isWinner ? 'var(--color-success)' : '#ccc', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', flex: 1 }}>
                     {c.dançarino?.nome || 'Dançarino'}
                   </span>
                   {isWinner && <span style={{ fontSize: '0.7rem' }}>🏆</span>}
@@ -589,7 +589,7 @@ export default function Telao({ championshipId }) {
           </div>
           <ColArrow />
           <div style={{ display: 'flex', flexDirection: 'column', justifyContent: 'center', gap: '1rem' }}>
-            <h4 style={{ fontSize: '0.75rem', fontFamily: 'var(--font-mono)', color: '#ffb300', textAlign: 'center', marginBottom: '0.25rem', textTransform: 'uppercase', letterSpacing: '0.1em' }}>🏆 FINAL</h4>
+            <h4 style={{ fontSize: '0.75rem', fontFamily: 'var(--font-mono)', color: 'var(--color-primary)', textAlign: 'center', marginBottom: '0.25rem', textTransform: 'uppercase', letterSpacing: '0.1em' }}>🏆 FINAL</h4>
             {renderBracketSlot(3, 'FINAL', true)}
           </div>
         </div>
@@ -619,7 +619,7 @@ export default function Telao({ championshipId }) {
           <ColArrow />
           {/* Final */}
           <div style={{ display: 'flex', flexDirection: 'column', justifyContent: 'center' }}>
-            <h4 style={{ fontSize: '0.7rem', fontFamily: 'var(--font-mono)', color: '#ffb300', textAlign: 'center', marginBottom: '0.25rem', textTransform: 'uppercase', letterSpacing: '0.08em' }}>🏆 FINAL</h4>
+            <h4 style={{ fontSize: '0.7rem', fontFamily: 'var(--font-mono)', color: 'var(--color-primary)', textAlign: 'center', marginBottom: '0.25rem', textTransform: 'uppercase', letterSpacing: '0.08em' }}>🏆 FINAL</h4>
             {renderBracketSlot(7, 'FINAL', true)}
           </div>
         </div>
@@ -644,7 +644,7 @@ export default function Telao({ championshipId }) {
           {/* Controles de página */}
           <div style={{ display: 'flex', gap: '0.75rem', marginBottom: '1.25rem', alignItems: 'center' }}>
             {[1, 2].map(p => (
-              <button key={p} onClick={() => setBracketPage(p)} style={{ backgroundColor: bracketPage === p ? '#ffb300' : '#1a1a1a', color: bracketPage === p ? '#000' : '#aaa', padding: '0.35rem 1rem', fontSize: '0.8rem', fontWeight: 'bold', borderRadius: '20px', border: '1px solid #ffb300', cursor: 'pointer' }}>
+              <button key={p} onClick={() => setBracketPage(p)} style={{ backgroundColor: bracketPage === p ? 'var(--color-primary)' : '#1a1a1a', color: bracketPage === p ? '#000' : '#aaa', padding: '0.35rem 1rem', fontSize: '0.8rem', fontWeight: 'bold', borderRadius: '20px', border: '1px solid var(--color-primary)', cursor: 'pointer' }}>
                 Página {p} {p === 1 ? '(Batalhas 1-4)' : '(Batalhas 5-8)'}
               </button>
             ))}
@@ -672,7 +672,7 @@ export default function Telao({ championshipId }) {
             <ColArrow />
             {/* Final */}
             <div style={{ display: 'flex', flexDirection: 'column', justifyContent: 'center' }}>
-              <h4 style={{ fontSize: '0.65rem', fontFamily: 'var(--font-mono)', color: '#ffb300', textAlign: 'center', textTransform: 'uppercase' }}>🏆 FINAL</h4>
+              <h4 style={{ fontSize: '0.65rem', fontFamily: 'var(--font-mono)', color: 'var(--color-primary)', textAlign: 'center', textTransform: 'uppercase' }}>🏆 FINAL</h4>
               {renderBracketSlot(15, 'FINAL', true)}
             </div>
           </div>
@@ -700,7 +700,7 @@ export default function Telao({ championshipId }) {
       <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', width: '100%' }}>
         <div style={{ display: 'flex', gap: '0.75rem', marginBottom: '1.25rem', alignItems: 'center' }}>
           {[1, 2].map(p => (
-            <button key={p} onClick={() => setBracketPage(p)} style={{ backgroundColor: bracketPage === p ? '#ffb300' : '#1a1a1a', color: bracketPage === p ? '#000' : '#aaa', padding: '0.35rem 1rem', fontSize: '0.8rem', fontWeight: 'bold', borderRadius: '20px', border: '1px solid #ffb300', cursor: 'pointer' }}>
+            <button key={p} onClick={() => setBracketPage(p)} style={{ backgroundColor: bracketPage === p ? 'var(--color-primary)' : '#1a1a1a', color: bracketPage === p ? '#000' : '#aaa', padding: '0.35rem 1rem', fontSize: '0.8rem', fontWeight: 'bold', borderRadius: '20px', border: '1px solid var(--color-primary)', cursor: 'pointer' }}>
               Página {p} {p === 1 ? '(Bat. 1-8)' : '(Bat. 9-16)'}
             </button>
           ))}
@@ -729,7 +729,7 @@ export default function Telao({ championshipId }) {
           </div>
           <ColArrow />
           <div style={{ display: 'flex', flexDirection: 'column', justifyContent: 'center' }}>
-            <h4 style={{ fontSize: '0.6rem', fontFamily: 'var(--font-mono)', color: '#ffb300', textAlign: 'center', textTransform: 'uppercase' }}>🏆 FINAL</h4>
+            <h4 style={{ fontSize: '0.6rem', fontFamily: 'var(--font-mono)', color: 'var(--color-primary)', textAlign: 'center', textTransform: 'uppercase' }}>🏆 FINAL</h4>
             {renderBracketSlot(31, 'FINAL', true)}
           </div>
         </div>
@@ -783,10 +783,10 @@ export default function Telao({ championshipId }) {
             alignItems: 'center',
             gap: '0.5rem',
             backgroundColor: 'rgba(255, 179, 0, 0.2)',
-            color: '#ffb300',
+            color: 'var(--color-primary)',
             padding: '0.5rem 1.5rem',
             borderRadius: '50px',
-            border: '1px solid #ffb300',
+            border: '1px solid var(--color-primary)',
             fontSize: '0.95rem',
             fontWeight: 'bold',
             letterSpacing: '0.1em',
@@ -852,7 +852,7 @@ export default function Telao({ championshipId }) {
             alignItems: 'center',
             width: '320px',
             backgroundColor: 'rgba(28, 23, 8, 0.95)',
-            border: '3px solid #ffb300',
+            border: '3px solid var(--color-primary)',
             borderRadius: '20px',
             padding: '2rem 1.5rem',
             boxShadow: '0 0 45px rgba(255, 179, 0, 0.65), inset 0 0 25px rgba(255, 179, 0, 0.2)',
@@ -863,7 +863,7 @@ export default function Telao({ championshipId }) {
             <div style={{
               position: 'absolute',
               top: '-22px',
-              backgroundColor: '#ffb300',
+              backgroundColor: 'var(--color-primary)',
               color: '#000',
               fontWeight: '900',
               padding: '0.4rem 1.4rem',
@@ -875,13 +875,13 @@ export default function Telao({ championshipId }) {
               🏆 1º LUGAR — CAMPEÃO
             </div>
             {champion?.foto_url ? (
-              <img src={formatImgUrl(champion.foto_url)} alt="" style={{ width: '130px', height: '130px', borderRadius: '50%', objectFit: 'cover', border: '4px solid #ffb300', marginBottom: '0.75rem', marginTop: '0.5rem', boxShadow: '0 0 25px rgba(255, 179, 0, 0.6)' }} />
+              <img src={formatImgUrl(champion.foto_url)} alt="" style={{ width: '130px', height: '130px', borderRadius: '50%', objectFit: 'cover', border: '4px solid var(--color-primary)', marginBottom: '0.75rem', marginTop: '0.5rem', boxShadow: '0 0 25px rgba(255, 179, 0, 0.6)' }} />
             ) : (
-              <div style={{ width: '130px', height: '130px', borderRadius: '50%', backgroundColor: '#222', display: 'flex', justifyContent: 'center', alignItems: 'center', border: '4px solid #ffb300', marginBottom: '0.75rem', marginTop: '0.5rem', boxShadow: '0 0 25px rgba(255, 179, 0, 0.6)' }}>
-                <Trophy size={60} style={{ color: '#ffb300' }} />
+              <div style={{ width: '130px', height: '130px', borderRadius: '50%', backgroundColor: '#222', display: 'flex', justifyContent: 'center', alignItems: 'center', border: '4px solid var(--color-primary)', marginBottom: '0.75rem', marginTop: '0.5rem', boxShadow: '0 0 25px rgba(255, 179, 0, 0.6)' }}>
+                <Trophy size={60} style={{ color: 'var(--color-primary)' }} />
               </div>
             )}
-            <h2 style={{ fontSize: '2rem', fontWeight: '900', color: '#ffb300', textAlign: 'center', margin: '0 0 0.4rem 0', textShadow: '0 0 12px rgba(255, 179, 0, 0.5)' }}>
+            <h2 style={{ fontSize: '2rem', fontWeight: '900', color: 'var(--color-primary)', textAlign: 'center', margin: '0 0 0.4rem 0', textShadow: '0 0 12px rgba(255, 179, 0, 0.5)' }}>
               {champion?.nome || 'DANCARINO CAMPEAO'}
             </h2>
             <span style={{ fontSize: '0.85rem', color: '#ffffff', textTransform: 'uppercase', fontWeight: '700', letterSpacing: '0.08em', backgroundColor: 'rgba(255,179,0,0.2)', padding: '0.25rem 0.75rem', borderRadius: '10px', border: '1px solid rgba(255,179,0,0.4)' }}>
@@ -904,7 +904,7 @@ export default function Telao({ championshipId }) {
           id: `master-${m.id}`,
           nome: m.nome_social || 'PATROCINADOR MASTER',
           categoria: '⭐ PATROCÍNIO MASTER GLOBAL',
-          cor: '#ffb300',
+          cor: 'var(--color-primary)',
           tagline: 'Apoiador Master Oficial da Plataforma',
           logoUrl: m.logo_url || '',
           instagram: m.link_social || ''
@@ -916,7 +916,7 @@ export default function Telao({ championshipId }) {
     if (camp?.patrocinadoresVinculados && camp.patrocinadoresVinculados.length > 0) {
       camp.patrocinadoresVinculados.forEach((item, index) => {
         const s = item.detalhesSponsor || {};
-        const colors = ['#ffb300', '#34c759', '#ff1744', '#007aff', '#a855f7', '#ec4899'];
+        const colors = ['var(--color-primary)', 'var(--color-success)', 'var(--color-danger)', 'var(--color-info)', '#a855f7', '#ec4899'];
         const chosenColor = colors[index % colors.length];
 
         list.push({
@@ -935,7 +935,7 @@ export default function Telao({ championshipId }) {
           id: `direct-${item.id || index}`,
           nome: item.nome_social || item.nome || `PATROCINADOR #${index + 1}`,
           categoria: item.categoria || item.tipo_apoio || 'PATROCINADOR OFICIAL',
-          cor: item.cor || '#ffb300',
+          cor: item.cor || 'var(--color-primary)',
           tagline: item.tagline || item.descricao_ajuda || 'Parceiro oficial do evento',
           logoUrl: item.logoUrl || item.logo_url || '',
           instagram: item.instagram || item.link_social || ''
@@ -950,7 +950,7 @@ export default function Telao({ championshipId }) {
           id: 'default-flyingboys',
           nome: 'FLYING BOYS CREW DESDE 1977',
           categoria: '⭐ PATROCÍNIO MASTER',
-          cor: '#ffb300',
+          cor: 'var(--color-primary)',
           tagline: 'Pioneiros e Apoiadores Oficiais da Cultura Breaking no Brasil',
           logoUrl: '',
           instagram: 'https://marceloolimpio.com.br'
@@ -990,13 +990,13 @@ export default function Telao({ championshipId }) {
         <div style={{ textAlign: 'center', marginBottom: '2rem' }}>
           <span style={{
             fontSize: '0.85rem',
-            color: '#34c759',
+            color: 'var(--color-success)',
             fontFamily: 'var(--font-mono)',
             letterSpacing: '0.2em',
             textTransform: 'uppercase',
             fontWeight: 'bold',
             backgroundColor: 'rgba(52, 199, 89, 0.12)',
-            border: '1px solid #34c759',
+            border: '1px solid var(--color-success)',
             padding: '4px 16px',
             borderRadius: '20px'
           }}>
@@ -1016,8 +1016,8 @@ export default function Telao({ championshipId }) {
             maxWidth: '750px',
             backgroundColor: 'rgba(15, 15, 15, 0.95)',
             borderRadius: '20px',
-            border: `3px solid ${currentSponsor.cor || '#ffb300'}`,
-            boxShadow: `0 0 45px ${currentSponsor.cor || '#ffb300'}55`,
+            border: `3px solid ${currentSponsor.cor || 'var(--color-primary)'}`,
+            boxShadow: `0 0 45px ${currentSponsor.cor || 'var(--color-primary)'}55`,
             padding: '2.5rem 2rem',
             display: 'flex',
             flexDirection: 'column',
@@ -1036,10 +1036,10 @@ export default function Telao({ championshipId }) {
             textTransform: 'uppercase',
             letterSpacing: '0.12em',
             color: '#000000',
-            backgroundColor: currentSponsor.cor || '#ffb300',
+            backgroundColor: currentSponsor.cor || 'var(--color-primary)',
             padding: '5px 16px',
             borderRadius: '20px',
-            boxShadow: `0 0 15px ${currentSponsor.cor || '#ffb300'}88`
+            boxShadow: `0 0 15px ${currentSponsor.cor || 'var(--color-primary)'}88`
           }}>
             {currentSponsor.categoria || 'PATROCINADOR OFICIAL'}
           </span>
@@ -1066,13 +1066,13 @@ export default function Telao({ championshipId }) {
               width: '110px',
               height: '110px',
               borderRadius: '50%',
-              backgroundColor: (currentSponsor.cor || '#ffb300') + '22',
-              border: `2px solid ${currentSponsor.cor || '#ffb300'}`,
+              backgroundColor: (currentSponsor.cor || 'var(--color-primary)') + '22',
+              border: `2px solid ${currentSponsor.cor || 'var(--color-primary)'}`,
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center'
             }}>
-              <Award size={54} style={{ color: currentSponsor.cor || '#ffb300' }} />
+              <Award size={54} style={{ color: currentSponsor.cor || 'var(--color-primary)' }} />
             </div>
           )}
 
@@ -1090,7 +1090,7 @@ export default function Telao({ championshipId }) {
 
           {/* Instagram / Handle */}
           {currentSponsor.instagram && (
-            <span style={{ fontSize: '0.95rem', color: currentSponsor.cor || '#ffb300', fontWeight: '700', fontFamily: 'var(--font-mono)' }}>
+            <span style={{ fontSize: '0.95rem', color: currentSponsor.cor || 'var(--color-primary)', fontWeight: '700', fontFamily: 'var(--font-mono)' }}>
               {currentSponsor.instagram}
             </span>
           )}
@@ -1127,7 +1127,7 @@ export default function Telao({ championshipId }) {
                   width: idx === (sponsorIndex % sponsorsList.length) ? '28px' : '10px',
                   height: '10px',
                   borderRadius: '5px',
-                  backgroundColor: idx === (sponsorIndex % sponsorsList.length) ? (currentSponsor.cor || '#34c759') : '#333',
+                  backgroundColor: idx === (sponsorIndex % sponsorsList.length) ? (currentSponsor.cor || 'var(--color-success)') : '#333',
                   cursor: 'pointer',
                   transition: 'all 0.3s ease'
                 }}
@@ -1176,8 +1176,8 @@ export default function Telao({ championshipId }) {
     return getImgUrl(url);
   };
 
-  const colorA = camp?.cor_lado_a || '#ff9500';
-  const colorB = camp?.cor_lado_b || '#007aff';
+  const colorA = camp?.cor_lado_a || 'var(--color-primary)';
+  const colorB = camp?.cor_lado_b || 'var(--color-info)';
 
   const bgArtRaw = camp?.arte_url || camp?.arte_fundo_url || camp?.banner_url || camp?.foto_url;
   const bgArtUrl = formatImgUrl(bgArtRaw);
@@ -1330,7 +1330,7 @@ export default function Telao({ championshipId }) {
               display: 'flex',
               alignItems: 'center',
               gap: '0.5rem',
-              backgroundColor: '#e11d48',
+              backgroundColor: 'var(--color-danger)',
               color: '#fff',
               padding: '0.3rem 0.9rem',
               borderRadius: '20px',
@@ -1368,7 +1368,7 @@ export default function Telao({ championshipId }) {
           gap: '1rem',
           animation: 'fadeIn 0.2s ease'
         }}>
-          <ShieldAlert size={80} style={{ color: '#ffb300' }} />
+          <ShieldAlert size={80} style={{ color: 'var(--color-primary)' }} />
           <h1 style={{ fontFamily: 'var(--font-mono)', fontSize: '3rem', letterSpacing: '0.1em' }}>
             CAMPEONATO PAUSADO
           </h1>
@@ -1492,7 +1492,7 @@ export default function Telao({ championshipId }) {
         width: '100%'
       }}>
         <div>
-          <span style={{ fontSize: '0.8rem', color: '#ffb300', textTransform: 'uppercase', letterSpacing: '0.08em', fontWeight: 'bold' }}>
+          <span style={{ fontSize: '0.8rem', color: 'var(--color-primary)', textTransform: 'uppercase', letterSpacing: '0.08em', fontWeight: 'bold' }}>
             CAMPEONATO
           </span>
           <h1 style={{ fontFamily: 'var(--font-mono)', fontSize: '2.2rem', letterSpacing: '0.05em', color: '#ffffff', fontWeight: '900' }}>
@@ -1516,7 +1516,7 @@ export default function Telao({ championshipId }) {
               display: 'flex',
               alignItems: 'center',
               gap: '0.4rem',
-              backgroundColor: '#e11d48',
+              backgroundColor: 'var(--color-danger)',
               color: '#fff',
               padding: '0.25rem 0.7rem',
               borderRadius: '20px',
@@ -1576,7 +1576,7 @@ export default function Telao({ championshipId }) {
                         width: i === entryIndex ? '28px' : '10px',
                         height: '10px',
                         borderRadius: '5px',
-                        backgroundColor: i < entryIndex ? '#34c759' : i === entryIndex ? '#ffb300' : '#333',
+                        backgroundColor: i < entryIndex ? 'var(--color-success)' : i === entryIndex ? 'var(--color-primary)' : '#333',
                         transition: 'all 0.3s ease'
                       }} />
                     ))}
@@ -1586,11 +1586,11 @@ export default function Telao({ championshipId }) {
                   <div style={{ textAlign: 'center' }}>
                     <span style={{
                       fontSize: '0.85rem',
-                      color: '#ffb300',
+                      color: 'var(--color-primary)',
                       fontFamily: 'var(--font-mono)',
                       letterSpacing: '0.1em',
                       textTransform: 'uppercase',
-                      border: '1px solid #ffb300',
+                      border: '1px solid var(--color-primary)',
                       padding: '4px 12px',
                       borderRadius: '20px',
                       backgroundColor: 'rgba(255, 179, 0, 0.1)',
@@ -1674,7 +1674,7 @@ export default function Telao({ championshipId }) {
                         </div>
                       </div>
                       <h2 style={{ fontSize: '2.2rem', fontWeight: '900', margin: 0, color: '#ffffff', textShadow: '0 2px 10px rgba(0,0,0,0.8)' }}>{name1}</h2>
-                      {nickname1 && <span style={{ fontSize: '1.1rem', color: '#ffb300', fontWeight: '700' }}>{nickname1}</span>}
+                      {nickname1 && <span style={{ fontSize: '1.1rem', color: 'var(--color-primary)', fontWeight: '700' }}>{nickname1}</span>}
                       {crew1 && <span style={{ fontSize: '0.85rem', color: 'var(--text-secondary)' }}>{crew1}</span>}
                     </div>
 
@@ -1682,7 +1682,7 @@ export default function Telao({ championshipId }) {
                     <div style={{
                       fontSize: timer > 0 ? '2.2rem' : '2.5rem',
                       fontWeight: '900',
-                      color: (timer > 0 && timer <= 10) ? '#ff3b30' : '#ffb300',
+                      color: (timer > 0 && timer <= 10) ? 'var(--color-danger)' : 'var(--color-primary)',
                       fontFamily: 'var(--font-mono)',
                       backgroundColor: '#0a0a0a',
                       width: '90px',
@@ -1691,7 +1691,7 @@ export default function Telao({ championshipId }) {
                       display: 'flex',
                       justifyContent: 'center',
                       alignItems: 'center',
-                      border: `3px solid ${(timer > 0 && timer <= 10) ? '#ff3b30' : '#ffb300'}`,
+                      border: `3px solid ${(timer > 0 && timer <= 10) ? 'var(--color-danger)' : 'var(--color-primary)'}`,
                       boxShadow: (timer > 0 && timer <= 10) ? '0 0 25px rgba(255, 59, 48, 0.6)' : '0 0 25px rgba(255, 179, 0, 0.6)',
                       animation: 'vsImpactClash 0.7s cubic-bezier(0.175, 0.885, 0.32, 1.275) 0.3s backwards',
                       zIndex: 5,
@@ -1757,7 +1757,7 @@ export default function Telao({ championshipId }) {
                         </div>
                       </div>
                       <h2 style={{ fontSize: '2.2rem', fontWeight: '900', margin: 0, color: '#ffffff', textShadow: '0 2px 10px rgba(0,0,0,0.8)' }}>{name2}</h2>
-                      {nickname2 && <span style={{ fontSize: '1.1rem', color: '#ffb300', fontWeight: '700' }}>{nickname2}</span>}
+                      {nickname2 && <span style={{ fontSize: '1.1rem', color: 'var(--color-primary)', fontWeight: '700' }}>{nickname2}</span>}
                       {crew2 && <span style={{ fontSize: '0.85rem', color: 'var(--text-secondary)' }}>{crew2}</span>}
                     </div>
                   </div>
@@ -1988,7 +1988,7 @@ export default function Telao({ championshipId }) {
         {viewMode === 'qrcodes' && camp && (
           <div style={{ maxWidth: '1000px', margin: '0 auto', width: '100%' }}>
             <h2 style={{ fontFamily: 'var(--font-mono)', fontSize: '2rem', marginBottom: '1.5rem', textAlign: 'center', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.5rem' }}>
-              <ShieldAlert size={28} style={{ color: '#ffb300' }} /> CONECTAR AO SISTEMA (QR CODES)
+              <ShieldAlert size={28} style={{ color: 'var(--color-primary)' }} /> CONECTAR AO SISTEMA (QR CODES)
             </h2>
             <p style={{ textAlign: 'center', color: 'var(--text-secondary)', marginBottom: '2.5rem', fontSize: '1.1rem' }}>
               Escaneie o QR Code correspondente ao seu nome para concluir seu cadastro e acessar sua tela de participante.
@@ -2055,7 +2055,7 @@ export default function Telao({ championshipId }) {
                           }}>
                             <div style={{
                               backgroundColor: 'rgba(5, 5, 5, 0.78)',
-                              color: '#34c759',
+                              color: 'var(--color-success)',
                               fontSize: '0.72rem',
                               fontWeight: 'bold',
                               padding: '4px 0',
@@ -2078,7 +2078,7 @@ export default function Telao({ championshipId }) {
 
                       <span style={{
                         fontSize: '0.72rem',
-                        color: '#ffb300',
+                        color: 'var(--color-primary)',
                         display: 'flex',
                         alignItems: 'center',
                         gap: '3px',

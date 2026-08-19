@@ -350,8 +350,8 @@ export default function Mc({ championshipId }) {
     );
   }
 
-  const colorA = camp?.cor_lado_a || '#ff9500';
-  const colorB = camp?.cor_lado_b || '#007aff';
+  const colorA = camp?.cor_lado_a || 'var(--color-primary)';
+  const colorB = camp?.cor_lado_b || 'var(--color-info)';
   const dancer1 = activeBattle?.competidores?.[0];
   const dancer2 = activeBattle?.competidores?.[1];
   const currentDancer = activeBattle?.competidores?.[dancerSlot];
@@ -366,7 +366,7 @@ export default function Mc({ championshipId }) {
           top: 0, left: 0, right: 0,
           zIndex: 9999,
           padding: '1rem 1.5rem',
-          background: 'linear-gradient(135deg, #ff9500, #ff6b00)',
+          background: 'linear-gradient(135deg, var(--color-primary), var(--color-primary-dark))',
           color: '#fff',
           textAlign: 'center',
           fontWeight: '700',
@@ -460,7 +460,7 @@ export default function Mc({ championshipId }) {
 
           {/* Summary Box */}
           <div style={{ padding: '0.6rem 0.85rem', backgroundColor: 'var(--bg-secondary)', borderRadius: '6px', fontSize: '0.8rem', color: 'var(--text-secondary)', border: '1px solid var(--border-light)' }}>
-            <strong style={{ color: 'var(--text-primary)' }}>{roundsConfig} round{roundsConfig > 1 ? 's' : ''}</strong> = <strong style={{ color: '#ffb300' }}>{roundsConfig * 2} entradas</strong> totais
+            <strong style={{ color: 'var(--text-primary)' }}>{roundsConfig} round{roundsConfig > 1 ? 's' : ''}</strong> = <strong style={{ color: 'var(--color-primary)' }}>{roundsConfig * 2} entradas</strong> totais
             {indefiniteTimer ? ' · Sem timer — MC avança manualmente' : ` · ${timerConfig}s por entrada`}
           </div>
 
@@ -514,9 +514,9 @@ export default function Mc({ championshipId }) {
                 gap: '6px',
                 alignItems: 'center',
                 justifyContent: 'center',
-                backgroundColor: paused ? '#34c759' : '#1f0d0d',
-                borderColor: paused ? '#34c759' : '#ef4444',
-                color: paused ? '#ffffff' : '#ef4444',
+                backgroundColor: paused ? 'var(--color-success)' : '#1f0d0d',
+                borderColor: paused ? 'var(--color-success)' : 'var(--color-danger)',
+                color: paused ? '#ffffff' : 'var(--color-danger)',
                 borderRadius: '6px',
                 border: '1px solid'
               }}
@@ -542,7 +542,7 @@ export default function Mc({ championshipId }) {
               justifyContent: 'center',
               opacity: (!isRoundActive || entryIndex >= totalEntries - 1 || (totalJudges > 0 && confirmedJudgeIds.length < totalJudges)) ? 0.4 : 1,
               backgroundColor: 'var(--bg-secondary)',
-              color: '#ffb300',
+              color: 'var(--color-primary)',
               borderRadius: '6px',
               border: '1px solid var(--border-medium)'
             }}
@@ -555,7 +555,7 @@ export default function Mc({ championshipId }) {
             <div style={{
               padding: '0.85rem',
               backgroundColor: confirmedJudgeIds.length >= totalJudges ? 'rgba(52, 199, 89, 0.12)' : 'rgba(255, 149, 0, 0.12)',
-              border: `2px solid ${confirmedJudgeIds.length >= totalJudges ? '#22c55e' : '#ff9500'}`,
+              border: `2px solid ${confirmedJudgeIds.length >= totalJudges ? 'var(--color-success)' : 'var(--color-primary)'}`,
               borderRadius: '8px',
               display: 'flex',
               flexDirection: 'column',
@@ -564,7 +564,7 @@ export default function Mc({ championshipId }) {
               transition: 'all 0.3s ease'
             }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                <span style={{ fontSize: '0.8rem', fontFamily: 'var(--font-mono)', fontWeight: '900', textTransform: 'uppercase', color: confirmedJudgeIds.length >= totalJudges ? '#22c55e' : '#ff9500', letterSpacing: '0.05em' }}>
+                <span style={{ fontSize: '0.8rem', fontFamily: 'var(--font-mono)', fontWeight: '900', textTransform: 'uppercase', color: confirmedJudgeIds.length >= totalJudges ? 'var(--color-success)' : 'var(--color-primary)', letterSpacing: '0.05em' }}>
                   {confirmedJudgeIds.length >= totalJudges ? '✅ TODOS OS JURADOS CONFIRMARAM' : `⏳ AGUARDANDO JURADOS (${confirmedJudgeIds.length}/${totalJudges})`}
                 </span>
               </div>
@@ -577,9 +577,9 @@ export default function Mc({ championshipId }) {
                       padding: '4px 12px',
                       borderRadius: '20px',
                       fontWeight: '800',
-                      backgroundColor: isConfirmed ? '#22c55e' : 'var(--bg-secondary)',
+                      backgroundColor: isConfirmed ? 'var(--color-success)' : 'var(--bg-secondary)',
                       color: isConfirmed ? '#000000' : 'var(--text-secondary)',
-                      border: `1px solid ${isConfirmed ? '#22c55e' : 'var(--border-light)'}`,
+                      border: `1px solid ${isConfirmed ? 'var(--color-success)' : 'var(--border-light)'}`,
                       transition: 'all 0.3s ease'
                     }}>
                       {isConfirmed ? '✓' : '⏳'} {judge.nome_artistico || judge.detalhesUsuario?.nome || `jurado${judge.usuario_id}`}
@@ -604,8 +604,8 @@ export default function Mc({ championshipId }) {
                 justifyContent: 'center',
                 gap: '4px',
                 backgroundColor: 'rgba(255, 149, 0, 0.1)',
-                color: '#ff9500',
-                border: '1px solid #ff9500'
+                color: 'var(--color-primary)',
+                border: '1px solid var(--color-primary)'
               }}
             >
               <AlertTriangle size={14} /> Forçar Avanço (Emergência)
@@ -626,10 +626,10 @@ export default function Mc({ championshipId }) {
               justifyContent: 'center',
               gap: '4px',
               backgroundColor: '#1f0d0d',
-              borderColor: '#ef4444',
-              color: '#ef4444',
+              borderColor: 'var(--color-danger)',
+              color: 'var(--color-danger)',
               borderRadius: '6px',
-              border: '1px solid #ef4444',
+              border: '1px solid var(--color-danger)',
               marginTop: '0.25rem'
             }}
           >
@@ -685,7 +685,7 @@ export default function Mc({ championshipId }) {
               fontSize: '3rem',
               fontWeight: '900',
               fontFamily: 'var(--font-mono)',
-              color: timer <= 5 && timer > 0 ? '#ff3b30' : timer === 0 ? '#34c759' : 'var(--text-primary)'
+              color: timer <= 5 && timer > 0 ? 'var(--color-danger)' : timer === 0 ? 'var(--color-success)' : 'var(--text-primary)'
             }}>
               {timer}s
             </div>
@@ -714,7 +714,7 @@ export default function Mc({ championshipId }) {
                   onClick={() => setSelectedBattleId(b.id)}
                   style={{
                     padding: '0.6rem 0.9rem',
-                    border: `1px solid ${isSelected ? '#ffb300' : 'var(--border-light)'}`,
+                    border: `1px solid ${isSelected ? 'var(--color-primary)' : 'var(--border-light)'}`,
                     borderRadius: '8px',
                     backgroundColor: isSelected ? 'rgba(255,179,0,0.08)' : 'var(--bg-secondary)',
                     display: 'flex',
@@ -730,7 +730,7 @@ export default function Mc({ championshipId }) {
                       textTransform: 'uppercase',
                       padding: '2px 6px',
                       borderRadius: '4px',
-                      backgroundColor: b.fase === 'eliminatoria' ? '#ff9500' : '#34c759',
+                      backgroundColor: b.fase === 'eliminatoria' ? 'var(--color-primary)' : 'var(--color-success)',
                       color: '#fff',
                       fontWeight: 'bold'
                     }}>
@@ -744,7 +744,7 @@ export default function Mc({ championshipId }) {
                   <span style={{
                     fontSize: '0.7rem',
                     fontFamily: 'var(--font-mono)',
-                    color: b.status === 'ativa' ? '#ffb300' : b.status === 'encerrada' ? '#34c759' : 'var(--text-muted)',
+                    color: b.status === 'ativa' ? 'var(--color-primary)' : b.status === 'encerrada' ? 'var(--color-success)' : 'var(--text-muted)',
                     textTransform: 'uppercase',
                     fontWeight: 'bold'
                   }}>

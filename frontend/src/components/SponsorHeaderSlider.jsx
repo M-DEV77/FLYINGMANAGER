@@ -62,7 +62,7 @@ export default function SponsorHeaderSlider({ sponsors = [], intervalSeconds = 5
               height: large ? '38px' : '28px',
               borderRadius: '6px',
               backgroundColor: 'rgba(255, 179, 0, 0.15)',
-              color: '#ffb300',
+              color: 'var(--color-primary)',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center'
@@ -74,7 +74,7 @@ export default function SponsorHeaderSlider({ sponsors = [], intervalSeconds = 5
             <span
               style={{
                 fontSize: large ? '0.75rem' : '0.65rem',
-                color: '#ffb300',
+                color: 'var(--color-primary)',
                 fontWeight: 700,
                 textTransform: 'uppercase',
                 letterSpacing: '0.05em',
@@ -149,7 +149,7 @@ export default function SponsorHeaderSlider({ sponsors = [], intervalSeconds = 5
               height: logoSize,
               borderRadius: '6px',
               backgroundColor: 'rgba(255, 179, 0, 0.15)',
-              color: '#ffb300',
+              color: 'var(--color-primary)',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
@@ -166,7 +166,7 @@ export default function SponsorHeaderSlider({ sponsors = [], intervalSeconds = 5
           <span
             style={{
               fontSize: labelSize,
-              color: '#ffb300',
+              color: 'var(--color-primary)',
               fontWeight: 700,
               textTransform: 'uppercase',
               letterSpacing: '0.05em',
@@ -209,7 +209,7 @@ export default function SponsorHeaderSlider({ sponsors = [], intervalSeconds = 5
             borderRadius: '4px',
             transition: 'color 0.2s'
           }}
-          onMouseOver={(e) => (e.currentTarget.style.color = '#ffb300')}
+          onMouseOver={(e) => (e.currentTarget.style.color = 'var(--color-primary)')}
           onMouseOut={(e) => (e.currentTarget.style.color = 'var(--text-secondary, #a1a1aa)')}
         >
           <ExternalLink size={14} />
@@ -226,7 +226,7 @@ export default function SponsorHeaderSlider({ sponsors = [], intervalSeconds = 5
                 width: idx === (currentIndex % sponsorList.length) ? '12px' : '4px',
                 height: '4px',
                 borderRadius: '2px',
-                backgroundColor: idx === (currentIndex % sponsorList.length) ? '#ffb300' : 'rgba(255, 255, 255, 0.2)',
+                backgroundColor: idx === (currentIndex % sponsorList.length) ? 'var(--color-primary)' : 'rgba(255, 255, 255, 0.2)',
                 transition: 'all 0.3s ease'
               }}
             />

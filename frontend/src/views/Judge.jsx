@@ -164,8 +164,8 @@ export default function Judge({ championshipId }) {
   const currentTotal = ((parseFloat(notaCorpo) + parseFloat(notaMente) + parseFloat(notaAlma)) / 3).toFixed(1);
   
   const corAtual = currentDancerSlot === 0 
-    ? (camp?.cor_lado_a || '#ff9500') 
-    : (camp?.cor_lado_b || '#007aff');
+    ? (camp?.cor_lado_a || 'var(--color-primary)') 
+    : (camp?.cor_lado_b || 'var(--color-info)');
   
   const nomeAtual = activeBattle?.competidores?.find(c => c.usuario_id === selectedDancerId)?.dançarino?.nome || 'Dançarino';
 
@@ -181,7 +181,7 @@ export default function Judge({ championshipId }) {
           right: 0,
           zIndex: 9999,
           padding: '1rem 1.5rem',
-          background: 'linear-gradient(135deg, #ff9500, #ff6b00)',
+          background: 'linear-gradient(135deg, var(--color-primary), var(--color-primary-dark))',
           color: '#fff',
           textAlign: 'center',
           fontWeight: '700',
@@ -218,7 +218,7 @@ export default function Judge({ championshipId }) {
           
           {/* Battle Header */}
           <div className="card" style={{ marginBottom: '1.5rem', padding: '1rem', textAlign: 'center', borderColor: corAtual, borderWidth: '2px' }}>
-            <span style={{ fontFamily: 'var(--font-mono)', fontSize: '0.8rem', color: '#ffb300' }}>
+            <span style={{ fontFamily: 'var(--font-mono)', fontSize: '0.8rem', color: 'var(--color-primary)' }}>
               ROUND {roundNumber} EM ANDAMENTO
             </span>
             <h3 style={{ fontSize: '1.25rem', marginTop: '0.5rem', fontWeight: 'bold' }}>

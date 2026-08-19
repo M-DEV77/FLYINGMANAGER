@@ -173,7 +173,7 @@ export default function CompleteRegistration({ participantLinkId, navigateTo }) 
     return (
       <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', minHeight: '100vh', padding: '1.5rem' }}>
         <div className="card" style={{ maxWidth: '450px', width: '100%', textAlign: 'center' }}>
-          <h2 style={{ fontFamily: 'var(--font-mono)', color: '#34c759', marginBottom: '1rem' }}>CADASTRO CONCLUÍDO!</h2>
+          <h2 style={{ fontFamily: 'var(--font-mono)', color: 'var(--color-success)', marginBottom: '1rem' }}>CADASTRO CONCLUÍDO!</h2>
           <p style={{ color: 'var(--text-secondary)', marginBottom: '1.5rem' }}>
             Suas credenciais foram registradas. Você está sendo redirecionado para a tela de espera...
           </p>
@@ -204,7 +204,7 @@ export default function CompleteRegistration({ participantLinkId, navigateTo }) 
             <div style={{
               backgroundColor: 'rgba(52, 199, 89, 0.1)',
               border: '1px solid rgba(52, 199, 89, 0.3)',
-              color: '#34c759',
+              color: 'var(--color-success)',
               padding: '0.5rem 0.75rem',
               borderRadius: '6px',
               marginTop: '0.75rem',
@@ -216,7 +216,7 @@ export default function CompleteRegistration({ participantLinkId, navigateTo }) 
         </div>
 
         {error && (
-          <div style={{ backgroundColor: '#3a1a1a', border: '1px solid #ff453a', color: '#ff453a', padding: '0.75rem', borderRadius: '6px', marginBottom: '1.25rem' }}>
+          <div style={{ backgroundColor: '#3a1a1a', border: '1px solid var(--color-danger)', color: 'var(--color-danger)', padding: '0.75rem', borderRadius: '6px', marginBottom: '1.25rem' }}>
             {error}
           </div>
         )}
@@ -299,7 +299,7 @@ export default function CompleteRegistration({ participantLinkId, navigateTo }) 
             {fotoUrl && (
               <div style={{ marginTop: '0.5rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
                 <img src={getImgUrl(fotoUrl)} alt="Preview" style={{ width: '40px', height: '40px', borderRadius: '50%', objectFit: 'cover', border: '1px solid var(--border-medium)' }} />
-                <span style={{ fontSize: '0.75rem', color: '#34c759' }}>Imagem carregada com sucesso!</span>
+                <span style={{ fontSize: '0.75rem', color: 'var(--color-success)' }}>Imagem carregada com sucesso!</span>
               </div>
             )}
           </div>

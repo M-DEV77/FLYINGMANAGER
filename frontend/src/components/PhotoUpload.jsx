@@ -75,7 +75,7 @@ export default function PhotoUpload({
               border: '1px solid var(--border-medium)' 
             }} 
           />
-          <span style={{ fontSize: '0.75rem', color: '#34c759' }}>Imagem carregada com sucesso!</span>
+          <span style={{ fontSize: '0.75rem', color: 'var(--color-success)' }}>Imagem carregada com sucesso!</span>
         </div>
       )}
     </div>
