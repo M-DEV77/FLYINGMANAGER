@@ -3,7 +3,7 @@ import { AuthProvider, useAuth } from './context/AuthContext';
 import { SocketProvider } from './context/SocketContext';
 import { ModalProvider } from './context/ModalContext';
 import Auth from './views/Auth';
-import Dashboard from './views/Dashboard';
+import Portfolio from './views/Portfolio';
 import ChampionshipDetails from './views/ChampionshipDetails';
 import Finance from './views/Finance';
 import Judge from './views/Judge';
@@ -16,15 +16,18 @@ import Dj from './views/Dj';
 import Production from './views/Production';
 import LeagueDetails from './views/LeagueDetails';
 import AdminPanel from './views/AdminPanel';
+import Events from './views/Events';
+import Leagues from './views/Leagues';
 import VersionBadge from './components/VersionBadge';
+import Layout from './components/layout/Layout';
 
 function AppContent() {
   const { user, loading } = useAuth();
-  const [currentPath, setCurrentPath] = useState(window.location.hash || '#dashboard');
+  const [currentPath, setCurrentPath] = useState(window.location.hash || '#portfolio');
 
   useEffect(() => {
     const handleHashChange = () => {
-      setCurrentPath(window.location.hash || '#dashboard');
+      setCurrentPath(window.location.hash || '#portfolio');
     };
     window.addEventListener('hashchange', handleHashChange);
     return () => window.removeEventListener('hashchange', handleHashChange);
@@ -56,74 +59,83 @@ function AppContent() {
 
   // If not authenticated, force Auth page
   if (!user) {
-    return <Auth onAuthSuccess={() => navigateTo('dashboard')} />;
+    return <Auth onAuthSuccess={() => navigateTo('portfolio')} />;
   }
 
-  // Routing parsing
-  if (currentPath === '#dashboard' || currentPath === '') {
-    return <Dashboard navigateTo={navigateTo} />;
-  }
-
-  if (currentPath.startsWith('#championship/') || currentPath.startsWith('#campeonato/')) {
-    const id = currentPath.split('/')[1];
-    return <ChampionshipDetails championshipId={id} navigateTo={navigateTo} />;
-  }
-
-  if (currentPath.startsWith('#finance/')) {
-    const id = currentPath.split('/')[1];
-    return <Finance championshipId={id} navigateTo={navigateTo} />;
-  }
-
-  if (currentPath.startsWith('#judge/') || currentPath.startsWith('#jurado/')) {
-    const id = currentPath.split('/')[1];
-    return <Judge championshipId={id} />;
-  }
-
-  if (currentPath.startsWith('#presenter/') || currentPath.startsWith('#apresentador/')) {
-    const id = currentPath.split('/')[1];
-    return <Presenter championshipId={id} navigateTo={navigateTo} />;
-  }
-
+  // Full screen routes that bypass the Layout
   if (currentPath.startsWith('#telao/')) {
     const id = currentPath.split('/')[1];
     return <Telao championshipId={id} />;
   }
 
-  if (currentPath.startsWith('#dancer/') || currentPath.startsWith('#dancarino/')) {
-    const id = currentPath.split('/')[1];
-    return <Dancer championshipId={id} />;
-  }
-
-  if (currentPath.startsWith('#mc/')) {
-    const id = currentPath.split('/')[1];
-    return <Mc championshipId={id} navigateTo={navigateTo} />;
-  }
-
-  if (currentPath.startsWith('#dj/')) {
-    const id = currentPath.split('/')[1];
-    return <Dj championshipId={id} />;
-  }
-
-  if (currentPath.startsWith('#production/') || currentPath.startsWith('#producao/')) {
-    const id = currentPath.split('/')[1];
-    return <Production championshipId={id} />;
-  }
-
-  if (currentPath.startsWith('#league/')) {
-    const id = currentPath.split('/')[1];
-    return <LeagueDetails leagueId={id} navigateTo={navigateTo} />;
-  }
-
-  // Painel Admin (apenas superadmin)
-  if (currentPath === '#admin') {
-    if (user?.role !== 'superadmin') {
-      return <Dashboard navigateTo={navigateTo} />;
+  // Helper to render inner content
+  const renderContent = () => {
+    if (currentPath === '#portfolio' || currentPath === '') {
+      return <Portfolio navigateTo={navigateTo} />;
     }
-    return <AdminPanel navigateTo={navigateTo} />;
-  }
 
-  // Fallback to dashboard
-  return <Dashboard navigateTo={navigateTo} />;
+    if (currentPath === '#events') {
+      return <Events navigateTo={navigateTo} />;
+    }
+
+    if (currentPath === '#leagues') {
+      return <Leagues navigateTo={navigateTo} />;
+    }
+    
+    if (currentPath.startsWith('#championship/') || currentPath.startsWith('#campeonato/')) {
+      const id = currentPath.split('/')[1];
+      return <ChampionshipDetails championshipId={id} navigateTo={navigateTo} />;
+    }
+    
+    if (currentPath.startsWith('#finance/')) {
+      const id = currentPath.split('/')[1];
+      return <Finance championshipId={id} navigateTo={navigateTo} />;
+    }
+    
+    if (currentPath.startsWith('#judge/') || currentPath.startsWith('#jurado/')) {
+      const id = currentPath.split('/')[1];
+      return <Judge championshipId={id} />;
+    }
+    
+    if (currentPath.startsWith('#presenter/') || currentPath.startsWith('#apresentador/')) {
+      const id = currentPath.split('/')[1];
+      return <Presenter championshipId={id} navigateTo={navigateTo} />;
+    }
+    
+    if (currentPath.startsWith('#dancer/') || currentPath.startsWith('#dancarino/')) {
+      const id = currentPath.split('/')[1];
+      return <Dancer championshipId={id} />;
+    }
+    
+    if (currentPath.startsWith('#mc/')) {
+      const id = currentPath.split('/')[1];
+      return <Mc championshipId={id} navigateTo={navigateTo} />;
+    }
+    
+    if (currentPath.startsWith('#dj/')) {
+      const id = currentPath.split('/')[1];
+      return <Dj championshipId={id} />;
+    }
+    
+    if (currentPath.startsWith('#production/') || currentPath.startsWith('#producao/')) {
+      const id = currentPath.split('/')[1];
+      return <Production championshipId={id} />;
+    }
+    
+    if (currentPath.startsWith('#league/')) {
+      const id = currentPath.split('/')[1];
+      return <LeagueDetails leagueId={id} navigateTo={navigateTo} />;
+    }
+    
+    // Fallback
+    return <Portfolio navigateTo={navigateTo} />;
+  };
+
+  return (
+    <Layout currentPath={currentPath} navigateTo={navigateTo}>
+      {renderContent()}
+    </Layout>
+  );
 }
 
 export default function App() {
@@ -138,3 +150,4 @@ export default function App() {
     </AuthProvider>
   );
 }
+

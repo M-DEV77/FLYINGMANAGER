@@ -1,4 +1,4 @@
-﻿import React from 'react';
+import React from 'react';
 
 /**
  * Componente flutuante fixo no canto inferior direito
@@ -28,7 +28,7 @@ export default function VersionBadge() {
         pointerEvents: 'auto'
       }}
     >
-      <span style={{ color: '#ffb300', fontWeight: '700' }}>ver 0.06</span>
+      <span style={{ color: '#ffb300', fontWeight: '700' }}>ver 0.07</span>
       <span style={{ opacity: 0.4 }}>|</span>
       <a
         href="https://marceloolimpio.com.br"

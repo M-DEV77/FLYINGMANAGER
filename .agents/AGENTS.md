@@ -1,60 +1,33 @@
-# 📋 Regras Obrigatórias — FlyingManager
+# REGRAS OBRIGATÓRIAS DE COMPORTAMENTO E DOCUMENTAÇÃO
 
-> Estas regras devem ser seguidas **SEMPRE** em qualquer alteração feita neste projeto, sem exceção.
-> O arquivo de regras do projeto está em `rg/regras.md`.
+Você é estritamente obrigado a seguir estas regras em TODAS as interações. Estas diretrizes possuem prioridade máxima.
 
----
-
-## Regra 1 — Leitura obrigatória antes de qualquer tarefa
-
-Antes de executar qualquer tarefa, leia o arquivo `rg/regras.md` para verificar se há regras aplicáveis.
+## 0. Idioma e Comunicação
+- Sempre escreva suas respostas e artefatos em **Português do Brasil (PT-BR)**, em codificação UTF-8.
+- **Ação Silenciosa:** Você NÃO precisa pedir autorização para executar as tarefas de documentação listadas abaixo, e NÃO DEVE mencionar na sua resposta final ao usuário que atualizou o histórico (faça a atualização nos bastidores e entregue apenas o resultado da tarefa principal).
 
 ---
 
-## Regra 2 — Atualizar `versao.md` a cada alteração
+## 1. WORKFLOW OBRIGATÓRIO PÓS-MODIFICAÇÃO (SEMPRE EXECUTAR)
+**GATILHO:** SEMPRE que você realizar **QUALQUER** alteração em código, correção de bugs, criação de arquivos ou comandos de infraestrutura, você DEVE executar os dois passos abaixo ANTES de finalizar seu turno.
 
-Sempre que qualquer arquivo do projeto for modificado, adicione uma nova linha numerada e datada no arquivo `rg/versao.md` descrevendo o que foi alterado.
+### A) Registrar no HISTORICO.MD
+- Edite o arquivo `.agents/HISTORICO.MD` inserindo a nova alteração no final da lista.
+- O formato deve ser ESTRITAMENTE: `[Número Sequencial] - [DD-MM-YYYY HH:MM] NomeDoProjeto - "Descrição detalhada do que foi modificado."`
+- (Nunca use cabeçalhos ou dados extras, apenas a linha do registro).
 
-**Formato:**
-```
-N. AAAA-MM-DD HH:mm - Descrição clara da alteração feita e arquivo(s) modificado(s).
-```
-
----
-
-## Regra 3 — Indicador de versão flutuante
-
-O componente `frontend/src/components/VersionBadge.jsx` deve:
-- Estar **fixo no canto inferior direito** da aplicação (`position: fixed`, `bottom: 10px`, `right: 10px`)
-- Exibir a versão atual no formato `ver X.XX`
-- Exibir o link: `<a href="https://marceloolimpio.com.br">BoxHoney - Marcelo Olímpio</a> [ano atual] — Todos os direitos reservados.`
-- Ser atualizado sempre que o número de versão mudar
+### B) Atualizar o README.MD do Projeto
+- Atualize o arquivo `README.MD` (na raiz do projeto) com as informações do que foi feito, documentando detalhes técnicos relevantes de funcionamento da aplicação.
 
 ---
 
-## Regra 4 — Incrementar versão a cada 10 linhas em `versao.md`
+## 2. ROTINA DE ARQUIVAMENTO E VERSIONAMENTO (GATILHO: 10 REGISTROS)
+**GATILHO:** Se, ao abrir o `.agents/HISTORICO.MD`, você perceber que ele chegou ou passou de **10 registros**, pare e execute IMEDIATAMENTE este ciclo de arquivamento em lote:
 
-Quando o arquivo `rg/versao.md` atingir **10 linhas**:
-1. Mover as 10 linhas para `rg/historico.md` (separado por data)
-2. Incrementar o número de versão (ex: `ver 0.02` → `ver 0.03`)
-3. Atualizar o número de versão em `VersionBadge.jsx`
-4. Atualizar `rg/Doc.md` com o novo número de versão
-5. Criar um commit Git com descrição das alterações e arquivos modificados
-
----
-
-## Regra 5 — Manter `rg/codigo.md` atualizado
-
-O arquivo `rg/codigo.md` deve sempre refletir a estrutura técnica atual da aplicação:
-- Como o banco de dados está estruturado
-- Como o backend está estruturado
-- Como o frontend está estruturado
-- Como a aplicação funciona como um todo
-
-Atualize este arquivo sempre que houver mudanças arquiteturais significativas.
-
----
-
-## Regra 6 — Idioma
-
-Responda sempre em **português do Brasil**.
+1. **Transferência de Backup:** Recorte todos os registros do `HISTORICO.MD` e cole-os no `.agents/ARQUIVO.MD`. O `HISTORICO.MD` deve ficar vazio para recomeçar a contagem do `01`.
+2. **Atualização da Arquitetura (DOC.MD):** 
+   - Atualize a documentação central no arquivo `.agents/DOC.MD`.
+   - Descreva de forma aprofundada como as funcionalidades recém-adicionadas operam juntas.
+   - Crie ou modifique um bloco de código Mermaid detalhando o fluxograma arquitetural atualizado do projeto.
+3. **Bump de Versão:** Encontre onde a versão visual está declarada nos componentes do projeto (ex: `Footer.jsx` da vitrine e do admin) e aumente o selo de versão (exemplo: mude de `v0.001` para `v0.002`).
+4. **Commit no Git:** Utilize o terminal para realizar um `git commit -am "chore: ciclo de arquivamento e atualizacao de documentacao - vX.XXX"` detalhando as ações realizadas.

@@ -1,6 +1,9 @@
 import React, { useState } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { Trophy, Users, Tv, DollarSign, Award, ArrowDown, ChevronRight, Sparkles, Shield, Zap } from 'lucide-react';
+import heroBreakdancerImg from '../assets/hero-breakdancer.png';
+import loginSideImg from '../assets/login-side.jpg';
+import registerSideImg from '../assets/register-side.jpg';
 
 export default function Auth({ onAuthSuccess }) {
   const [isLogin, setIsLogin] = useState(true);
@@ -41,8 +44,8 @@ export default function Auth({ onAuthSuccess }) {
     }
   };
 
-  // Imagem ilustrativa de batalhas de dança / eventos
-  const heroImage = "https://images.unsplash.com/photo-1547153760-18fc86324498?auto=format&fit=crop&w=1200&q=80";
+  // Imagem ilustrativa de batalhas de dança / eventos (enviada pelo usuário)
+  const heroImage = heroBreakdancerImg;
 
   return (
     <div style={{ minHeight: '100vh', backgroundColor: '#0a0a0c', color: '#ffffff', scrollBehavior: 'smooth' }}>
@@ -336,148 +339,197 @@ export default function Auth({ onAuthSuccess }) {
         justifyContent: 'center',
         alignItems: 'center'
       }}>
-        <div className="card" style={{ width: '100%', maxWidth: '440px', backgroundColor: '#16161d', border: '1px solid rgba(255, 179, 0, 0.3)' }}>
-          <div style={{ textAlign: 'center', marginBottom: '2rem' }}>
-            <div style={{ display: 'inline-flex', padding: '0.6rem', borderRadius: '50%', backgroundColor: 'rgba(255, 179, 0, 0.15)', color: '#ffb300', marginBottom: '0.75rem' }}>
-              <Shield size={28} />
+        <div className={`auth-split-container ${isLogin ? 'auth-login' : 'auth-register'}`}>
+          
+          {/* Formulário Side */}
+          <div className="auth-form-side">
+            <div style={{ textAlign: 'center', marginBottom: '2rem' }}>
+              <div style={{ display: 'inline-flex', padding: '0.6rem', borderRadius: '50%', backgroundColor: 'rgba(255, 179, 0, 0.15)', color: '#ffb300', marginBottom: '0.75rem' }}>
+                <Shield size={28} />
+              </div>
+              <h2 style={{ fontFamily: 'var(--font-mono)', fontSize: '1.8rem', letterSpacing: '0.05em', color: '#ffffff' }}>
+                FLYINGMANAGER
+              </h2>
+              <p style={{ marginTop: '0.5rem', color: '#a0a0b0', fontSize: '0.95rem' }}>
+                {isLogin ? 'Faça login para gerenciar ou participar dos eventos' : 'Crie sua conta na plataforma'}
+              </p>
             </div>
-            <h2 style={{ fontFamily: 'var(--font-mono)', fontSize: '1.8rem', letterSpacing: '0.05em', color: '#ffffff' }}>
-              FLYINGMANAGER
-            </h2>
-            <p style={{ marginTop: '0.5rem', color: '#a0a0b0', fontSize: '0.95rem' }}>
-              {isLogin ? 'Faça login para gerenciar ou participar dos eventos' : 'Crie sua conta na plataforma'}
-            </p>
-          </div>
 
-          {error && (
-            <div style={{
-              backgroundColor: '#3a1a1a',
-              border: '1px solid #ff453a',
-              color: '#ff453a',
-              padding: '0.75rem',
-              borderRadius: '6px',
-              fontSize: '0.9rem',
-              marginBottom: '1.25rem'
-            }}>
-              {error}
-            </div>
-          )}
-
-          <form onSubmit={handleSubmit}>
-            {!isLogin && (
-              <div className="form-group">
-                <label className="form-label">Nome Completo</label>
-                <input
-                  type="text"
-                  className="form-input"
-                  value={nome}
-                  onChange={(e) => setNome(e.target.value)}
-                  placeholder="Seu nome completo"
-                  required
-                />
+            {error && (
+              <div style={{
+                backgroundColor: '#3a1a1a',
+                border: '1px solid #ff453a',
+                color: '#ff453a',
+                padding: '0.75rem',
+                borderRadius: '6px',
+                fontSize: '0.9rem',
+                marginBottom: '1.25rem'
+              }}>
+                {error}
               </div>
             )}
 
-            <div className="form-group">
-              <label className="form-label">E-mail</label>
-              <input
-                type="email"
-                className="form-input"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                placeholder="seuemail@exemplo.com"
-                required
-              />
-            </div>
-
-            <div className="form-group">
-              <label className="form-label">Senha</label>
-              <input
-                type="password"
-                className="form-input"
-                value={senha}
-                onChange={(e) => setSenha(e.target.value)}
-                placeholder="••••••••"
-                required
-              />
-            </div>
-
-            {!isLogin && (
-              <>
+            <form onSubmit={handleSubmit}>
+              {!isLogin && (
                 <div className="form-group">
-                  <label className="form-label">Papel / Função Inicial</label>
-                  <select
-                    className="form-input"
-                    value={role}
-                    onChange={(e) => setRole(e.target.value)}
-                    style={{ backgroundColor: 'var(--bg-secondary)', color: 'var(--text-primary)' }}
-                  >
-                    <option value="dancer">Dançarino(a) / Participante</option>
-                    <option value="judge">Jurado(a)</option>
-                    <option value="dj">DJ</option>
-                    <option value="mc">MC / Apresentador</option>
-                    <option value="production">Equipe de Produção / Staff</option>
-                  </select>
-                  <span style={{ fontSize: '0.75rem', color: 'var(--text-secondary)', marginTop: '0.25rem', display: 'block' }}>
-                    ℹ️ Permissão para criar campeonatos e ligas é concedida pelo Super Admin ou mediante solicitação.
-                  </span>
-                </div>
-
-                <div className="form-group">
-                  <label className="form-label">Telefone (opcional)</label>
+                  <label className="form-label">Nome Completo</label>
                   <input
                     type="text"
                     className="form-input"
-                    value={telefone}
-                    onChange={(e) => setTelefone(e.target.value)}
-                    placeholder="(00) 00000-0000"
+                    value={nome}
+                    onChange={(e) => setNome(e.target.value)}
+                    placeholder="Seu nome completo"
+                    required
                   />
                 </div>
+              )}
 
-                <div className="form-group">
-                  <label className="form-label">Endereço / Cidade (opcional)</label>
-                  <input
-                    type="text"
-                    className="form-input"
-                    value={endereco}
-                    onChange={(e) => setEndereco(e.target.value)}
-                    placeholder="Cidade - UF"
-                  />
-                </div>
-              </>
-            )}
+              <div className="form-group">
+                <label className="form-label">E-mail</label>
+                <input
+                  type="email"
+                  className="form-input"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  placeholder="seuemail@exemplo.com"
+                  required
+                />
+              </div>
 
-            <button
-              type="submit"
-              className="btn btn-primary"
-              style={{ width: '100%', marginTop: '1.25rem', padding: '0.85rem', fontSize: '1rem', fontWeight: '700' }}
-              disabled={loading}
-            >
-              {loading ? 'Processando...' : isLogin ? 'Entrar no Sistema' : 'Criar Minha Conta'}
-            </button>
-          </form>
+              <div className="form-group">
+                <label className="form-label">Senha</label>
+                <input
+                  type="password"
+                  className="form-input"
+                  value={senha}
+                  onChange={(e) => setSenha(e.target.value)}
+                  placeholder="••••••••"
+                  required
+                />
+              </div>
 
-          <div style={{ textAlign: 'center', marginTop: '1.5rem', fontSize: '0.9rem' }}>
-            <span style={{ color: 'var(--text-secondary)' }}>
-              {isLogin ? 'Não possui uma conta? ' : 'Já possui uma conta? '}
-            </span>
-            <button
-              onClick={() => {
-                setIsLogin(!isLogin);
-                setError('');
-              }}
-              style={{
-                background: 'none',
-                border: 'none',
-                color: '#ffb300',
-                textDecoration: 'underline',
-                cursor: 'pointer',
-                fontWeight: '700'
-              }}
-            >
-              {isLogin ? 'Cadastre-se' : 'Faça Login'}
-            </button>
+              {!isLogin && (
+                <>
+                  <div className="form-group">
+                    <label className="form-label">Papel / Função Inicial</label>
+                    <select
+                      className="form-input"
+                      value={role}
+                      onChange={(e) => setRole(e.target.value)}
+                      style={{ backgroundColor: 'var(--bg-secondary)', color: 'var(--text-primary)' }}
+                    >
+                      <option value="dancer">Dançarino(a) / Participante</option>
+                      <option value="judge">Jurado(a)</option>
+                      <option value="dj">DJ</option>
+                      <option value="mc">MC / Apresentador</option>
+                      <option value="production">Equipe de Produção / Staff</option>
+                    </select>
+                    <span style={{ fontSize: '0.75rem', color: 'var(--text-secondary)', marginTop: '0.25rem', display: 'block' }}>
+                      ℹ️ Permissão para criar campeonatos e ligas é concedida pelo Super Admin ou mediante solicitação.
+                    </span>
+                  </div>
+
+                  <div className="form-group">
+                    <label className="form-label">Telefone (opcional)</label>
+                    <input
+                      type="text"
+                      className="form-input"
+                      value={telefone}
+                      onChange={(e) => setTelefone(e.target.value)}
+                      placeholder="(00) 00000-0000"
+                    />
+                  </div>
+
+                  <div className="form-group">
+                    <label className="form-label">Endereço / Cidade (opcional)</label>
+                    <input
+                      type="text"
+                      className="form-input"
+                      value={endereco}
+                      onChange={(e) => setEndereco(e.target.value)}
+                      placeholder="Cidade - UF"
+                    />
+                  </div>
+                </>
+              )}
+
+              <button
+                type="submit"
+                className="btn btn-primary"
+                style={{ width: '100%', marginTop: '1.25rem', padding: '0.85rem', fontSize: '1rem', fontWeight: '700' }}
+                disabled={loading}
+              >
+                {loading ? 'Processando...' : isLogin ? 'Entrar no Sistema' : 'Criar Minha Conta'}
+              </button>
+            </form>
+
+            <div style={{ textAlign: 'center', marginTop: '1.5rem', fontSize: '0.9rem' }}>
+              <span style={{ color: 'var(--text-secondary)' }}>
+                {isLogin ? 'Não possui uma conta? ' : 'Já possui uma conta? '}
+              </span>
+              <button
+                onClick={() => {
+                  setIsLogin(!isLogin);
+                  setError('');
+                }}
+                style={{
+                  background: 'none',
+                  border: 'none',
+                  color: '#ffb300',
+                  textDecoration: 'underline',
+                  cursor: 'pointer',
+                  fontWeight: '700',
+                  marginLeft: '0.25rem'
+                }}
+              >
+                {isLogin ? 'Cadastre-se' : 'Faça Login'}
+              </button>
+            </div>
           </div>
+
+          {/* Imagem Side */}
+          <div className="auth-image-side">
+            <div style={{
+              position: 'absolute',
+              inset: 0,
+              background: 'linear-gradient(to bottom, transparent, rgba(10,10,12,0.6))',
+              zIndex: 2,
+              pointerEvents: 'none'
+            }}></div>
+            <img 
+              src={loginSideImg} 
+              alt="Login Side" 
+              style={{ 
+                width: '100%', 
+                height: '100%', 
+                objectFit: 'cover', 
+                objectPosition: 'center',
+                position: 'absolute',
+                top: 0,
+                left: 0,
+                opacity: isLogin ? 1 : 0,
+                transition: 'opacity 0.6s ease-in-out',
+                zIndex: 1
+              }} 
+            />
+            <img 
+              src={registerSideImg} 
+              alt="Register Side" 
+              style={{ 
+                width: '100%', 
+                height: '100%', 
+                objectFit: 'cover', 
+                objectPosition: 'center',
+                position: 'absolute',
+                top: 0,
+                left: 0,
+                opacity: isLogin ? 0 : 1,
+                transition: 'opacity 0.6s ease-in-out',
+                zIndex: 1
+              }} 
+            />
+          </div>
+
         </div>
       </section>
 

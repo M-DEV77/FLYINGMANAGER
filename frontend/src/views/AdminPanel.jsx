@@ -361,32 +361,214 @@ export default function AdminPanel({ navigateTo }) {
 
   useEffect(() => {
     if (tab === 'activity_logs') fetchLogs(1);
+    if (tab === 'activity_logs') {
+      fetchLogs(1);
+    }
   }, [tab, fetchLogs]);
 
-  const handleDownloadBackup = async () => {
+  if (user?.role !== 'superadmin') {
+    return (
+      <div style={{ padding: '3rem', textAlign: 'center', color: '#ef4444', fontFamily: 'var(--font-mono)' }}>
+        <ShieldAlert size={48} style={{ margin: '0 auto 1rem' }} />
+        <h2>ACESSO NEGADO</h2>
+        <p>Você não tem permissão para acessar o painel administrativo.</p>
+        {!isEmbedded && (
+          <button onClick={() => navigateTo('#portfolio')} className="btn btn-primary" style={{ marginTop: '1rem' }}>
+            Voltar ao Portfólio
+          </button>
+        )}
+      </div>
+    );
+  }
+
+  const handleCreateMaster = async (e) => {
+    e.preventDefault();
     try {
-      showFeedback('Gerando backup Excel...');
-      const res = await fetch(`${API}/admin/backup/excel`, { headers });
-      if (!res.ok) throw new Error('Erro na resposta');
-      const blob = await res.blob();
-      const url = window.URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `flyingmanager_backup_${new Date().toISOString().slice(0, 10)}.xlsx`;
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      window.URL.revokeObjectURL(url);
-      showFeedback('Backup baixado com sucesso!');
+      const res = await fetch(`${API}/master-sponsors`, {
+        method: 'POST', headers, body: JSON.stringify(newMaster)
+      });
+      const data = await res.json();
+      if (res.ok) {
+        showFeedback('Patrocinador adicionado!');
+        setNewMaster({ nome_social: '', logo_url: '', link_social: '' });
+        fetchAll();
+      } else showFeedback(data.error || 'Erro', false);
     } catch {
-      showFeedback('Erro ao baixar backup.', false);
+      showFeedback('Erro de conexão.', false);
     }
   };
 
-  const handleRestoreBackup = async (e) => {
+  const handleUpdateMaster = async (e) => {
     e.preventDefault();
+    try {
+      const res = await fetch(`${API}/master-sponsors/${editingMaster.id}`, {
+        method: 'PUT', headers, body: JSON.stringify(editingMaster)
+      });
+      const data = await res.json();
+      if (res.ok) {
+        showFeedback('Patrocinador atualizado!');
+        setEditingMaster(null);
+        fetchAll();
+      } else showFeedback(data.error || 'Erro', false);
+    } catch {
+      showFeedback('Erro de conexão.', false);
+    }
+  };
+
+  const handleDeleteMaster = async (id) => {
+    try {
+      const res = await fetch(`${API}/master-sponsors/${id}`, { method: 'DELETE', headers });
+      if (res.ok) {
+        showFeedback('Removido com sucesso!');
+        fetchAll();
+      } else showFeedback('Erro ao remover', false);
+    } catch {
+      showFeedback('Erro de conexão.', false);
+    }
+  };
+
+  const handleApproveRequest = async (id) => {
+    try {
+      const res = await fetch(`${API}/admin/creator-requests/${id}/approve`, { method: 'POST', headers });
+      if (res.ok) {
+        showFeedback('Aprovado! Usuário agora é criador.');
+        fetchAll();
+      } else showFeedback('Erro ao aprovar', false);
+    } catch {
+      showFeedback('Erro de conexão', false);
+    }
+  };
+
+  const handleRejectRequest = async (id) => {
+    try {
+      const res = await fetch(`${API}/admin/creator-requests/${id}/reject`, { method: 'POST', headers });
+      if (res.ok) {
+        showFeedback('Solicitação rejeitada.');
+        fetchAll();
+      } else showFeedback('Erro ao rejeitar', false);
+    } catch {
+      showFeedback('Erro de conexão', false);
+    }
+  };
+
+  const handleDeleteUser = async (userId) => {
+    try {
+      const res = await fetch(`${API}/admin/users/${userId}`, { method: 'DELETE', headers });
+      if (res.ok) {
+        showFeedback('Usuário excluído permanentemente.');
+        fetchAll();
+        setConfirm(null);
+      } else showFeedback('Erro ao excluir usuário.', false);
+    } catch {
+      showFeedback('Erro de conexão.', false);
+    }
+  };
+
+  const handleChangeRole = async (userId) => {
+    const newRole = roleChange[userId];
+    if (!newRole) return;
+    try {
+      const res = await fetch(`${API}/admin/users/${userId}/role`, {
+        method: 'PUT', headers, body: JSON.stringify({ role: newRole })
+      });
+      if (res.ok) {
+        showFeedback('Nível de acesso alterado!');
+        fetchAll();
+        setRoleChange(prev => ({ ...prev, [userId]: '' }));
+      } else showFeedback('Erro ao alterar role.', false);
+    } catch {
+      showFeedback('Erro de conexão.', false);
+    }
+  };
+
+  const handleChangePlan = async (userId) => {
+    const newPlan = planChange[userId];
+    if (!newPlan) return;
+    try {
+      const res = await fetch(`${API}/admin/users/${userId}/plan`, {
+        method: 'PUT', headers, body: JSON.stringify({ plan: newPlan })
+      });
+      if (res.ok) {
+        showFeedback('Plano alterado!');
+        fetchAll();
+        setPlanChange(prev => ({ ...prev, [userId]: '' }));
+      } else showFeedback('Erro ao alterar plano.', false);
+    } catch {
+      showFeedback('Erro de conexão.', false);
+    }
+  };
+
+  const handleDeleteChamp = async (champId) => {
+    try {
+      const res = await fetch(`${API}/admin/championships/${champId}`, { method: 'DELETE', headers });
+      if (res.ok) {
+        showFeedback('Campeonato excluído!');
+        fetchAll();
+        setConfirm(null);
+      } else showFeedback('Erro ao excluir campeonato.', false);
+    } catch {
+      showFeedback('Erro de conexão.', false);
+    }
+  };
+
+  const handleDeleteLeague = async (leagueId) => {
+    try {
+      const res = await fetch(`${API}/admin/leagues/${leagueId}`, { method: 'DELETE', headers });
+      if (res.ok) {
+        showFeedback('Liga excluída!');
+        fetchAll();
+        setConfirm(null);
+      } else showFeedback('Erro ao excluir liga.', false);
+    } catch {
+      showFeedback('Erro de conexão.', false);
+    }
+  };
+
+  const handleDownloadBackup = async () => {
+    try {
+      const res = await fetch(`${API}/admin/backup/db`, { headers });
+      if (res.ok) {
+        const blob = await res.blob();
+        const url = window.URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `fm_backup_${new Date().toISOString().split('T')[0]}.sqlite`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        showFeedback('Backup do BD baixado!');
+      } else {
+        showFeedback('Erro ao gerar backup.', false);
+      }
+    } catch {
+      showFeedback('Erro de conexão.', false);
+    }
+  };
+
+  const handleExportUsers = async () => {
+    try {
+      const res = await fetch(`${API}/admin/backup/export-users`, { headers });
+      if (res.ok) {
+        const blob = await res.blob();
+        const url = window.URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `fm_users_${new Date().toISOString().split('T')[0]}.xlsx`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        showFeedback('Planilha de usuários baixada!');
+      } else {
+        showFeedback('Erro ao gerar Excel.', false);
+      }
+    } catch {
+      showFeedback('Erro de conexão.', false);
+    }
+  };
+
+  const handleRestoreUpload = async () => {
     if (!restoreFile) {
-      showFeedback('Selecione um arquivo .xlsx', false);
+      showFeedback('Selecione um arquivo .sqlite primeiro.', false);
       return;
     }
     setRestoreLoading(true);
@@ -398,16 +580,12 @@ export default function AdminPanel({ navigateTo }) {
         headers: { Authorization: `Bearer ${token}` },
         body: formData
       });
-      const data = await res.json();
       if (res.ok) {
-        showFeedback('Restauração concluída com sucesso!');
-        setRestoreFile(null);
+        showFeedback('Restauração concluída!');
         fetchAll();
-      } else {
-        showFeedback(data.error || 'Erro ao restaurar backup.', false);
-      }
+      } else showFeedback('Erro na restauração.', false);
     } catch {
-      showFeedback('Erro de conexão durante restauração.', false);
+      showFeedback('Erro de conexão.', false);
     } finally {
       setRestoreLoading(false);
     }
@@ -416,15 +594,16 @@ export default function AdminPanel({ navigateTo }) {
   const handleClearOldLogs = async () => {
     try {
       const res = await fetch(`${API}/admin/activity-logs?days=30`, { method: 'DELETE', headers });
-      const data = await res.json();
       if (res.ok) {
-        showFeedback(data.message);
+        showFeedback('Logs antigos removidos.');
         fetchLogs(1);
       }
     } catch {
       showFeedback('Erro ao limpar logs.', false);
     }
   };
+
+  const pendentes = solicitacoes.filter(s => s.status === 'pendente').length;
 
   const tabs = [
     { key: 'requests', label: 'Solicitações', icon: <ClipboardList size={16} />, count: pendentes, highlight: pendentes > 0 },
@@ -440,49 +619,49 @@ export default function AdminPanel({ navigateTo }) {
 
   return (
     <div style={{
-      minHeight: '100vh',
-      background: 'linear-gradient(135deg, #0a0a14 0%, #0d1117 50%, #0a0f1e 100%)',
-      padding: '2rem 1.5rem',
+      minHeight: isEmbedded ? 'auto' : '100vh',
+      background: isEmbedded ? 'transparent' : 'linear-gradient(135deg, #0a0a14 0%, #0d1117 50%, #0a0f1e 100%)',
+      padding: isEmbedded ? '0' : '2rem 1.5rem',
       fontFamily: 'var(--font-body, Inter, sans-serif)'
     }}>
       <div style={{ maxWidth: '1100px', margin: '0 auto' }}>
 
-        {/* Header */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: '1rem', marginBottom: '2.5rem' }}>
-          <button
-            onClick={() => navigateTo('#dashboard')}
-            style={{
-              background: 'rgba(255,255,255,0.06)', border: '1px solid rgba(255,255,255,0.1)',
-              borderRadius: '10px', padding: '0.5rem', cursor: 'pointer', color: '#ccc',
-              display: 'flex', alignItems: 'center', transition: 'background 0.2s'
-            }}
-            onMouseOver={e => e.currentTarget.style.background = 'rgba(255,255,255,0.12)'}
-            onMouseOut={e => e.currentTarget.style.background = 'rgba(255,255,255,0.06)'}
-          >
-            <ArrowLeft size={20} />
-          </button>
+        {!isEmbedded && (
+          <div style={{ display: 'flex', alignItems: 'center', gap: '1rem', marginBottom: '2.5rem' }}>
+            <button
+              onClick={() => navigateTo('#portfolio')}
+              style={{
+                background: 'rgba(255,255,255,0.06)', border: '1px solid rgba(255,255,255,0.1)',
+                borderRadius: '10px', padding: '0.5rem', cursor: 'pointer', color: '#ccc',
+                display: 'flex', alignItems: 'center', transition: 'background 0.2s'
+              }}
+              onMouseOver={e => e.currentTarget.style.background = 'rgba(255,255,255,0.12)'}
+              onMouseOut={e => e.currentTarget.style.background = 'rgba(255,255,255,0.06)'}
+            >
+              <ArrowLeft size={20} />
+            </button>
 
-          <div style={{
-            width: '48px', height: '48px', borderRadius: '12px',
-            background: 'linear-gradient(135deg, #f59e0b, #d97706)',
-            display: 'flex', alignItems: 'center', justifyContent: 'center',
-            boxShadow: '0 0 24px rgba(245,158,11,0.35)'
-          }}>
-            <Shield size={24} color="#fff" />
-          </div>
-
-          <div>
-            <h1 style={{
-              fontFamily: 'var(--font-mono, monospace)', fontSize: '1.5rem',
-              color: '#f59e0b', letterSpacing: '0.05em', margin: 0
+            <div style={{
+              width: '48px', height: '48px', borderRadius: '12px',
+              background: 'linear-gradient(135deg, #f59e0b, #d97706)',
+              display: 'flex', alignItems: 'center', justifyContent: 'center',
+              boxShadow: '0 0 24px rgba(245,158,11,0.35)'
             }}>
-              PAINEL DO ADMINISTRADOR
-            </h1>
-            <p style={{ color: 'var(--text-secondary, #888)', fontSize: '0.85rem', margin: 0 }}>
-              Gerenciamento completo do sistema · {user?.email}
-            </p>
-          </div>
+              <Shield size={24} color="#fff" />
+            </div>
 
+            <div>
+              <h1 style={{
+                fontFamily: 'var(--font-mono, monospace)', fontSize: '1.5rem',
+                color: '#f59e0b', letterSpacing: '0.05em', margin: 0
+              }}>
+                PAINEL DO ADMINISTRADOR
+              </h1>
+            </div>
+          </div>
+        )}
+
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '2rem' }}>
           <div className="dashboard-header-right" style={{ marginLeft: 'auto', display: 'flex', flexDirection: 'column', alignItems: 'flex-end' }}>
             <div>
               <button 
