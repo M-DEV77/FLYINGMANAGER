@@ -350,8 +350,8 @@ export default function Mc({ championshipId }) {
     );
   }
 
-  const colorA = camp?.cor_lado_a || 'var(--color-primary)';
-  const colorB = camp?.cor_lado_b || 'var(--color-info)';
+  const colorA = camp?.cor_lado_a || '#ffb300';
+  const colorB = camp?.cor_lado_b || '#3b82f6';
   const dancer1 = activeBattle?.competidores?.[0];
   const dancer2 = activeBattle?.competidores?.[1];
   const currentDancer = activeBattle?.competidores?.[dancerSlot];

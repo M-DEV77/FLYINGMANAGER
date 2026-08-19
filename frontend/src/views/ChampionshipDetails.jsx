@@ -31,8 +31,8 @@ export default function ChampionshipDetails({ championshipId, navigateTo }) {
   const [editTaxaRateio, setEditTaxaRateio] = useState(0);
   const [editArteUrl, setEditArteUrl] = useState('');
   const [editFormatoDisputa, setEditFormatoDisputa] = useState('1x1');
-  const [editCorLadoA, setEditCorLadoA] = useState('var(--color-primary)');
-  const [editCorLadoB, setEditCorLadoB] = useState('var(--color-info)');
+  const [editCorLadoA, setEditCorLadoA] = useState('#ffb300');
+  const [editCorLadoB, setEditCorLadoB] = useState('#3b82f6');
 
   // Participant Form state
   const [partEmail, setPartEmail] = useState('');
@@ -740,8 +740,8 @@ export default function ChampionshipDetails({ championshipId, navigateTo }) {
     setEditTamanhoChaveamento(camp.tamanho_chaveamento || 8);
     setEditTaxaRateio(camp.taxa_rateio_organizacao || 0);
     setEditArteUrl(camp.arte_url || '');
-    setEditCorLadoA(camp.cor_lado_a || 'var(--color-primary)');
-    setEditCorLadoB(camp.cor_lado_b || 'var(--color-info)');
+    setEditCorLadoA(camp.cor_lado_a || '#ffb300');
+    setEditCorLadoB(camp.cor_lado_b || '#3b82f6');
     setShowEditForm(true);
   };
 

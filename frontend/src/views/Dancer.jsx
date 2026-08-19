@@ -613,7 +613,7 @@ export default function Dancer({ championshipId }) {
           // Active battle view
           (() => {
             const isSideA = activeBattle?.competidores?.[0]?.usuario_id === user.id;
-            const colorSide = isSideA ? (championship?.cor_lado_a || 'var(--color-primary)') : (championship?.cor_lado_b || 'var(--color-info)');
+            const colorSide = isSideA ? (championship?.cor_lado_a || '#ffb300') : (championship?.cor_lado_b || '#3b82f6');
             const sideLabel = isSideA ? 'LADO A' : 'LADO B';
             const N = championship?.tamanho_chaveamento || 8;
             const bracketSlot = activeBattle?.bracket_slot;
@@ -729,7 +729,7 @@ export default function Dancer({ championshipId }) {
             );
 
             const isSideA = myBracketBattle?.competidores?.[0]?.usuario_id === user.id;
-            const myColor = myBracketBattle ? (isSideA ? (championship?.cor_lado_a || 'var(--color-primary)') : (championship?.cor_lado_b || 'var(--color-info)')) : null;
+            const myColor = myBracketBattle ? (isSideA ? (championship?.cor_lado_a || '#ffb300') : (championship?.cor_lado_b || '#3b82f6')) : null;
 
             return (
               <div style={{ display: 'flex', flexDirection: 'column', flex: 1, justifyContent: 'center', gap: '1.25rem' }}>

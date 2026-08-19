@@ -385,15 +385,15 @@ export default function Telao({ championshipId }) {
   }, []);
 
   const getGridResults = () => {
-    if (!activeBattle || !activeBattle.competidores) return { rounds: [], judges: [], matrix: {}, colorA: 'var(--color-primary)', colorB: 'var(--color-info)' };
+    if (!activeBattle || !activeBattle.competidores) return { rounds: [], judges: [], matrix: {}, colorA: '#ffb300', colorB: '#3b82f6' };
 
     const sideA = activeBattle.competidores[0];
     const sideB = activeBattle.competidores[1];
 
-    if (!sideA || !sideB) return { rounds: [], judges: [], matrix: {}, colorA: 'var(--color-primary)', colorB: 'var(--color-info)' };
+    if (!sideA || !sideB) return { rounds: [], judges: [], matrix: {}, colorA: '#ffb300', colorB: '#3b82f6' };
 
-    const colorA = camp?.cor_lado_a || 'var(--color-primary)';
-    const colorB = camp?.cor_lado_b || 'var(--color-info)';
+    const colorA = camp?.cor_lado_a || '#ffb300';
+    const colorB = camp?.cor_lado_b || '#3b82f6';
 
     // Unique judges list
     const judgeIdsSet = new Set();
@@ -904,7 +904,7 @@ export default function Telao({ championshipId }) {
           id: `master-${m.id}`,
           nome: m.nome_social || 'PATROCINADOR MASTER',
           categoria: '⭐ PATROCÍNIO MASTER GLOBAL',
-          cor: 'var(--color-primary)',
+          cor: '#ffb300',
           tagline: 'Apoiador Master Oficial da Plataforma',
           logoUrl: m.logo_url || '',
           instagram: m.link_social || ''
@@ -916,7 +916,7 @@ export default function Telao({ championshipId }) {
     if (camp?.patrocinadoresVinculados && camp.patrocinadoresVinculados.length > 0) {
       camp.patrocinadoresVinculados.forEach((item, index) => {
         const s = item.detalhesSponsor || {};
-        const colors = ['var(--color-primary)', 'var(--color-success)', 'var(--color-danger)', 'var(--color-info)', '#a855f7', '#ec4899'];
+        const colors = ['#ffb300', '#22c55e', '#ef4444', '#3b82f6', '#a855f7', '#ec4899'];
         const chosenColor = colors[index % colors.length];
 
         list.push({
@@ -935,7 +935,7 @@ export default function Telao({ championshipId }) {
           id: `direct-${item.id || index}`,
           nome: item.nome_social || item.nome || `PATROCINADOR #${index + 1}`,
           categoria: item.categoria || item.tipo_apoio || 'PATROCINADOR OFICIAL',
-          cor: item.cor || 'var(--color-primary)',
+          cor: item.cor || '#ffb300',
           tagline: item.tagline || item.descricao_ajuda || 'Parceiro oficial do evento',
           logoUrl: item.logoUrl || item.logo_url || '',
           instagram: item.instagram || item.link_social || ''
@@ -950,7 +950,7 @@ export default function Telao({ championshipId }) {
           id: 'default-flyingboys',
           nome: 'FLYING BOYS CREW DESDE 1977',
           categoria: '⭐ PATROCÍNIO MASTER',
-          cor: 'var(--color-primary)',
+          cor: '#ffb300',
           tagline: 'Pioneiros e Apoiadores Oficiais da Cultura Breaking no Brasil',
           logoUrl: '',
           instagram: 'https://marceloolimpio.com.br'
@@ -1016,8 +1016,8 @@ export default function Telao({ championshipId }) {
             maxWidth: '750px',
             backgroundColor: 'rgba(15, 15, 15, 0.95)',
             borderRadius: '20px',
-            border: `3px solid ${currentSponsor.cor || 'var(--color-primary)'}`,
-            boxShadow: `0 0 45px ${currentSponsor.cor || 'var(--color-primary)'}55`,
+            border: `3px solid ${currentSponsor.cor || '#ffb300'}`,
+            boxShadow: `0 0 45px ${currentSponsor.cor || '#ffb300'}55`,
             padding: '2.5rem 2rem',
             display: 'flex',
             flexDirection: 'column',
@@ -1036,10 +1036,10 @@ export default function Telao({ championshipId }) {
             textTransform: 'uppercase',
             letterSpacing: '0.12em',
             color: '#000000',
-            backgroundColor: currentSponsor.cor || 'var(--color-primary)',
+            backgroundColor: currentSponsor.cor || '#ffb300',
             padding: '5px 16px',
             borderRadius: '20px',
-            boxShadow: `0 0 15px ${currentSponsor.cor || 'var(--color-primary)'}88`
+            boxShadow: `0 0 15px ${currentSponsor.cor || '#ffb300'}88`
           }}>
             {currentSponsor.categoria || 'PATROCINADOR OFICIAL'}
           </span>
@@ -1066,13 +1066,13 @@ export default function Telao({ championshipId }) {
               width: '110px',
               height: '110px',
               borderRadius: '50%',
-              backgroundColor: (currentSponsor.cor || 'var(--color-primary)') + '22',
-              border: `2px solid ${currentSponsor.cor || 'var(--color-primary)'}`,
+              backgroundColor: (currentSponsor.cor || '#ffb300') + '22',
+              border: `2px solid ${currentSponsor.cor || '#ffb300'}`,
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center'
             }}>
-              <Award size={54} style={{ color: currentSponsor.cor || 'var(--color-primary)' }} />
+              <Award size={54} style={{ color: currentSponsor.cor || '#ffb300' }} />
             </div>
           )}
 
@@ -1090,7 +1090,7 @@ export default function Telao({ championshipId }) {
 
           {/* Instagram / Handle */}
           {currentSponsor.instagram && (
-            <span style={{ fontSize: '0.95rem', color: currentSponsor.cor || 'var(--color-primary)', fontWeight: '700', fontFamily: 'var(--font-mono)' }}>
+            <span style={{ fontSize: '0.95rem', color: currentSponsor.cor || '#ffb300', fontWeight: '700', fontFamily: 'var(--font-mono)' }}>
               {currentSponsor.instagram}
             </span>
           )}
@@ -1127,7 +1127,7 @@ export default function Telao({ championshipId }) {
                   width: idx === (sponsorIndex % sponsorsList.length) ? '28px' : '10px',
                   height: '10px',
                   borderRadius: '5px',
-                  backgroundColor: idx === (sponsorIndex % sponsorsList.length) ? (currentSponsor.cor || 'var(--color-success)') : '#333',
+                  backgroundColor: idx === (sponsorIndex % sponsorsList.length) ? (currentSponsor.cor || '#22c55e') : '#333',
                   cursor: 'pointer',
                   transition: 'all 0.3s ease'
                 }}
@@ -1176,8 +1176,8 @@ export default function Telao({ championshipId }) {
     return getImgUrl(url);
   };
 
-  const colorA = camp?.cor_lado_a || 'var(--color-primary)';
-  const colorB = camp?.cor_lado_b || 'var(--color-info)';
+  const colorA = camp?.cor_lado_a || '#ffb300';
+  const colorB = camp?.cor_lado_b || '#3b82f6';
 
   const bgArtRaw = camp?.arte_url || camp?.arte_fundo_url || camp?.banner_url || camp?.foto_url;
   const bgArtUrl = formatImgUrl(bgArtRaw);

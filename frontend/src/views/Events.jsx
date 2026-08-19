@@ -30,8 +30,8 @@ export default function Events({ navigateTo }) {
   const [formatoDisputa, setFormatoDisputa] = useState('1x1');
   const [tamanhoChaveamento, setTamanhoChaveamento] = useState(8);
   const [arteUrl, setArteUrl] = useState('');
-  const [corLadoA, setCorLadoA] = useState('var(--color-primary)');
-  const [corLadoB, setCorLadoB] = useState('var(--color-info)');
+  const [corLadoA, setCorLadoA] = useState('#ffb300');
+  const [corLadoB, setCorLadoB] = useState('#3b82f6');
 
   const fetchCampeonatos = async () => {
     try {
@@ -94,8 +94,8 @@ export default function Events({ navigateTo }) {
         setLocal('');
         setTipoDanca('');
         setArteUrl('');
-        setCorLadoA('var(--color-primary)');
-        setCorLadoB('var(--color-info)');
+        setCorLadoA('#ffb300');
+        setCorLadoB('#3b82f6');
         fetchCampeonatos();
       } else {
         const err = await res.json();

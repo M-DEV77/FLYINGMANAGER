@@ -164,8 +164,8 @@ export default function Judge({ championshipId }) {
   const currentTotal = ((parseFloat(notaCorpo) + parseFloat(notaMente) + parseFloat(notaAlma)) / 3).toFixed(1);
   
   const corAtual = currentDancerSlot === 0 
-    ? (camp?.cor_lado_a || 'var(--color-primary)') 
-    : (camp?.cor_lado_b || 'var(--color-info)');
+    ? (camp?.cor_lado_a || '#ffb300') 
+    : (camp?.cor_lado_b || '#3b82f6');
   
   const nomeAtual = activeBattle?.competidores?.find(c => c.usuario_id === selectedDancerId)?.dançarino?.nome || 'Dançarino';
 
