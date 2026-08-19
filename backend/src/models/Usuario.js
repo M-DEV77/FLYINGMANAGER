@@ -40,6 +40,10 @@ const Usuario = sequelize.define('Usuario', {
     type: DataTypes.TEXT,
     allowNull: true
   },
+  galeria_fotos: {
+    type: DataTypes.TEXT,
+    allowNull: true
+  },
   // Perfil artístico global (preenchido uma única vez)
   apelido: {
     type: DataTypes.STRING,

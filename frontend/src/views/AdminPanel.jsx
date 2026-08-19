@@ -446,11 +446,10 @@ export default function AdminPanel({ navigateTo, isEmbedded, isActive = true }) 
   const configKeys = ['requests', 'activity_logs', 'backup'];
   const configTabs = tabs.filter(t => configKeys.includes(t.key));
 
-  const adminPortalTabs = isEmbedded && document.getElementById('admin-tabs-portal') ? (
-    createPortal(
-      <div className="admin-topbar-tabs" style={{ 
-        display: 'flex', 
-        gap: '0.5rem', 
+  const adminTabsContent = (
+      <div className="admin-topbar-tabs" style={{
+        display: 'flex',
+        gap: '0.5rem',
         alignItems: 'center',
         marginLeft: '1rem'
       }}>
@@ -468,7 +467,7 @@ export default function AdminPanel({ navigateTo, isEmbedded, isActive = true }) 
               color: eventKeys.includes(tab) && isActive ? 'var(--color-primary)' : '#aaa',
             }}
           >
-            <Calendar size={14} /> Eventos <ChevronDown size={14} />
+            <Calendar size={14} /> <span className="btn-label">Eventos</span> <ChevronDown size={14} />
           </button>
           
           {isEventsDropdownOpen && (
@@ -536,7 +535,7 @@ export default function AdminPanel({ navigateTo, isEmbedded, isActive = true }) 
               color: configKeys.includes(tab) && isActive ? 'var(--color-primary)' : '#aaa',
             }}
           >
-            <Settings size={14} /> Configuração <ChevronDown size={14} />
+            <Settings size={14} /> <span className="btn-label">Configuração</span> <ChevronDown size={14} />
           </button>
           
           {isConfigDropdownOpen && (
@@ -611,13 +610,19 @@ export default function AdminPanel({ navigateTo, isEmbedded, isActive = true }) 
             </div>
           )}
         </div>
-      </div>,
-      document.getElementById('admin-tabs-portal')
-    )
-  ) : null;
+      </div>
+  );
+
+  const adminPortalTabs = isEmbedded && document.getElementById('admin-tabs-portal')
+    ? createPortal(adminTabsContent, document.getElementById('admin-tabs-portal'))
+    : null;
+
+  const adminPortalTabsMobile = isEmbedded && document.getElementById('admin-tabs-portal-mobile')
+    ? createPortal(adminTabsContent, document.getElementById('admin-tabs-portal-mobile'))
+    : null;
 
   if (isEmbedded && !isActive) {
-    return <>{adminPortalTabs}</>;
+    return <>{adminPortalTabs}{adminPortalTabsMobile}</>;
   }
 
   return (
@@ -628,6 +633,7 @@ export default function AdminPanel({ navigateTo, isEmbedded, isActive = true }) 
       fontFamily: 'var(--font-body, Inter, sans-serif)'
     }}>
       {adminPortalTabs}
+      {adminPortalTabsMobile}
       <div style={{ maxWidth: '1100px', margin: '0 auto' }}>
 
         {!isEmbedded && (

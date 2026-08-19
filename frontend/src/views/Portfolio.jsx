@@ -7,7 +7,7 @@ import { getImgUrl } from '../utils/imageUrl';
 import AdminPanel from './AdminPanel';
 
 export default function Portfolio({ navigateTo }) {
-  const { user, token, logout } = useAuth();
+  const { user, token, logout, setUser } = useAuth();
   const { showAlert } = useModal();
   const [campeonatos, setCampeonatos] = useState([]);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
@@ -277,6 +277,33 @@ export default function Portfolio({ navigateTo }) {
   const handleSliderPrev = () => setSliderIndex(i => (i - 1 + allPhotos.length) % allPhotos.length);
   const handleSliderNext = () => setSliderIndex(i => (i + 1) % allPhotos.length);
 
+  // Sincroniza a galeria local com o perfil salvo assim que o usuário carrega
+  useEffect(() => {
+    if (user?.id) {
+      setGalleryPhotos(Array.isArray(user.galeria_fotos) ? user.galeria_fotos : []);
+    }
+  }, [user?.id]);
+
+  const persistGallery = async (updatedPhotos) => {
+    try {
+      const res = await fetch(`${getApiBaseUrl()}/api/auth/profile`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ galeria_fotos: updatedPhotos })
+      });
+      const data = await res.json();
+      if (res.ok) {
+        setUser(data.usuario);
+        return true;
+      }
+      showAlert('ERRO', data.error || 'Erro ao salvar galeria.');
+      return false;
+    } catch {
+      showAlert('ERRO', 'Erro de conexão ao salvar galeria.');
+      return false;
+    }
+  };
+
   const handleGalleryUpload = async (e) => {
     const file = e.target.files[0];
     if (!file) return;
@@ -291,9 +318,11 @@ export default function Portfolio({ navigateTo }) {
       });
       const data = await res.json();
       if (res.ok) {
-        setGalleryPhotos(prev => [...prev, data.imageUrl]);
+        const updatedPhotos = [...galleryPhotos, data.imageUrl];
+        setGalleryPhotos(updatedPhotos);
         setSliderIndex(allPhotos.length); // go to new photo
-        showAlert('SUCESSO', 'Foto adicionada!');
+        const saved = await persistGallery(updatedPhotos);
+        if (saved) showAlert('SUCESSO', 'Foto adicionada!');
       } else {
         showAlert('ERRO', data.error || 'Erro no upload.');
       }
@@ -302,8 +331,10 @@ export default function Portfolio({ navigateTo }) {
   };
 
   const removeGalleryPhoto = (idx) => {
-    setGalleryPhotos(prev => prev.filter((_, i) => i !== idx));
+    const updatedPhotos = galleryPhotos.filter((_, i) => i !== idx);
+    setGalleryPhotos(updatedPhotos);
     if (sliderIndex >= allPhotos.length - 1) setSliderIndex(0);
+    persistGallery(updatedPhotos);
   };
 
   // ========================

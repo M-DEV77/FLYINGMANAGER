@@ -137,7 +137,8 @@ async function startServer() {
       { name: 'resumo_artistico', type: 'TEXT' },
       { name: 'altura', type: 'DECIMAL(5,2)' },
       { name: 'peso', type: 'DECIMAL(5,2)' },
-      { name: 'nacionalidade', type: 'VARCHAR(255)' }
+      { name: 'nacionalidade', type: 'VARCHAR(255)' },
+      { name: 'galeria_fotos', type: 'TEXT' }
     ];
 
     for (const col of profileColumns) {

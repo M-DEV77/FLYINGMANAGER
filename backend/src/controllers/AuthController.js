@@ -5,6 +5,16 @@ const { Op } = require('sequelize');
 
 const JWT_SECRET = process.env.JWT_SECRET || 'flyingmanager_secret_key_12345';
 
+function parseGaleria(raw) {
+  if (!raw) return [];
+  try {
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
 class AuthController {
   async register(req, res) {
     try {
@@ -109,7 +119,9 @@ class AuthController {
       if (!user) {
         return res.status(404).json({ error: 'Usuário não encontrado.' });
       }
-      return res.json(user);
+      const userData = user.toJSON();
+      userData.galeria_fotos = parseGaleria(userData.galeria_fotos);
+      return res.json(userData);
     } catch (error) {
       console.error(error);
       return res.status(500).json({ error: 'Erro interno ao obter usuário.' });
@@ -118,7 +130,7 @@ class AuthController {
 
   async updateProfile(req, res) {
     try {
-      const { nome, senha, foto_url, telefone, endereco, apelido, nome_artistico, crew_grupo, idade, resumo_artistico, altura, peso, nacionalidade } = req.body;
+      const { nome, senha, foto_url, telefone, endereco, apelido, nome_artistico, crew_grupo, idade, resumo_artistico, altura, peso, nacionalidade, galeria_fotos } = req.body;
       const user = await Usuario.findByPk(req.user.id);
       if (!user) {
         return res.status(404).json({ error: 'Usuário não encontrado.' });
@@ -138,6 +150,7 @@ class AuthController {
       if (altura !== undefined) user.altura = altura ? parseFloat(altura) : null;
       if (peso !== undefined) user.peso = peso ? parseFloat(peso) : null;
       if (nacionalidade !== undefined) user.nacionalidade = nacionalidade;
+      if (galeria_fotos !== undefined) user.galeria_fotos = JSON.stringify(Array.isArray(galeria_fotos) ? galeria_fotos : []);
 
       if (senha) {
         const salt = await bcrypt.genSalt(10);
@@ -149,6 +162,7 @@ class AuthController {
       // Return user without password
       const updatedUser = user.toJSON();
       delete updatedUser.senha_hash;
+      updatedUser.galeria_fotos = parseGaleria(updatedUser.galeria_fotos);
 
       return res.json({ message: 'Perfil atualizado com sucesso!', usuario: updatedUser });
     } catch (error) {

@@ -59,7 +59,7 @@ export default function Header({ toggleSidebar, currentPath }) {
             onMouseOver={e => { e.currentTarget.style.background = 'rgba(255,255,255,0.08)'; e.currentTarget.style.color = '#fff'; }}
             onMouseOut={e => { e.currentTarget.style.background = 'rgba(255,255,255,0.04)'; e.currentTarget.style.color = '#aaa'; }}
           >
-            <Plus size={14} /> Novo Campeonato
+            <Plus size={14} /> <span className="btn-label">Novo Campeonato</span>
           </button>
         )}
         {currentPath === '#leagues' && (user?.role === 'creator' || user?.role === 'superadmin') && (
@@ -77,7 +77,7 @@ export default function Header({ toggleSidebar, currentPath }) {
             onMouseOver={e => { e.currentTarget.style.background = 'rgba(255,255,255,0.08)'; e.currentTarget.style.color = '#fff'; }}
             onMouseOut={e => { e.currentTarget.style.background = 'rgba(255,255,255,0.04)'; e.currentTarget.style.color = '#aaa'; }}
           >
-            <Plus size={14} /> Nova Liga
+            <Plus size={14} /> <span className="btn-label">Nova Liga</span>
           </button>
         )}
         {user && (

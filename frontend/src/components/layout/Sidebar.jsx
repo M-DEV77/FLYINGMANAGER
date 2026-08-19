@@ -65,6 +65,9 @@ export default function Sidebar({ isOpen, toggleSidebar, navigateTo, currentPath
           
           {/* Ações (Disparam eventos capturados pelo Dashboard) */}
         </nav>
+
+        {/* Em telas mobile, os dropdowns Eventos/Configuração do Admin migram para cá */}
+        <div id="admin-tabs-portal-mobile" className="fm-sidebar-admin-portal"></div>
       </div>
 
       <div className="fm-sidebar-footer">

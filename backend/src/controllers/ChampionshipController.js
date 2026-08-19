@@ -303,7 +303,7 @@ class ChampionshipController {
         return res.status(404).json({ error: 'Campeonato não encontrado.' });
       }
 
-      if (!(await this.hasPermission(req.user, campeonato))) {
+      if (!(await checkHasPermission(req.user, campeonato))) {
         return res.status(403).json({ error: 'Sem permissão para visualizar colaboradores deste campeonato.' });
       }
 
@@ -763,7 +763,7 @@ class ChampionshipController {
         return res.status(404).json({ error: 'Campeonato não encontrado.' });
       }
 
-      if (!(await this.hasPermission(req.user, campeonato))) {
+      if (!(await checkHasPermission(req.user, campeonato))) {
         return res.status(403).json({ error: 'Sem permissão para alterar este campeonato.' });
       }
 
@@ -866,7 +866,7 @@ class ChampionshipController {
       }
 
       // Check permission
-      if (!(await this.hasPermission(req.user, participant.Campeonato))) {
+      if (!(await checkHasPermission(req.user, participant.Campeonato))) {
         return res.status(403).json({ error: 'Sem permissão para alterar participante.' });
       }
 
@@ -937,7 +937,7 @@ class ChampionshipController {
       }
 
       // Check permission
-      if (!(await this.hasPermission(req.user, participant.Campeonato))) {
+      if (!(await checkHasPermission(req.user, participant.Campeonato))) {
         return res.status(403).json({ error: 'Sem permissão para remover participante.' });
       }
 
