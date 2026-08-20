@@ -173,6 +173,7 @@ export default function ProfileEdit({ navigateTo }) {
   };
 
   return (
+    <>
     <div style={{ padding: '2rem 1.5rem', maxWidth: '850px', margin: '0 auto', fontFamily: 'var(--font-sans)' }}>
       <button onClick={() => navigateTo('#portfolio')} className="btn btn-secondary" style={{ marginBottom: '1.5rem', display: 'inline-flex', alignItems: 'center', gap: '0.5rem', background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.1)', color: '#ccc', borderRadius: '8px', padding: '0.5rem 1rem', cursor: 'pointer', transition: 'all 0.2s' }} onMouseOver={e => e.currentTarget.style.background = 'rgba(255,255,255,0.1)'} onMouseOut={e => e.currentTarget.style.background = 'rgba(255,255,255,0.05)'}>
         <ArrowLeft size={16} /> Voltar ao Portfólio
@@ -546,6 +547,7 @@ export default function ProfileEdit({ navigateTo }) {
           </div>
     </div>
 
+
       {/* ====== MODAL DETALHE CONQUISTA ====== */}
       {conquistaModal && (
         <div onClick={() => setConquistaModal(null)} style={{
@@ -616,5 +618,6 @@ export default function ProfileEdit({ navigateTo }) {
           }}>×</button>
         </div>
       )}
+    </>
   );
 }
