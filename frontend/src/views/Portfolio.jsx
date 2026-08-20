@@ -1343,44 +1343,6 @@ export default function Portfolio({ navigateTo }) {
               </div>
             )}
 
-            {/* Stats Bar */}
-            {(() => {
-              const stats = [
-                { label: 'Campeonatos', value: campeonatos.length, icon: '🏆', color: 'var(--color-primary)' },
-                { label: 'Fotos', value: allPhotos.length, icon: '📸', color: 'var(--color-accent-purple)' },
-                { label: 'Chaveamento Máx.', value: user?.plano_max_chaveamento || 4, icon: '📊', color: 'var(--color-info)' },
-              ];
-              return (
-                <>
-                  <div className="portfolio-stats-tabs">
-                    {stats.map((stat, i) => (
-                      <button key={i} className={`stat-tab ${activeStatTab === i ? 'active' : ''}`} onClick={() => setActiveStatTab(i)}>
-                        {stat.icon}
-                      </button>
-                    ))}
-                  </div>
-                  <div className={`portfolio-stats-grid active-stat-${activeStatTab}`}>
-                    {stats.map((stat, i) => (
-                      <div key={i} className={`stat-card stat-${i}`} style={{
-                        background: 'var(--bg-card)',
-                        border: '1px solid var(--border-medium)',
-                        borderRadius: '12px',
-                        padding: '1.25rem',
-                        textAlign: 'center',
-                        position: 'relative',
-                        overflow: 'hidden'
-                      }}>
-                        <div style={{ position: 'absolute', top: 0, left: 0, right: 0, height: '2px', background: stat.color }} />
-                        <div style={{ fontSize: '1.75rem', marginBottom: '0.25rem' }}>{stat.icon}</div>
-                        <div style={{ fontSize: '1.75rem', fontWeight: '800', color: stat.color, lineHeight: 1 }}>{stat.value}</div>
-                        <div style={{ fontSize: '0.7rem', color: 'var(--text-secondary)', marginTop: '0.25rem', fontWeight: '600', textTransform: 'uppercase', letterSpacing: '0.05em' }}>{stat.label}</div>
-                      </div>
-                    ))}
-                  </div>
-                </>
-              );
-            })()}
-
             {/* Profile Info Grid */}
             <div style={{
               display: 'grid',
@@ -1448,6 +1410,46 @@ export default function Portfolio({ navigateTo }) {
                   <p style={{ fontSize: '0.8rem', color: 'var(--text-secondary)', margin: 0 }}>Criar e administrar ligas</p>
                 </div>
               </button>
+            </div>
+
+            {/* Stats Bar */}
+            <div style={{ marginTop: '2rem' }}>
+              {(() => {
+                const stats = [
+                  { label: 'Campeonatos', value: campeonatos.length, icon: '🏆', color: 'var(--color-primary)' },
+                  { label: 'Fotos', value: allPhotos.length, icon: '📸', color: 'var(--color-accent-purple)' },
+                  { label: 'Chaveamento Máx.', value: user?.plano_max_chaveamento || 4, icon: '📊', color: 'var(--color-info)' },
+                ];
+                return (
+                  <>
+                    <div className="portfolio-stats-tabs">
+                      {stats.map((stat, i) => (
+                        <button key={i} className={`stat-tab ${activeStatTab === i ? 'active' : ''}`} onClick={() => setActiveStatTab(i)}>
+                          {stat.icon}
+                        </button>
+                      ))}
+                    </div>
+                    <div className={`portfolio-stats-grid active-stat-${activeStatTab}`}>
+                      {stats.map((stat, i) => (
+                        <div key={i} className={`stat-card stat-${i}`} style={{
+                          background: 'var(--bg-card)',
+                          border: '1px solid var(--border-medium)',
+                          borderRadius: '12px',
+                          padding: '1.25rem',
+                          textAlign: 'center',
+                          position: 'relative',
+                          overflow: 'hidden'
+                        }}>
+                          <div style={{ position: 'absolute', top: 0, left: 0, right: 0, height: '2px', background: stat.color }} />
+                          <div style={{ fontSize: '1.75rem', marginBottom: '0.25rem' }}>{stat.icon}</div>
+                          <div style={{ fontSize: '1.75rem', fontWeight: '800', color: stat.color, lineHeight: 1 }}>{stat.value}</div>
+                          <div style={{ fontSize: '0.7rem', color: 'var(--text-secondary)', marginTop: '0.25rem', fontWeight: '600', textTransform: 'uppercase', letterSpacing: '0.05em' }}>{stat.label}</div>
+                        </div>
+                      ))}
+                    </div>
+                  </>
+                );
+              })()}
             </div>
           </div>
 

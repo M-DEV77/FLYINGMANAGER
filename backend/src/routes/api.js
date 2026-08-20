@@ -53,6 +53,9 @@ router.delete('/auth/conquistas/:id', auth, AuthController.deleteConquista);
 router.get('/users/dancers', auth, AuthController.listDancers);
 router.get('/users/all', auth, AuthController.listPublicUsers);
 
+// Portfólio público compartilhável (sem autenticação)
+router.get('/public/portfolio/:id', AuthController.getPublicPortfolio);
+
 // Championship Routes
 router.post('/championships', auth, requireCreator, ChampionshipController.create);
 router.get('/championships', auth, ChampionshipController.list);

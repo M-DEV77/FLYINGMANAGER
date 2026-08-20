@@ -19,6 +19,7 @@ import AdminPanel from './views/AdminPanel';
 import Events from './views/Events';
 import Leagues from './views/Leagues';
 import ProfileEdit from './views/ProfileEdit';
+import PublicPortfolio from './views/PublicPortfolio';
 import VersionBadge from './components/VersionBadge';
 import Layout from './components/layout/Layout';
 
@@ -56,6 +57,12 @@ function AppContent() {
   if (currentPath.startsWith('#complete-registration/')) {
     const participantLinkId = currentPath.split('/')[1];
     return <CompleteRegistration participantLinkId={participantLinkId} navigateTo={navigateTo} />;
+  }
+
+  // Public shareable portfolio (works logged out)
+  if (currentPath.startsWith('#p/')) {
+    const sharedUserId = currentPath.split('/')[1];
+    return <PublicPortfolio userId={sharedUserId} navigateTo={navigateTo} />;
   }
 
   // If not authenticated, force Auth page

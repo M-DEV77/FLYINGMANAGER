@@ -129,6 +129,31 @@ class AuthController {
     }
   }
 
+  // [PÚBLICO] Portfólio compartilhável — não exige autenticação.
+  // Retorna apenas os campos vitrine: foto/galeria, conquistas, bio e contatos.
+  async getPublicPortfolio(req, res) {
+    try {
+      const { id } = req.params;
+      const user = await Usuario.findByPk(id, {
+        attributes: [
+          'id', 'nome', 'apelido', 'nome_artistico', 'crew_grupo',
+          'nacionalidade', 'role', 'foto_url', 'galeria_fotos',
+          'resumo_artistico', 'plano_status', 'email', 'telefone'
+        ],
+        include: [{ model: Conquista, as: 'conquistas' }]
+      });
+      if (!user) {
+        return res.status(404).json({ error: 'Portfólio não encontrado.' });
+      }
+      const userData = user.toJSON();
+      userData.galeria_fotos = parseGaleria(userData.galeria_fotos);
+      return res.json(userData);
+    } catch (error) {
+      console.error(error);
+      return res.status(500).json({ error: 'Erro interno ao obter portfólio.' });
+    }
+  }
+
   async updateProfile(req, res) {
     try {
       const { nome, senha, foto_url, telefone, endereco, apelido, nome_artistico, crew_grupo, idade, resumo_artistico, altura, peso, nacionalidade, galeria_fotos } = req.body;
