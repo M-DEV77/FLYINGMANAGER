@@ -948,3 +948,58 @@ input[type="range"]::-moz-range-thumb {
     justify-content: center;
   }
 }
+
+/* Auth Passo a Passo Tabs */
+.auth-steps-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 1.5rem;
+}
+
+.auth-steps-tabs {
+  display: none;
+}
+
+@media (max-width: 768px) {
+  .auth-steps-grid {
+    display: block !important;
+  }
+  .auth-steps-tabs {
+    display: flex !important;
+    justify-content: center;
+    gap: 0.75rem;
+    margin-bottom: 2rem;
+  }
+  .auth-steps-tabs .step-tab {
+    width: 48px;
+    height: 48px;
+    border-radius: 12px;
+    border: 1px solid rgba(255,255,255,0.08);
+    background-color: var(--bg-card);
+    font-family: var(--font-mono, monospace);
+    font-size: 1.1rem;
+    font-weight: 700;
+    color: #fff;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .auth-steps-tabs .step-tab.active {
+    background-color: rgba(255, 179, 0, 0.15);
+    border: 1px solid var(--color-primary);
+    color: var(--color-primary);
+  }
+  
+  .auth-steps-grid .step-card {
+    display: none !important;
+  }
+  .auth-steps-grid.active-step-1 .step-1,
+  .auth-steps-grid.active-step-2 .step-2,
+  .auth-steps-grid.active-step-3 .step-3,
+  .auth-steps-grid.active-step-4 .step-4 {
+    display: block !important;
+    animation: fadeIn 0.3s ease;
+  }
+}
