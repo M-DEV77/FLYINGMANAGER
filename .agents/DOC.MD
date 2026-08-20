@@ -54,5 +54,5 @@ flowchart TD
 
 ## Arquivamento
 
-- Versão Atual da Aplicação: **v0.08**
-- Última Consolidação: 19/08/2026. Os logs de tarefas foram movidos para o `ARQUIVO.MD` após baterem o limite de 10 alterações (ciclo incluiu: padronização de paleta de cores, correção de menu duplicado no AdminPanel embutido, correção de mojibake em Portfolio.jsx/VersionBadge.jsx e extensão do modelo de portfólio premium para Criador/Super Admin).
+- Versão Atual da Aplicação: **v0.09**
+- Última Consolidação: 20/08/2026. Os logs de tarefas foram movidos para o `ARQUIVO.MD` após baterem o limite de 10 alterações (ciclo incluiu: correção de bugs críticos em métodos de classe Express, adição de persistência da galeria de fotos, múltiplos ajustes de responsividade em mobile e colapso do Header, correção do portal do painel de administração em telas pequenas, reversão de cores em inputs corrompidos, remoção de arquivos obsoletos e ajustes finais de ocultação de imagens no login para mobile).

@@ -437,7 +437,7 @@ input[type="range"]::-moz-range-thumb {
     transform: none !important;
   }
   .auth-image-side {
-    height: 250px;
+    display: none !important;
   }
 }
 
