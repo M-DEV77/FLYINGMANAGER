@@ -416,7 +416,6 @@ class AuthController {
       return res.status(500).json({ error: 'Erro ao atualizar plano do usuário.' });
     }
   }
-  }
 
   // --- CONQUISTAS ---
   async addConquista(req, res) {
