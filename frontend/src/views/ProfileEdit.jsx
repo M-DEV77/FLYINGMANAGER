@@ -379,14 +379,19 @@ export default function ProfileEdit({ navigateTo }) {
               gap: '1rem',
               paddingBottom: '1rem',
               WebkitOverflowScrolling: 'touch',
-              scrollbarWidth: 'none',
-              msOverflowStyle: 'none',
+              scrollbarWidth: 'thin',
+              scrollbarColor: 'rgba(255,255,255,0.2) transparent',
               width: '100%',
               minWidth: 0
             }}>
-              <style>{`.conquistas-slider-hide-scroll::-webkit-scrollbar { display: none; }`}</style>
+              <style>{`
+                .conquistas-slider-scroll::-webkit-scrollbar { height: 6px; }
+                .conquistas-slider-scroll::-webkit-scrollbar-track { background: transparent; }
+                .conquistas-slider-scroll::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.2); border-radius: 4px; }
+                .conquistas-slider-scroll::-webkit-scrollbar-thumb:hover { background: rgba(255,255,255,0.4); }
+              `}</style>
               {user.conquistas.map(conquista => (
-                <div key={conquista.id} className="conquistas-slider-hide-scroll" style={{
+                <div key={conquista.id} className="conquistas-slider-scroll" style={{
                   flex: '0 0 auto',
                   width: '280px',
                   height: '180px',
