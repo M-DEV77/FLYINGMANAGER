@@ -705,7 +705,6 @@ export default function Portfolio({ navigateTo }) {
                   </div>
                 ))}
               </div>
-              </div>
             </div>
           </div>
 
@@ -1212,7 +1211,6 @@ export default function Portfolio({ navigateTo }) {
                       <div style={{ fontSize: '0.85rem', color: 'var(--text-primary)', wordBreak: 'break-all' }}>{field.value}</div>
                     </div>
                   ))}
-                </div>
                 </div>
               </div>
             </div>

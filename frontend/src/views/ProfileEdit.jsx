@@ -469,7 +469,6 @@ export default function ProfileEdit({ navigateTo }) {
               {profileUpdating ? 'Salvando...' : 'Salvar Alterações'}
             </button>
           </div>
-      </div>
     </div>
   );
 }
