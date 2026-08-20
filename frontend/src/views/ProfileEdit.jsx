@@ -371,21 +371,86 @@ export default function ProfileEdit({ navigateTo }) {
         </h3>
 
         {user?.conquistas && user.conquistas.length > 0 && (
-          <div style={{ marginBottom: '2.5rem', display: 'flex', flexDirection: 'column', gap: '1rem' }}>
-            {user.conquistas.map(conquista => (
-              <div key={conquista.id} style={{ display: 'flex', gap: '1rem', background: 'rgba(255,255,255,0.03)', padding: '1rem', borderRadius: '12px', border: '1px solid rgba(255,255,255,0.05)', alignItems: 'center' }}>
-                {conquista.foto_url && (
-                  <img src={getImgUrl(conquista.foto_url)} alt="Foto" style={{ width: '60px', height: '60px', objectFit: 'cover', borderRadius: '8px' }} />
-                )}
-                <div style={{ flex: 1 }}>
-                  <h4 style={{ margin: 0, fontSize: '1.1rem', color: '#fff', fontWeight: 600 }}>{conquista.nome}</h4>
-                  {conquista.detalhe && <p style={{ margin: '0.25rem 0 0 0', fontSize: '0.9rem', color: '#a0a0b0' }}>{conquista.detalhe}</p>}
+          <div style={{ marginBottom: '2.5rem' }}>
+            <div style={{
+              display: 'flex',
+              overflowX: 'auto',
+              scrollSnapType: 'x mandatory',
+              gap: '1rem',
+              paddingBottom: '1rem',
+              WebkitOverflowScrolling: 'touch',
+              scrollbarWidth: 'none',
+              msOverflowStyle: 'none'
+            }}>
+              <style>{`.conquistas-slider-hide-scroll::-webkit-scrollbar { display: none; }`}</style>
+              {user.conquistas.map(conquista => (
+                <div key={conquista.id} className="conquistas-slider-hide-scroll" style={{
+                  flex: '0 0 auto',
+                  width: '280px',
+                  height: '180px',
+                  scrollSnapAlign: 'start',
+                  position: 'relative',
+                  borderRadius: '16px',
+                  overflow: 'hidden',
+                  background: 'var(--bg-element)',
+                  boxShadow: '0 4px 12px rgba(0,0,0,0.3)',
+                  border: '1px solid rgba(255,255,255,0.05)'
+                }}>
+                  {/* Delete Button */}
+                  <button 
+                    onClick={() => handleDeleteConquista(conquista.id)}
+                    style={{
+                      position: 'absolute', top: '10px', right: '10px', zIndex: 10,
+                      background: 'rgba(255, 59, 48, 0.9)', color: '#fff', border: 'none',
+                      width: '32px', height: '32px', borderRadius: '50%',
+                      display: 'flex', alignItems: 'center', justifyContent: 'center',
+                      cursor: 'pointer', boxShadow: '0 2px 8px rgba(0,0,0,0.3)'
+                    }}
+                  >
+                    <Trash2 size={16} />
+                  </button>
+                  
+                  {/* Imagem de Fundo */}
+                  {conquista.foto_url ? (
+                    <div style={{
+                      position: 'absolute', inset: 0,
+                      backgroundImage: `url(${getImgUrl(conquista.foto_url)})`,
+                      backgroundSize: 'cover',
+                      backgroundPosition: 'center',
+                      filter: 'brightness(0.8)'
+                    }} />
+                  ) : (
+                    <div style={{
+                      position: 'absolute', inset: 0,
+                      background: 'linear-gradient(45deg, #1a1a2e, #16213e)',
+                      display: 'flex', alignItems: 'center', justifyContent: 'center'
+                    }}>
+                      <Trophy size={60} color="rgba(255,255,255,0.05)" />
+                    </div>
+                  )}
+                  
+                  {/* Overlay Escuro Inferior */}
+                  <div style={{
+                    position: 'absolute', inset: 0,
+                    background: 'linear-gradient(to top, rgba(0,0,0,0.95) 0%, rgba(0,0,0,0.4) 60%, transparent 100%)',
+                    display: 'flex', flexDirection: 'column', justifyContent: 'flex-end',
+                    padding: '1.25rem 1rem 1rem', pointerEvents: 'none'
+                  }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', marginBottom: '0.25rem' }}>
+                      <Trophy size={14} color="#ffb300" style={{ flexShrink: 0 }} />
+                      <h4 style={{ margin: 0, fontSize: '1.05rem', color: '#fff', fontWeight: 800, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                        {conquista.nome}
+                      </h4>
+                    </div>
+                    {conquista.detalhe && (
+                      <p style={{ margin: 0, fontSize: '0.8rem', color: 'rgba(255,255,255,0.7)', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>
+                        {conquista.detalhe}
+                      </p>
+                    )}
+                  </div>
                 </div>
-                <button onClick={() => handleDeleteConquista(conquista.id)} className="btn btn-secondary" style={{ background: 'rgba(255, 59, 48, 0.1)', color: '#ff3b30', border: 'none', padding: '0.5rem', borderRadius: '8px' }}>
-                  <Trash2 size={18} />
-                </button>
-              </div>
-            ))}
+              ))}
+            </div>
           </div>
         )}
 

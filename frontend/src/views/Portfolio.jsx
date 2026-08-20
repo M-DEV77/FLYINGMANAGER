@@ -601,6 +601,80 @@ export default function Portfolio({ navigateTo }) {
         {/* ====== MAIN CONTENT ====== */}
         <div style={{ maxWidth: '1200px', margin: '0 auto', padding: '2rem 1.5rem' }}>
 
+          {/* Conquistas Slider Horizontal */}
+          {user?.conquistas && user.conquistas.length > 0 && (
+            <div style={{ marginBottom: '2.5rem' }}>
+              <h3 style={{ fontFamily: 'var(--font-mono)', fontSize: '0.85rem', color: 'var(--text-muted)', letterSpacing: '0.12em', marginBottom: '1rem', textTransform: 'uppercase', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                <Trophy size={16} style={{ color: '#ffb300' }} /> Conquistas e Competições
+              </h3>
+              <div style={{
+                display: 'flex',
+                overflowX: 'auto',
+                scrollSnapType: 'x mandatory',
+                gap: '1rem',
+                paddingBottom: '1rem',
+                WebkitOverflowScrolling: 'touch',
+                scrollbarWidth: 'none',
+                msOverflowStyle: 'none'
+              }}>
+                <style>{`.conquistas-slider-hide-scroll::-webkit-scrollbar { display: none; }`}</style>
+                {user.conquistas.map(conquista => (
+                  <div key={conquista.id} className="conquistas-slider-hide-scroll" style={{
+                    flex: '0 0 auto',
+                    width: '280px',
+                    height: '180px',
+                    scrollSnapAlign: 'start',
+                    position: 'relative',
+                    borderRadius: '16px',
+                    overflow: 'hidden',
+                    background: 'var(--bg-element)',
+                    boxShadow: '0 4px 12px rgba(0,0,0,0.3)',
+                    border: '1px solid rgba(255,255,255,0.05)'
+                  }}>
+                    {/* Imagem de Fundo */}
+                    {conquista.foto_url ? (
+                      <div style={{
+                        position: 'absolute', inset: 0,
+                        backgroundImage: `url(${getImgUrl(conquista.foto_url)})`,
+                        backgroundSize: 'cover',
+                        backgroundPosition: 'center',
+                        filter: 'brightness(0.8)'
+                      }} />
+                    ) : (
+                      <div style={{
+                        position: 'absolute', inset: 0,
+                        background: 'linear-gradient(45deg, #1a1a2e, #16213e)',
+                        display: 'flex', alignItems: 'center', justifyContent: 'center'
+                      }}>
+                        <Trophy size={60} color="rgba(255,255,255,0.05)" />
+                      </div>
+                    )}
+                    
+                    {/* Overlay Escuro Inferior */}
+                    <div style={{
+                      position: 'absolute', inset: 0,
+                      background: 'linear-gradient(to top, rgba(0,0,0,0.95) 0%, rgba(0,0,0,0.4) 60%, transparent 100%)',
+                      display: 'flex', flexDirection: 'column', justifyContent: 'flex-end',
+                      padding: '1.25rem 1rem 1rem'
+                    }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', marginBottom: '0.25rem' }}>
+                        <Trophy size={14} color="#ffb300" style={{ flexShrink: 0 }} />
+                        <h4 style={{ margin: 0, fontSize: '1.05rem', color: '#fff', fontWeight: 800, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                          {conquista.nome}
+                        </h4>
+                      </div>
+                      {conquista.detalhe && (
+                        <p style={{ margin: 0, fontSize: '0.8rem', color: 'rgba(255,255,255,0.7)', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>
+                          {conquista.detalhe}
+                        </p>
+                      )}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
           {/* Stats Bar */}
           {(() => {
             const stats = [
@@ -708,31 +782,6 @@ export default function Portfolio({ navigateTo }) {
             </div>
           </div>
 
-          {/* Conquistas Section */}
-          {user?.conquistas && user.conquistas.length > 0 && (
-            <div style={{ marginBottom: '2rem' }}>
-              <h3 style={{ fontFamily: 'var(--font-mono)', fontSize: '0.85rem', color: 'var(--text-muted)', letterSpacing: '0.12em', marginBottom: '1rem', textTransform: 'uppercase', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                <Trophy size={16} style={{ color: '#ffb300' }} /> Conquistas e Competições
-              </h3>
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(300px, 1fr))', gap: '1rem' }}>
-                {user.conquistas.map(conquista => (
-                  <div key={conquista.id} style={{ background: 'var(--bg-card)', border: '1px solid var(--border-medium)', borderRadius: '12px', padding: '1rem', display: 'flex', gap: '1rem', alignItems: 'center' }}>
-                    {conquista.foto_url ? (
-                      <img src={getImgUrl(conquista.foto_url)} alt="Foto" style={{ width: '70px', height: '70px', objectFit: 'cover', borderRadius: '8px', border: '1px solid rgba(255,255,255,0.1)' }} />
-                    ) : (
-                      <div style={{ width: '70px', height: '70px', background: 'rgba(255,255,255,0.03)', borderRadius: '8px', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--text-muted)' }}>
-                        <Trophy size={24} />
-                      </div>
-                    )}
-                    <div style={{ flex: 1, minWidth: 0 }}>
-                      <h4 style={{ margin: 0, fontSize: '1rem', color: '#fff', fontWeight: 700, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{conquista.nome}</h4>
-                      {conquista.detalhe && <p style={{ margin: '0.25rem 0 0 0', fontSize: '0.8rem', color: '#a0a0b0', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>{conquista.detalhe}</p>}
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
 
           {/* Tabs Navigation */}
           <div style={{ display: 'flex', gap: '0.5rem', marginBottom: '1.5rem', flexWrap: 'wrap', borderBottom: '1px solid var(--border-light)', paddingBottom: '0.5rem' }}>
@@ -1132,6 +1181,80 @@ export default function Portfolio({ navigateTo }) {
           {/* ====== MAIN CONTENT ====== */}
           <div style={{ maxWidth: '1200px', margin: '0 auto', padding: '2rem 1.5rem' }}>
 
+            {/* Conquistas Slider Horizontal (Public) */}
+            {user?.conquistas && user.conquistas.length > 0 && (
+              <div style={{ marginBottom: '2.5rem' }}>
+                <h3 style={{ fontFamily: 'var(--font-mono)', fontSize: '0.85rem', color: 'var(--text-muted)', letterSpacing: '0.12em', marginBottom: '1rem', textTransform: 'uppercase', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                  <Trophy size={16} style={{ color: '#ffb300' }} /> Conquistas e Competições
+                </h3>
+                <div style={{
+                  display: 'flex',
+                  overflowX: 'auto',
+                  scrollSnapType: 'x mandatory',
+                  gap: '1rem',
+                  paddingBottom: '1rem',
+                  WebkitOverflowScrolling: 'touch',
+                  scrollbarWidth: 'none',
+                  msOverflowStyle: 'none'
+                }}>
+                  <style>{`.conquistas-slider-hide-scroll::-webkit-scrollbar { display: none; }`}</style>
+                  {user.conquistas.map(conquista => (
+                    <div key={conquista.id} className="conquistas-slider-hide-scroll" style={{
+                      flex: '0 0 auto',
+                      width: '280px',
+                      height: '180px',
+                      scrollSnapAlign: 'start',
+                      position: 'relative',
+                      borderRadius: '16px',
+                      overflow: 'hidden',
+                      background: 'var(--bg-element)',
+                      boxShadow: '0 4px 12px rgba(0,0,0,0.3)',
+                      border: '1px solid rgba(255,255,255,0.05)'
+                    }}>
+                      {/* Imagem de Fundo */}
+                      {conquista.foto_url ? (
+                        <div style={{
+                          position: 'absolute', inset: 0,
+                          backgroundImage: `url(${getImgUrl(conquista.foto_url)})`,
+                          backgroundSize: 'cover',
+                          backgroundPosition: 'center',
+                          filter: 'brightness(0.8)'
+                        }} />
+                      ) : (
+                        <div style={{
+                          position: 'absolute', inset: 0,
+                          background: 'linear-gradient(45deg, #1a1a2e, #16213e)',
+                          display: 'flex', alignItems: 'center', justifyContent: 'center'
+                        }}>
+                          <Trophy size={60} color="rgba(255,255,255,0.05)" />
+                        </div>
+                      )}
+                      
+                      {/* Overlay Escuro Inferior */}
+                      <div style={{
+                        position: 'absolute', inset: 0,
+                        background: 'linear-gradient(to top, rgba(0,0,0,0.95) 0%, rgba(0,0,0,0.4) 60%, transparent 100%)',
+                        display: 'flex', flexDirection: 'column', justifyContent: 'flex-end',
+                        padding: '1.25rem 1rem 1rem'
+                      }}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', marginBottom: '0.25rem' }}>
+                          <Trophy size={14} color="#ffb300" style={{ flexShrink: 0 }} />
+                          <h4 style={{ margin: 0, fontSize: '1.05rem', color: '#fff', fontWeight: 800, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                            {conquista.nome}
+                          </h4>
+                        </div>
+                        {conquista.detalhe && (
+                          <p style={{ margin: 0, fontSize: '0.8rem', color: 'rgba(255,255,255,0.7)', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>
+                            {conquista.detalhe}
+                          </p>
+                        )}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
             {/* Stats Bar */}
             {(() => {
               const stats = [
@@ -1214,32 +1337,6 @@ export default function Portfolio({ navigateTo }) {
                 </div>
               </div>
             </div>
-
-            {/* Conquistas Section (Public) */}
-            {user?.conquistas && user.conquistas.length > 0 && (
-              <div style={{ marginBottom: '2rem' }}>
-                <h3 style={{ fontFamily: 'var(--font-mono)', fontSize: '0.85rem', color: 'var(--text-muted)', letterSpacing: '0.12em', marginBottom: '1rem', textTransform: 'uppercase', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                  <Trophy size={16} style={{ color: '#ffb300' }} /> Conquistas e Competições
-                </h3>
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(300px, 1fr))', gap: '1rem' }}>
-                  {user.conquistas.map(conquista => (
-                    <div key={conquista.id} style={{ background: 'var(--bg-card)', border: '1px solid var(--border-medium)', borderRadius: '12px', padding: '1rem', display: 'flex', gap: '1rem', alignItems: 'center' }}>
-                      {conquista.foto_url ? (
-                        <img src={getImgUrl(conquista.foto_url)} alt="Foto" style={{ width: '70px', height: '70px', objectFit: 'cover', borderRadius: '8px', border: '1px solid rgba(255,255,255,0.1)' }} />
-                      ) : (
-                        <div style={{ width: '70px', height: '70px', background: 'rgba(255,255,255,0.03)', borderRadius: '8px', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--text-muted)' }}>
-                          <Trophy size={24} />
-                        </div>
-                      )}
-                      <div style={{ flex: 1, minWidth: 0 }}>
-                        <h4 style={{ margin: 0, fontSize: '1rem', color: '#fff', fontWeight: 700, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{conquista.nome}</h4>
-                        {conquista.detalhe && <p style={{ margin: '0.25rem 0 0 0', fontSize: '0.8rem', color: '#a0a0b0', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>{conquista.detalhe}</p>}
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            )}
 
             {/* Quick access cards */}
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: '1.5rem' }}>
