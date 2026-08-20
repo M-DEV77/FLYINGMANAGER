@@ -3,7 +3,7 @@ import { useAuth } from '../context/AuthContext';
 import { useModal } from '../context/ModalContext';
 import { getApiBaseUrl } from '../utils/apiConfig';
 import { getImgUrl } from '../utils/imageUrl';
-import { Settings, ArrowLeft } from 'lucide-react';
+import { Settings, ArrowLeft, Trophy, Trash2, Plus } from 'lucide-react';
 
 export default function ProfileEdit({ navigateTo }) {
   const { user, setUser, token } = useAuth();
@@ -23,6 +23,11 @@ export default function ProfileEdit({ navigateTo }) {
   const [profilePeso, setProfilePeso] = useState('');
   const [profileNacionalidade, setProfileNacionalidade] = useState('');
   const [profileUpdating, setProfileUpdating] = useState(false);
+
+  const [newConquistaNome, setNewConquistaNome] = useState('');
+  const [newConquistaDetalhe, setNewConquistaDetalhe] = useState('');
+  const [newConquistaFotoUrl, setNewConquistaFotoUrl] = useState('');
+  const [addingConquista, setAddingConquista] = useState(false);
 
   useEffect(() => {
     if (user) {
@@ -108,6 +113,63 @@ export default function ProfileEdit({ navigateTo }) {
     }
   };
 
+  const handleAddConquista = async (e) => {
+    e.preventDefault();
+    if (!newConquistaNome) {
+      return showAlert('ERRO', 'O nome da conquista é obrigatório.');
+    }
+    setAddingConquista(true);
+    try {
+      const res = await fetch(`${getApiBaseUrl()}/api/auth/conquistas`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`
+        },
+        body: JSON.stringify({
+          nome: newConquistaNome,
+          detalhe: newConquistaDetalhe,
+          foto_url: newConquistaFotoUrl
+        })
+      });
+      if (res.ok) {
+        const data = await res.json();
+        setUser({ ...user, conquistas: [...(user.conquistas || []), data.conquista] });
+        setNewConquistaNome('');
+        setNewConquistaDetalhe('');
+        setNewConquistaFotoUrl('');
+        showAlert('SUCESSO', 'Conquista adicionada!');
+      } else {
+        const err = await res.json();
+        showAlert('ERRO', err.error || 'Erro ao adicionar conquista.');
+      }
+    } catch (err) {
+      console.error(err);
+      showAlert('ERRO', 'Erro de conexão.');
+    } finally {
+      setAddingConquista(false);
+    }
+  };
+
+  const handleDeleteConquista = async (id) => {
+    if (!window.confirm('Tem certeza que deseja remover esta conquista?')) return;
+    try {
+      const res = await fetch(`${getApiBaseUrl()}/api/auth/conquistas/${id}`, {
+        method: 'DELETE',
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      if (res.ok) {
+        setUser({ ...user, conquistas: (user.conquistas || []).filter(c => c.id !== id) });
+        showAlert('SUCESSO', 'Conquista removida.');
+      } else {
+        showAlert('ERRO', 'Erro ao remover conquista.');
+      }
+    } catch (err) {
+      console.error(err);
+      showAlert('ERRO', 'Erro de conexão.');
+    }
+  };
+
   return (
     <div style={{ padding: '2rem 1.5rem', maxWidth: '850px', margin: '0 auto', fontFamily: 'var(--font-sans)' }}>
       <button onClick={() => navigateTo('#portfolio')} className="btn btn-secondary" style={{ marginBottom: '1.5rem', display: 'inline-flex', alignItems: 'center', gap: '0.5rem', background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.1)', color: '#ccc', borderRadius: '8px', padding: '0.5rem 1rem', cursor: 'pointer', transition: 'all 0.2s' }} onMouseOver={e => e.currentTarget.style.background = 'rgba(255,255,255,0.1)'} onMouseOut={e => e.currentTarget.style.background = 'rgba(255,255,255,0.05)'}>
@@ -131,7 +193,7 @@ export default function ProfileEdit({ navigateTo }) {
           <Settings size={22} style={{ color: 'var(--primary-color)' }} /> Editar Seu Perfil
         </h3>
 
-        <form onSubmit={handleUpdateProfile} className="grid grid-cols-2" style={{ gap: '1.5rem' }}>
+        <form id="profile-edit-form" onSubmit={handleUpdateProfile} className="grid grid-cols-2" style={{ gap: '1.5rem' }}>
           <div className="form-group" style={{ gridColumn: 'span 2' }}>
             <label className="form-label">Nome Completo</label>
             <input
@@ -288,8 +350,106 @@ export default function ProfileEdit({ navigateTo }) {
               style={{ resize: 'vertical' }}
             />
           </div>
+        </form>
+      </div>
 
-          <div style={{ gridColumn: 'span 2', display: 'flex', gap: '1rem', justifyContent: 'flex-end', marginTop: '1.5rem', borderTop: '1px solid var(--border-light)', paddingTop: '1.5rem' }}>
+      <div className="card" style={{ background: 'var(--bg-card)', border: '1px solid var(--border-medium)', borderRadius: '12px', padding: '2.5rem', boxShadow: 'var(--shadow-lg)', marginTop: '2rem' }}>
+        <h3 style={{
+          fontFamily: 'var(--font-mono)',
+          fontSize: '1.25rem',
+          color: 'var(--text-primary)',
+          marginBottom: '2rem',
+          letterSpacing: '0.02em',
+          textTransform: 'uppercase',
+          display: 'flex',
+          alignItems: 'center',
+          gap: '0.75rem',
+          borderBottom: '1px solid var(--border-light)',
+          paddingBottom: '1rem'
+        }}>
+          <Trophy size={22} style={{ color: '#ffb300' }} /> Conquistas e Competições
+        </h3>
+
+        {user?.conquistas && user.conquistas.length > 0 && (
+          <div style={{ marginBottom: '2.5rem', display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+            {user.conquistas.map(conquista => (
+              <div key={conquista.id} style={{ display: 'flex', gap: '1rem', background: 'rgba(255,255,255,0.03)', padding: '1rem', borderRadius: '12px', border: '1px solid rgba(255,255,255,0.05)', alignItems: 'center' }}>
+                {conquista.foto_url && (
+                  <img src={getImgUrl(conquista.foto_url)} alt="Foto" style={{ width: '60px', height: '60px', objectFit: 'cover', borderRadius: '8px' }} />
+                )}
+                <div style={{ flex: 1 }}>
+                  <h4 style={{ margin: 0, fontSize: '1.1rem', color: '#fff', fontWeight: 600 }}>{conquista.nome}</h4>
+                  {conquista.detalhe && <p style={{ margin: '0.25rem 0 0 0', fontSize: '0.9rem', color: '#a0a0b0' }}>{conquista.detalhe}</p>}
+                </div>
+                <button onClick={() => handleDeleteConquista(conquista.id)} className="btn btn-secondary" style={{ background: 'rgba(255, 59, 48, 0.1)', color: '#ff3b30', border: 'none', padding: '0.5rem', borderRadius: '8px' }}>
+                  <Trash2 size={18} />
+                </button>
+              </div>
+            ))}
+          </div>
+        )}
+
+        <form onSubmit={handleAddConquista} className="grid grid-cols-2" style={{ gap: '1.5rem', background: 'rgba(0,0,0,0.2)', padding: '1.5rem', borderRadius: '12px', border: '1px dashed var(--border-medium)' }}>
+          <div className="form-group" style={{ gridColumn: 'span 2' }}>
+            <label className="form-label">Adicionar Nova Conquista</label>
+            <input
+              type="text"
+              className="form-input"
+              value={newConquistaNome}
+              onChange={(e) => setNewConquistaNome(e.target.value)}
+              placeholder="Nome da competição ou título conquistado"
+              required
+            />
+          </div>
+          <div className="form-group" style={{ gridColumn: 'span 2' }}>
+            <label className="form-label">Detalhes (Opcional)</label>
+            <textarea
+              className="form-input"
+              value={newConquistaDetalhe}
+              onChange={(e) => setNewConquistaDetalhe(e.target.value)}
+              rows={2}
+              placeholder="Descreva a categoria, o ano ou outro detalhe relevante..."
+            />
+          </div>
+          <div className="form-group" style={{ gridColumn: 'span 2' }}>
+            <label className="form-label">Foto Comprovante / Título (URL)</label>
+            <div style={{ display: 'flex', gap: '0.75rem', alignItems: 'center', flexWrap: 'wrap' }}>
+              <input
+                type="file"
+                accept="image/*"
+                onChange={(e) => handleFileUpload(e, setNewConquistaFotoUrl)}
+                style={{ fontSize: '0.85rem' }}
+              />
+              <input
+                type="text"
+                className="form-input"
+                style={{ flex: 1, minWidth: '250px' }}
+                value={newConquistaFotoUrl}
+                onChange={(e) => setNewConquistaFotoUrl(e.target.value)}
+                placeholder="Ou insira URL da imagem"
+              />
+            </div>
+            {newConquistaFotoUrl && (
+              <div style={{ marginTop: '0.75rem', display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
+                <img src={getImgUrl(newConquistaFotoUrl)} alt="Preview" style={{ width: '40px', height: '40px', borderRadius: '8px', objectFit: 'cover' }} />
+              </div>
+            )}
+          </div>
+          <div style={{ gridColumn: 'span 2', display: 'flex', justifyContent: 'flex-end', marginTop: '0.5rem' }}>
+            <button
+              type="submit"
+              className="btn btn-primary"
+              disabled={addingConquista}
+              style={{ display: 'flex', gap: '0.5rem', alignItems: 'center', padding: '0.6rem 1.25rem' }}
+            >
+              <Plus size={18} /> {addingConquista ? 'Adicionando...' : 'Adicionar Conquista'}
+            </button>
+          </div>
+        </form>
+      </div>
+
+      <div style={{ display: 'flex', gap: '1rem', justifyContent: 'flex-end', marginTop: '2rem' }}>
+
             <button
               type="button"
               className="btn btn-secondary"
@@ -300,15 +460,15 @@ export default function ProfileEdit({ navigateTo }) {
               Cancelar
             </button>
             <button
-              type="submit"
+              type="button"
               className="btn btn-primary"
               disabled={profileUpdating}
               style={{ padding: '0.75rem 2rem', fontWeight: 'bold' }}
+              onClick={() => document.getElementById('profile-edit-form').dispatchEvent(new Event('submit', { cancelable: true, bubbles: true }))}
             >
               {profileUpdating ? 'Salvando...' : 'Salvar Alterações'}
             </button>
           </div>
-        </form>
       </div>
     </div>
   );

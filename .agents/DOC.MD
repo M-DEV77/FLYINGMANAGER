@@ -54,5 +54,5 @@ flowchart TD
 
 ## Arquivamento
 
-- Versão Atual da Aplicação: **v0.09**
-- Última Consolidação: 20/08/2026. Os logs de tarefas foram movidos para o `ARQUIVO.MD` após baterem o limite de 10 alterações (ciclo incluiu: correção de bugs críticos em métodos de classe Express, adição de persistência da galeria de fotos, múltiplos ajustes de responsividade em mobile e colapso do Header, correção do portal do painel de administração em telas pequenas, reversão de cores em inputs corrompidos, remoção de arquivos obsoletos e ajustes finais de ocultação de imagens no login para mobile).
+- Versão Atual da Aplicação: **v0.10**
+- Última Consolidação: 20/08/2026. Os logs de tarefas foram movidos para o `ARQUIVO.MD` após baterem o limite de 10 alterações (ciclo incluiu: correção de alinhamentos e tamanhos de fonte no mobile (tabs da home e portfolio), ajustes no header fixo para scroll no mobile, criação completa do modelo e API de `Conquistas` ligadas ao `Usuario`, interface de adição/remoção de conquistas no perfil e exibição no portfólio de dançarinos).

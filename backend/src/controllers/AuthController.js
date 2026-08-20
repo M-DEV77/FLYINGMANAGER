@@ -1,6 +1,6 @@
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
-const { Usuario, SolicitacaoCreator } = require('../models');
+const { Usuario, SolicitacaoCreator, Conquista } = require('../models');
 const { Op } = require('sequelize');
 
 const JWT_SECRET = process.env.JWT_SECRET || 'flyingmanager_secret_key_12345';
@@ -114,7 +114,8 @@ class AuthController {
   async getMe(req, res) {
     try {
       const user = await Usuario.findByPk(req.user.id, {
-        attributes: { exclude: ['senha_hash'] }
+        attributes: { exclude: ['senha_hash'] },
+        include: [{ model: Conquista, as: 'conquistas' }]
       });
       if (!user) {
         return res.status(404).json({ error: 'Usuário não encontrado.' });
@@ -369,6 +370,7 @@ class AuthController {
     try {
       const usuarios = await Usuario.findAll({
         attributes: { exclude: ['senha_hash'] },
+        include: [{ model: Conquista, as: 'conquistas' }],
         order: [['nome', 'ASC']]
       });
       return res.json(usuarios);
@@ -412,6 +414,49 @@ class AuthController {
     } catch (error) {
       console.error(error);
       return res.status(500).json({ error: 'Erro ao atualizar plano do usuário.' });
+    }
+  }
+  }
+
+  // --- CONQUISTAS ---
+  async addConquista(req, res) {
+    try {
+      const { nome, detalhe, foto_url } = req.body;
+      const usuario_id = req.user.id;
+
+      if (!nome) {
+        return res.status(400).json({ error: 'O nome da conquista é obrigatório.' });
+      }
+
+      const conquista = await Conquista.create({
+        usuario_id,
+        nome,
+        detalhe,
+        foto_url
+      });
+
+      return res.status(201).json({ message: 'Conquista adicionada com sucesso!', conquista });
+    } catch (error) {
+      console.error(error);
+      return res.status(500).json({ error: 'Erro ao adicionar conquista.' });
+    }
+  }
+
+  async deleteConquista(req, res) {
+    try {
+      const { id } = req.params;
+      const usuario_id = req.user.id;
+
+      const conquista = await Conquista.findOne({ where: { id, usuario_id } });
+      if (!conquista) {
+        return res.status(404).json({ error: 'Conquista não encontrada ou você não tem permissão.' });
+      }
+
+      await conquista.destroy();
+      return res.json({ message: 'Conquista removida com sucesso!' });
+    } catch (error) {
+      console.error(error);
+      return res.status(500).json({ error: 'Erro ao remover conquista.' });
     }
   }
 }

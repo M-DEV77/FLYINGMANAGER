@@ -13,13 +13,17 @@ const LigaPontuacao = require('./LigaPontuacao');
 const SolicitacaoParticipacao = require('./SolicitacaoParticipacao');
 const SolicitacaoCreator = require('./SolicitacaoCreator');
 const CampeonatoPermissao = require('./CampeonatoPermissao');
-const ActivityLog = require('./ActivityLog')(require('../config/database'));
-
+const ActivityLog = require('./ActivityLog')(sequelize);
+const Conquista = require('./Conquista')(sequelize);
 // Associations
 
 // Creator -> Campeonato
 Usuario.hasMany(Campeonato, { foreignKey: 'criador_id', as: 'campeonatosCriados' });
 Campeonato.belongsTo(Usuario, { foreignKey: 'criador_id', as: 'criador' });
+
+// Usuario -> Conquistas
+Usuario.hasMany(Conquista, { foreignKey: 'usuario_id', as: 'conquistas' });
+Conquista.belongsTo(Usuario, { foreignKey: 'usuario_id' });
 
 // Campeonato -> Permissões de Colaboradores (CampeonatoPermissao)
 Campeonato.hasMany(CampeonatoPermissao, { foreignKey: 'campeonato_id', as: 'permissoes' });
@@ -112,5 +116,6 @@ module.exports = {
   SolicitacaoParticipacao,
   SolicitacaoCreator,
   CampeonatoPermissao,
-  ActivityLog
+  ActivityLog,
+  Conquista
 };

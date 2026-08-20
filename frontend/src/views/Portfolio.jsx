@@ -1,4 +1,4 @@
-﻿import React, { useEffect, useState, useRef, useCallback } from 'react';
+import React, { useEffect, useState, useRef, useCallback } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { Plus, Calendar, MapPin, Award, LogOut, Edit, Trophy, Users, Send, Check, X, Clock, Star, Layers, Shield, Menu, ChevronLeft, ChevronRight, Image, Upload, Trash2, ZoomIn } from 'lucide-react';
 import { useModal } from '../context/ModalContext';
@@ -12,6 +12,7 @@ export default function Portfolio({ navigateTo }) {
   const [campeonatos, setCampeonatos] = useState([]);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [portfolioTab, setPortfolioTab] = useState('profile');
+  const [activeStatTab, setActiveStatTab] = useState(0);
   
 
   // Dancer-specific states
@@ -32,7 +33,7 @@ export default function Portfolio({ navigateTo }) {
   const [showCreateForm, setShowCreateForm] = useState(false);
 
   // League states moved to Leagues.jsx
-
+  const [activeProfileTab, setActiveProfileTab] = useState('bio');
   // Permission modal state
   const [showPermissionModal, setShowPermissionModal] = useState(false);
   const [creatorRequestMsg, setCreatorRequestMsg] = useState('');
@@ -380,16 +381,48 @@ export default function Portfolio({ navigateTo }) {
           }} />
 
           {/* Hero Content */}
-          <div style={{
+          <div className="portfolio-hero-outer" style={{
             position: 'relative', zIndex: 2,
             height: '100%',
             display: 'flex',
-            alignItems: 'flex-end',
-            padding: '0 2.5rem 2rem'
+            alignItems: 'center',
+            justifyContent: 'center',
+            padding: '0 1.5rem 2rem'
           }}>
-            <div style={{ display: 'flex', alignItems: 'flex-end', gap: '1.75rem', width: '100%' }}>
+            <div className="portfolio-hero-content" style={{
+              display: 'flex',
+              flexWrap: 'wrap',
+              gap: '1.5rem',
+              width: '100%',
+              justifyContent: 'center',
+              flexDirection: 'row',
+            }}>
+              {/* Force a style block that guarantees the layout */}
+              <style>{`
+                @media (max-width: 1200px) {
+                  .portfolio-hero-content {
+                    flex-direction: column !important;
+                    align-items: center !important;
+                    text-align: center !important;
+                  }
+                  .portfolio-hero-info {
+                    display: flex !important;
+                    flex-direction: column !important;
+                    align-items: center !important;
+                    width: 100% !important;
+                  }
+                  .portfolio-hero-badges, .portfolio-hero-details {
+                    justify-content: center !important;
+                    width: 100% !important;
+                  }
+                  .portfolio-hero-info h1 {
+                    text-align: center !important;
+                  }
+                }
+              `}</style>
+              
               {/* Avatar */}
-              <div style={{ position: 'relative', flexShrink: 0 }}>
+              <div style={{ position: 'relative', flexShrink: 0, display: 'flex', justifyContent: 'center' }}>
                 {user?.foto_url ? (
                   <img
                     src={getImgUrl(user.foto_url)}
@@ -425,8 +458,8 @@ export default function Portfolio({ navigateTo }) {
               </div>
 
               {/* Name + Info */}
-              <div style={{ flex: 1, minWidth: 0 }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', flexWrap: 'wrap', marginBottom: '0.35rem' }}>
+              <div className="portfolio-hero-info" style={{ flex: 1, minWidth: '280px' }}>
+                <div className="portfolio-hero-badges">
                   <h1 style={{
                     fontSize: 'clamp(1.75rem, 4vw, 2.5rem)',
                     fontWeight: '800',
@@ -450,7 +483,7 @@ export default function Portfolio({ navigateTo }) {
                     }}>✦ {user.plano_status}</span>
                   )}
                 </div>
-                <div style={{ display: 'flex', gap: '1.25rem', flexWrap: 'wrap', color: 'rgba(255,255,255,0.65)', fontSize: '0.85rem' }}>
+                <div className="portfolio-hero-details">
                   {(user?.nome_artistico && user?.nome) && (
                     <span>👤 {user.nome}</span>
                   )}
@@ -569,39 +602,48 @@ export default function Portfolio({ navigateTo }) {
         <div style={{ maxWidth: '1200px', margin: '0 auto', padding: '2rem 1.5rem' }}>
 
           {/* Stats Bar */}
-          <div style={{
-            display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))',
-            gap: '1rem',
-            marginBottom: '2rem'
-          }}>
-            {[
+          {(() => {
+            const stats = [
               { label: 'Campeonatos', value: campeonatos.length, icon: '🏆', color: 'var(--color-primary)' },
               { label: 'Convites', value: myInvites.length, icon: '📨', color: 'var(--color-info)' },
               { label: 'Fotos', value: allPhotos.length, icon: '📸', color: '#8b5cf6' },
               { label: 'Pendentes', value: pendingInvites.length, icon: '⏳', color: 'var(--color-danger)' },
-            ].map((stat, i) => (
-              <div key={i} style={{
-                background: 'var(--bg-card)',
-                border: '1px solid var(--border-medium)',
-                borderRadius: '12px',
-                padding: '1.25rem',
-                textAlign: 'center',
-                position: 'relative',
-                overflow: 'hidden'
-              }}>
-                <div style={{ position: 'absolute', top: 0, left: 0, right: 0, height: '2px', background: stat.color }} />
-                <div style={{ fontSize: '1.75rem', marginBottom: '0.25rem' }}>{stat.icon}</div>
-                <div style={{ fontSize: '1.75rem', fontWeight: '800', color: stat.color, lineHeight: 1 }}>{stat.value}</div>
-                <div style={{ fontSize: '0.7rem', color: 'var(--text-secondary)', marginTop: '0.25rem', fontWeight: '600', textTransform: 'uppercase', letterSpacing: '0.05em' }}>{stat.label}</div>
-              </div>
-            ))}
-          </div>
+            ];
+            return (
+              <>
+                <div className="portfolio-stats-tabs">
+                  {stats.map((stat, i) => (
+                    <button key={i} className={`stat-tab ${activeStatTab === i ? 'active' : ''}`} onClick={() => setActiveStatTab(i)}>
+                      {stat.icon}
+                    </button>
+                  ))}
+                </div>
+                <div className={`portfolio-stats-grid active-stat-${activeStatTab}`}>
+                  {stats.map((stat, i) => (
+                    <div key={i} className={`stat-card stat-${i}`} style={{
+                      background: 'var(--bg-card)',
+                      border: '1px solid var(--border-medium)',
+                      borderRadius: '12px',
+                      padding: '1.25rem',
+                      textAlign: 'center',
+                      position: 'relative',
+                      overflow: 'hidden'
+                    }}>
+                      <div style={{ position: 'absolute', top: 0, left: 0, right: 0, height: '2px', background: stat.color }} />
+                      <div style={{ fontSize: '1.75rem', marginBottom: '0.25rem' }}>{stat.icon}</div>
+                      <div style={{ fontSize: '1.75rem', fontWeight: '800', color: stat.color, lineHeight: 1 }}>{stat.value}</div>
+                      <div style={{ fontSize: '0.7rem', color: 'var(--text-secondary)', marginTop: '0.25rem', fontWeight: '600', textTransform: 'uppercase', letterSpacing: '0.05em' }}>{stat.label}</div>
+                    </div>
+                  ))}
+                </div>
+              </>
+            );
+          })()}
 
           {/* Profile Info Grid */}
           <div style={{
             display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))',
+            gridTemplateColumns: 'repeat(auto-fit, minmax(250px, 1fr))',
             gap: '1.5rem',
             marginBottom: '2rem'
           }}>
@@ -663,8 +705,35 @@ export default function Portfolio({ navigateTo }) {
                   </div>
                 ))}
               </div>
+              </div>
             </div>
           </div>
+
+          {/* Conquistas Section */}
+          {user?.conquistas && user.conquistas.length > 0 && (
+            <div style={{ marginBottom: '2rem' }}>
+              <h3 style={{ fontFamily: 'var(--font-mono)', fontSize: '0.85rem', color: 'var(--text-muted)', letterSpacing: '0.12em', marginBottom: '1rem', textTransform: 'uppercase', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                <Trophy size={16} style={{ color: '#ffb300' }} /> Conquistas e Competições
+              </h3>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(300px, 1fr))', gap: '1rem' }}>
+                {user.conquistas.map(conquista => (
+                  <div key={conquista.id} style={{ background: 'var(--bg-card)', border: '1px solid var(--border-medium)', borderRadius: '12px', padding: '1rem', display: 'flex', gap: '1rem', alignItems: 'center' }}>
+                    {conquista.foto_url ? (
+                      <img src={getImgUrl(conquista.foto_url)} alt="Foto" style={{ width: '70px', height: '70px', objectFit: 'cover', borderRadius: '8px', border: '1px solid rgba(255,255,255,0.1)' }} />
+                    ) : (
+                      <div style={{ width: '70px', height: '70px', background: 'rgba(255,255,255,0.03)', borderRadius: '8px', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--text-muted)' }}>
+                        <Trophy size={24} />
+                      </div>
+                    )}
+                    <div style={{ flex: 1, minWidth: 0 }}>
+                      <h4 style={{ margin: 0, fontSize: '1rem', color: '#fff', fontWeight: 700, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{conquista.nome}</h4>
+                      {conquista.detalhe && <p style={{ margin: '0.25rem 0 0 0', fontSize: '0.8rem', color: '#a0a0b0', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>{conquista.detalhe}</p>}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
 
           {/* Tabs Navigation */}
           <div style={{ display: 'flex', gap: '0.5rem', marginBottom: '1.5rem', flexWrap: 'wrap', borderBottom: '1px solid var(--border-light)', paddingBottom: '0.5rem' }}>
@@ -907,14 +976,15 @@ export default function Portfolio({ navigateTo }) {
               background: 'linear-gradient(to bottom, rgba(0,0,0,0.1) 0%, rgba(0,0,0,0.6) 60%, rgba(0,0,0,0.95) 100%)'
             }} />
 
-            <div style={{
+            <div className="portfolio-hero-outer" style={{
               position: 'relative', zIndex: 2,
               height: '100%',
               display: 'flex',
               alignItems: 'flex-end',
-              padding: '0 2.5rem 2rem'
+              padding: '0 2.5rem 2rem',
+              flexWrap: 'wrap'
             }}>
-              <div style={{ display: 'flex', alignItems: 'flex-end', gap: '1.75rem', width: '100%' }}>
+              <div className="portfolio-hero-content">
                 <div style={{ position: 'relative', flexShrink: 0 }}>
                   {user?.foto_url ? (
                     <img
@@ -946,8 +1016,8 @@ export default function Portfolio({ navigateTo }) {
                   }} />
                 </div>
 
-                <div style={{ flex: 1, minWidth: 0 }}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', flexWrap: 'wrap', marginBottom: '0.35rem' }}>
+                <div className="portfolio-hero-info">
+                  <div className="portfolio-hero-badges">
                     <h1 style={{
                       fontSize: 'clamp(1.6rem, 4vw, 2.3rem)',
                       fontWeight: '800',
@@ -971,7 +1041,7 @@ export default function Portfolio({ navigateTo }) {
                       }}>✦ {user.plano_status}</span>
                     )}
                   </div>
-                  <div style={{ display: 'flex', gap: '1.25rem', flexWrap: 'wrap', color: 'rgba(255,255,255,0.65)', fontSize: '0.85rem' }}>
+                  <div className="portfolio-hero-details">
                     {user?.email && <span>✉️ {user.email}</span>}
                     {user?.nacionalidade && <span>🌎 {user.nacionalidade}</span>}
                     {user?.telefone && <span>📞 {user.telefone}</span>}
@@ -1064,33 +1134,47 @@ export default function Portfolio({ navigateTo }) {
           <div style={{ maxWidth: '1200px', margin: '0 auto', padding: '2rem 1.5rem' }}>
 
             {/* Stats Bar */}
-            <div style={{
-              display: 'grid',
-              gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))',
-              gap: '1rem', marginBottom: '2rem'
-            }}>
-              {[
+            {(() => {
+              const stats = [
                 { label: 'Campeonatos', value: campeonatos.length, icon: '🏆', color: 'var(--color-primary)' },
                 { label: 'Fotos', value: allPhotos.length, icon: '📸', color: 'var(--color-accent-purple)' },
                 { label: 'Chaveamento Máx.', value: user?.plano_max_chaveamento || 4, icon: '📊', color: 'var(--color-info)' },
-              ].map((stat, i) => (
-                <div key={i} style={{
-                  background: 'var(--bg-card)', border: '1px solid var(--border-medium)',
-                  borderRadius: '12px', padding: '1.25rem', textAlign: 'center',
-                  position: 'relative', overflow: 'hidden'
-                }}>
-                  <div style={{ position: 'absolute', top: 0, left: 0, right: 0, height: '2px', background: stat.color }} />
-                  <div style={{ fontSize: '1.75rem', marginBottom: '0.25rem' }}>{stat.icon}</div>
-                  <div style={{ fontSize: '1.75rem', fontWeight: '800', color: stat.color, lineHeight: 1 }}>{stat.value}</div>
-                  <div style={{ fontSize: '0.7rem', color: 'var(--text-secondary)', marginTop: '0.25rem', fontWeight: '600', textTransform: 'uppercase', letterSpacing: '0.05em' }}>{stat.label}</div>
-                </div>
-              ))}
-            </div>
+              ];
+              return (
+                <>
+                  <div className="portfolio-stats-tabs">
+                    {stats.map((stat, i) => (
+                      <button key={i} className={`stat-tab ${activeStatTab === i ? 'active' : ''}`} onClick={() => setActiveStatTab(i)}>
+                        {stat.icon}
+                      </button>
+                    ))}
+                  </div>
+                  <div className={`portfolio-stats-grid active-stat-${activeStatTab}`}>
+                    {stats.map((stat, i) => (
+                      <div key={i} className={`stat-card stat-${i}`} style={{
+                        background: 'var(--bg-card)',
+                        border: '1px solid var(--border-medium)',
+                        borderRadius: '12px',
+                        padding: '1.25rem',
+                        textAlign: 'center',
+                        position: 'relative',
+                        overflow: 'hidden'
+                      }}>
+                        <div style={{ position: 'absolute', top: 0, left: 0, right: 0, height: '2px', background: stat.color }} />
+                        <div style={{ fontSize: '1.75rem', marginBottom: '0.25rem' }}>{stat.icon}</div>
+                        <div style={{ fontSize: '1.75rem', fontWeight: '800', color: stat.color, lineHeight: 1 }}>{stat.value}</div>
+                        <div style={{ fontSize: '0.7rem', color: 'var(--text-secondary)', marginTop: '0.25rem', fontWeight: '600', textTransform: 'uppercase', letterSpacing: '0.05em' }}>{stat.label}</div>
+                      </div>
+                    ))}
+                  </div>
+                </>
+              );
+            })()}
 
             {/* Profile Info Grid */}
             <div style={{
               display: 'grid',
-              gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))',
+              gridTemplateColumns: 'repeat(auto-fit, minmax(250px, 1fr))',
               gap: '1.5rem', marginBottom: '2rem'
             }}>
               <div style={{ background: 'var(--bg-card)', border: '1px solid var(--border-medium)', borderRadius: '12px', padding: '1.5rem' }}>
@@ -1129,8 +1213,35 @@ export default function Portfolio({ navigateTo }) {
                     </div>
                   ))}
                 </div>
+                </div>
               </div>
             </div>
+
+            {/* Conquistas Section (Public) */}
+            {profileUser?.conquistas && profileUser.conquistas.length > 0 && (
+              <div style={{ marginBottom: '2rem' }}>
+                <h3 style={{ fontFamily: 'var(--font-mono)', fontSize: '0.85rem', color: 'var(--text-muted)', letterSpacing: '0.12em', marginBottom: '1rem', textTransform: 'uppercase', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                  <Trophy size={16} style={{ color: '#ffb300' }} /> Conquistas e Competições
+                </h3>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(300px, 1fr))', gap: '1rem' }}>
+                  {profileUser.conquistas.map(conquista => (
+                    <div key={conquista.id} style={{ background: 'var(--bg-card)', border: '1px solid var(--border-medium)', borderRadius: '12px', padding: '1rem', display: 'flex', gap: '1rem', alignItems: 'center' }}>
+                      {conquista.foto_url ? (
+                        <img src={getImgUrl(conquista.foto_url)} alt="Foto" style={{ width: '70px', height: '70px', objectFit: 'cover', borderRadius: '8px', border: '1px solid rgba(255,255,255,0.1)' }} />
+                      ) : (
+                        <div style={{ width: '70px', height: '70px', background: 'rgba(255,255,255,0.03)', borderRadius: '8px', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--text-muted)' }}>
+                          <Trophy size={24} />
+                        </div>
+                      )}
+                      <div style={{ flex: 1, minWidth: 0 }}>
+                        <h4 style={{ margin: 0, fontSize: '1rem', color: '#fff', fontWeight: 700, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{conquista.nome}</h4>
+                        {conquista.detalhe && <p style={{ margin: '0.25rem 0 0 0', fontSize: '0.8rem', color: '#a0a0b0', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>{conquista.detalhe}</p>}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
 
             {/* Quick access cards */}
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: '1.5rem' }}>

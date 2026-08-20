@@ -70,7 +70,6 @@
 
 body {
   min-height: 100vh;
-  overflow-x: hidden;
   background-color: var(--bg-primary);
 }
 
@@ -815,5 +814,104 @@ input[type="range"]::-moz-range-thumb {
 @media (max-width: 480px) {
   .fm-page-title {
     display: none;
+  }
+}
+
+/* Portfolio Hero Layout */
+.portfolio-hero-content {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 1.75rem;
+  width: 100%;
+}
+
+.portfolio-hero-info {
+  flex: 1;
+  min-width: 280px;
+}
+
+.portfolio-hero-badges {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+  margin-bottom: 0.35rem;
+}
+
+.portfolio-hero-details {
+  display: flex;
+  gap: 1.25rem;
+  flex-wrap: wrap;
+  color: rgba(255, 255, 255, 0.65);
+  font-size: 0.85rem;
+}
+
+/* Portfolio Stats Tabs (Mobile) */
+.portfolio-stats-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 1rem;
+  margin-bottom: 2rem;
+}
+
+.portfolio-stats-tabs {
+  display: none;
+}
+
+@media (max-width: 768px) {
+  .portfolio-stats-grid {
+    display: block !important;
+    margin-bottom: 1.5rem;
+  }
+  .portfolio-stats-tabs {
+    display: flex !important;
+    justify-content: center;
+    gap: 0.75rem;
+    margin-bottom: 1.5rem;
+  }
+  .portfolio-stats-tabs .stat-tab {
+    width: 52px;
+    height: 52px;
+    border-radius: 12px;
+    border: 1px solid rgba(255,255,255,0.08);
+    background-color: var(--bg-card);
+    font-size: 1.5rem;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .portfolio-stats-tabs .stat-tab.active {
+    background-color: rgba(255, 179, 0, 0.15);
+    border: 2px solid;
+  }
+  
+  .portfolio-stats-grid .stat-card {
+    display: none !important;
+  }
+  .portfolio-stats-grid.active-stat-0 .stat-0,
+  .portfolio-stats-grid.active-stat-1 .stat-1,
+  .portfolio-stats-grid.active-stat-2 .stat-2,
+  .portfolio-stats-grid.active-stat-3 .stat-3 {
+    display: block !important;
+    animation: fadeIn 0.3s ease;
+  }
+}
+
+@media (max-width: 1200px) {
+  .portfolio-hero-content {
+    flex-direction: column !important;
+    align-items: center !important;
+    text-align: center !important;
+    gap: 1.25rem !important;
+  }
+  .portfolio-hero-badges {
+    justify-content: center !important;
+  }
+  .portfolio-hero-details {
+    justify-content: center !important;
   }
 }

@@ -48,6 +48,8 @@ router.post('/auth/register', AuthController.register);
 router.post('/auth/login', AuthController.login);
 router.get('/auth/me', auth, AuthController.getMe);
 router.put('/auth/profile', auth, AuthController.updateProfile);
+router.post('/auth/conquistas', auth, AuthController.addConquista);
+router.delete('/auth/conquistas/:id', auth, AuthController.deleteConquista);
 router.get('/users/dancers', auth, AuthController.listDancers);
 router.get('/users/all', auth, AuthController.listPublicUsers);
 

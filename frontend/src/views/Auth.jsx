@@ -15,7 +15,7 @@ export default function Auth({ onAuthSuccess }) {
   const [endereco, setEndereco] = useState('');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
-
+  const [activeStep, setActiveStep] = useState(1);
   const { login, register } = useAuth();
 
   const handleSubmit = async (e) => {
@@ -51,36 +51,23 @@ export default function Auth({ onAuthSuccess }) {
     <div style={{ minHeight: '100vh', backgroundColor: '#0a0a0c', color: '#ffffff', scrollBehavior: 'smooth' }}>
       
       {/* 🟢 TOP NAV BAR */}
-      <header style={{
-        position: 'sticky',
-        top: 0,
-        zIndex: 100,
-        backgroundColor: 'rgba(10, 10, 12, 0.85)',
-        backdropFilter: 'blur(12px)',
-        borderBottom: '1px solid rgba(255, 255, 255, 0.08)',
-        padding: '1rem 2rem',
-        display: 'flex',
-        justifyContent: 'space-between',
-        alignItems: 'center'
-      }}>
+      <header className="auth-header">
         <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
           <Trophy size={28} color="var(--color-primary)" />
           <span style={{ fontFamily: 'var(--font-mono, monospace)', fontWeight: '800', fontSize: '1.4rem', letterSpacing: '0.08em', color: '#ffffff' }}>
             FLYING<span style={{ color: 'var(--color-primary)' }}>MANAGER</span>
           </span>
         </div>
-        <div style={{ display: 'flex', gap: '1rem' }}>
+        <div className="auth-header-buttons">
           <button
             onClick={() => scrollToSection('passo-a-passo')}
-            className="btn btn-secondary"
-            style={{ padding: '0.5rem 1rem', fontSize: '0.85rem' }}
+            className="btn btn-secondary auth-btn-header"
           >
             Como Funciona
           </button>
           <button
             onClick={() => scrollToSection('login-form')}
-            className="btn btn-primary"
-            style={{ padding: '0.5rem 1.25rem', fontSize: '0.85rem', fontWeight: '700' }}
+            className="btn btn-primary auth-btn-header"
           >
             Entrar / Cadastrar
           </button>
@@ -97,57 +84,28 @@ export default function Auth({ onAuthSuccess }) {
         flexDirection: 'column',
         alignItems: 'center'
       }}>
-        <div style={{
-          display: 'inline-flex',
-          alignItems: 'center',
-          gap: '0.5rem',
-          backgroundColor: 'rgba(255, 179, 0, 0.12)',
-          border: '1px solid rgba(255, 179, 0, 0.3)',
-          color: 'var(--color-primary)',
-          padding: '0.4rem 1rem',
-          borderRadius: '20px',
-          fontSize: '0.85rem',
-          fontWeight: '600',
-          marginBottom: '1.5rem'
-        }}>
+        <div className="auth-hero-badge">
           <Sparkles size={16} /> Plataforma 100% em Tempo Real para Batalhas de Dança
         </div>
 
-        <h1 style={{
-          fontSize: 'clamp(2.2rem, 5vw, 3.8rem)',
-          fontWeight: '900',
-          lineHeight: '1.15',
-          maxWidth: '900px',
-          marginBottom: '1.5rem',
-          background: 'linear-gradient(135deg, #ffffff 0%, #a0a0b0 100%)',
-          WebkitBackgroundClip: 'text',
-          WebkitTextFillColor: 'transparent'
-        }}>
+        <h1 className="auth-hero-title">
           Gerencie Seus Campeonatos e Ligas com Precisão e Telão ao Vivo
         </h1>
 
-        <p style={{
-          fontSize: '1.15rem',
-          color: '#a0a0b0',
-          maxWidth: '750px',
-          lineHeight: '1.6',
-          marginBottom: '2.5rem'
-        }}>
+        <p className="auth-hero-subtitle">
           Do onboarding por QR Code à votação móvel dos jurados via Wi-Fi, cronômetro dinâmico e relatórios financeiros completos com patrocínios Master.
         </p>
 
         <div style={{ display: 'flex', gap: '1rem', flexWrap: 'wrap', justifyContent: 'center' }}>
           <button
             onClick={() => scrollToSection('passo-a-passo')}
-            className="btn btn-primary"
-            style={{ padding: '0.85rem 2rem', fontSize: '1rem', fontWeight: '700', display: 'inline-flex', alignItems: 'center', gap: '0.5rem' }}
+            className="btn btn-primary auth-btn-hero"
           >
             Ver Passo a Passo <ArrowDown size={18} />
           </button>
           <button
             onClick={() => scrollToSection('login-form')}
-            className="btn btn-secondary"
-            style={{ padding: '0.85rem 2rem', fontSize: '1rem', fontWeight: '600' }}
+            className="btn btn-secondary auth-btn-hero"
           >
             Acessar Formulário de Login
           </button>
@@ -202,10 +160,17 @@ export default function Auth({ onAuthSuccess }) {
             </p>
           </div>
 
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(250px, 1fr))', gap: '2rem' }}>
+          <div className="auth-steps-tabs">
+            <button className={`step-tab ${activeStep === 1 ? 'active' : ''}`} onClick={() => setActiveStep(1)}>01</button>
+            <button className={`step-tab ${activeStep === 2 ? 'active' : ''}`} onClick={() => setActiveStep(2)}>02</button>
+            <button className={`step-tab ${activeStep === 3 ? 'active' : ''}`} onClick={() => setActiveStep(3)}>03</button>
+            <button className={`step-tab ${activeStep === 4 ? 'active' : ''}`} onClick={() => setActiveStep(4)}>04</button>
+          </div>
+
+          <div className={`auth-steps-grid active-step-${activeStep}`}>
             
             {/* Passo 1 */}
-            <div style={{
+            <div className="step-card step-1" style={{
               backgroundColor: '#1a1a22',
               border: '1px solid rgba(255,255,255,0.08)',
               borderRadius: '14px',
@@ -236,7 +201,7 @@ export default function Auth({ onAuthSuccess }) {
             </div>
 
             {/* Passo 2 */}
-            <div style={{
+            <div className="step-card step-2" style={{
               backgroundColor: '#1a1a22',
               border: '1px solid rgba(255,255,255,0.08)',
               borderRadius: '14px',
@@ -267,7 +232,7 @@ export default function Auth({ onAuthSuccess }) {
             </div>
 
             {/* Passo 3 */}
-            <div style={{
+            <div className="step-card step-3" style={{
               backgroundColor: '#1a1a22',
               border: '1px solid rgba(255,255,255,0.08)',
               borderRadius: '14px',
@@ -298,7 +263,7 @@ export default function Auth({ onAuthSuccess }) {
             </div>
 
             {/* Passo 4 */}
-            <div style={{
+            <div className="step-card step-4" style={{
               backgroundColor: '#1a1a22',
               border: '1px solid rgba(255,255,255,0.08)',
               borderRadius: '14px',
