@@ -25,6 +25,7 @@ export default function Portfolio({ navigateTo }) {
   const [sliderIndex, setSliderIndex] = useState(0);
   const [galleryPhotos, setGalleryPhotos] = useState([]);
   const [lightboxPhoto, setLightboxPhoto] = useState(null);
+  const [conquistaModal, setConquistaModal] = useState(null);
   const [uploadingPhoto, setUploadingPhoto] = useState(false);
   const sliderRef = useRef(null);
 
@@ -626,7 +627,7 @@ export default function Portfolio({ navigateTo }) {
                   .conquistas-slider-scroll::-webkit-scrollbar-thumb:hover { background: rgba(255,255,255,0.4); }
                 `}</style>
                 {user.conquistas.map(conquista => (
-                  <div key={conquista.id} className="conquistas-slider-scroll" style={{
+                  <div key={conquista.id} className="conquistas-slider-scroll" onClick={() => setConquistaModal(conquista)} style={{
                     flex: '0 0 auto',
                     width: '280px',
                     height: '180px',
@@ -636,7 +637,8 @@ export default function Portfolio({ navigateTo }) {
                     overflow: 'hidden',
                     background: 'var(--bg-element)',
                     boxShadow: '0 4px 12px rgba(0,0,0,0.3)',
-                    border: '1px solid rgba(255,255,255,0.05)'
+                    border: '1px solid rgba(255,255,255,0.05)',
+                    cursor: 'zoom-in'
                   }}>
                     {/* Imagem de Fundo */}
                     {conquista.foto_url ? (
@@ -951,6 +953,77 @@ export default function Portfolio({ navigateTo }) {
 
         </div>{/* end main content */}
 
+        {/* ====== MODAL DETALHE CONQUISTA ====== */}
+        {conquistaModal && (
+          <div onClick={() => setConquistaModal(null)} style={{
+            position: 'fixed', inset: 0, zIndex: 9998,
+            background: 'rgba(0,0,0,0.85)',
+            backdropFilter: 'blur(8px)',
+            display: 'flex', alignItems: 'center', justifyContent: 'center',
+            padding: '1rem', cursor: 'zoom-out'
+          }}>
+            <div onClick={e => e.stopPropagation()} style={{
+              background: 'var(--bg-card)',
+              borderRadius: '20px',
+              border: '1px solid rgba(255,255,255,0.1)',
+              boxShadow: '0 30px 80px rgba(0,0,0,0.7)',
+              maxWidth: '520px',
+              width: '100%',
+              overflow: 'hidden',
+              cursor: 'default',
+              animation: 'fadeInUp 0.25s ease'
+            }}>
+              <style>{`@keyframes fadeInUp { from { opacity:0; transform:translateY(20px); } to { opacity:1; transform:translateY(0); } }`}</style>
+              {conquistaModal.foto_url ? (
+                <div style={{
+                  width: '100%', height: '260px',
+                  backgroundImage: `url(${getImgUrl(conquistaModal.foto_url)})`,
+                  backgroundSize: 'cover', backgroundPosition: 'center',
+                  position: 'relative'
+                }}>
+                  <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(to top, rgba(0,0,0,0.6) 0%, transparent 60%)' }} />
+                </div>
+              ) : (
+                <div style={{
+                  width: '100%', height: '180px',
+                  background: 'linear-gradient(135deg, #1a1a2e 0%, #16213e 100%)',
+                  display: 'flex', alignItems: 'center', justifyContent: 'center'
+                }}>
+                  <Trophy size={80} color="rgba(255,179,0,0.15)" />
+                </div>
+              )}
+              <div style={{ padding: '1.5rem 1.75rem 2rem' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', marginBottom: '0.75rem' }}>
+                  <Trophy size={20} color="#ffb300" />
+                  <h2 style={{ margin: 0, fontSize: '1.4rem', fontWeight: 800, color: '#fff', lineHeight: 1.2 }}>
+                    {conquistaModal.nome}
+                  </h2>
+                </div>
+                {conquistaModal.detalhe && (
+                  <p style={{ margin: 0, fontSize: '1rem', color: 'rgba(255,255,255,0.72)', lineHeight: 1.7 }}>
+                    {conquistaModal.detalhe}
+                  </p>
+                )}
+                <button onClick={() => setConquistaModal(null)} style={{
+                  marginTop: '1.5rem',
+                  background: 'rgba(255,255,255,0.07)',
+                  border: '1px solid rgba(255,255,255,0.12)',
+                  color: '#fff', borderRadius: '10px',
+                  padding: '0.6rem 1.4rem',
+                  cursor: 'pointer', fontSize: '0.9rem', fontWeight: 600
+                }}>Fechar</button>
+              </div>
+            </div>
+            <button onClick={() => setConquistaModal(null)} style={{
+              position: 'fixed', top: '1.5rem', right: '1.5rem',
+              background: 'rgba(255,255,255,0.1)', border: '1px solid rgba(255,255,255,0.2)',
+              color: '#fff', borderRadius: '50%', width: '44px', height: '44px',
+              fontSize: '1.25rem', cursor: 'pointer', display: 'flex',
+              alignItems: 'center', justifyContent: 'center'
+            }}>×</button>
+          </div>
+        )}
+
         {/* ====== LIGHTBOX ====== */}
         {lightboxPhoto && (
           <div onClick={() => setLightboxPhoto(null)} style={{ position: 'fixed', inset: 0, zIndex: 9999, background: 'rgba(0,0,0,0.92)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '1rem', cursor: 'zoom-out' }}>
@@ -1213,7 +1286,7 @@ export default function Portfolio({ navigateTo }) {
                     .conquistas-slider-scroll::-webkit-scrollbar-thumb:hover { background: rgba(255,255,255,0.4); }
                   `}</style>
                   {user.conquistas.map(conquista => (
-                    <div key={conquista.id} className="conquistas-slider-scroll" style={{
+                    <div key={conquista.id} className="conquistas-slider-scroll" onClick={() => setConquistaModal(conquista)} style={{
                       flex: '0 0 auto',
                       width: '280px',
                       height: '180px',
@@ -1223,7 +1296,8 @@ export default function Portfolio({ navigateTo }) {
                       overflow: 'hidden',
                       background: 'var(--bg-element)',
                       boxShadow: '0 4px 12px rgba(0,0,0,0.3)',
-                      border: '1px solid rgba(255,255,255,0.05)'
+                      border: '1px solid rgba(255,255,255,0.05)',
+                      cursor: 'zoom-in'
                     }}>
                       {/* Imagem de Fundo */}
                       {conquista.foto_url ? (
@@ -1376,6 +1450,76 @@ export default function Portfolio({ navigateTo }) {
               </button>
             </div>
           </div>
+
+          {/* ====== MODAL DETALHE CONQUISTA ====== */}
+          {conquistaModal && (
+            <div onClick={() => setConquistaModal(null)} style={{
+              position: 'fixed', inset: 0, zIndex: 9998,
+              background: 'rgba(0,0,0,0.85)',
+              backdropFilter: 'blur(8px)',
+              display: 'flex', alignItems: 'center', justifyContent: 'center',
+              padding: '1rem', cursor: 'zoom-out'
+            }}>
+              <div onClick={e => e.stopPropagation()} style={{
+                background: 'var(--bg-card)',
+                borderRadius: '20px',
+                border: '1px solid rgba(255,255,255,0.1)',
+                boxShadow: '0 30px 80px rgba(0,0,0,0.7)',
+                maxWidth: '520px',
+                width: '100%',
+                overflow: 'hidden',
+                cursor: 'default',
+                animation: 'fadeInUp 0.25s ease'
+              }}>
+                {conquistaModal.foto_url ? (
+                  <div style={{
+                    width: '100%', height: '260px',
+                    backgroundImage: `url(${getImgUrl(conquistaModal.foto_url)})`,
+                    backgroundSize: 'cover', backgroundPosition: 'center',
+                    position: 'relative'
+                  }}>
+                    <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(to top, rgba(0,0,0,0.6) 0%, transparent 60%)' }} />
+                  </div>
+                ) : (
+                  <div style={{
+                    width: '100%', height: '180px',
+                    background: 'linear-gradient(135deg, #1a1a2e 0%, #16213e 100%)',
+                    display: 'flex', alignItems: 'center', justifyContent: 'center'
+                  }}>
+                    <Trophy size={80} color="rgba(255,179,0,0.15)" />
+                  </div>
+                )}
+                <div style={{ padding: '1.5rem 1.75rem 2rem' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', marginBottom: '0.75rem' }}>
+                    <Trophy size={20} color="#ffb300" />
+                    <h2 style={{ margin: 0, fontSize: '1.4rem', fontWeight: 800, color: '#fff', lineHeight: 1.2 }}>
+                      {conquistaModal.nome}
+                    </h2>
+                  </div>
+                  {conquistaModal.detalhe && (
+                    <p style={{ margin: 0, fontSize: '1rem', color: 'rgba(255,255,255,0.72)', lineHeight: 1.7 }}>
+                      {conquistaModal.detalhe}
+                    </p>
+                  )}
+                  <button onClick={() => setConquistaModal(null)} style={{
+                    marginTop: '1.5rem',
+                    background: 'rgba(255,255,255,0.07)',
+                    border: '1px solid rgba(255,255,255,0.12)',
+                    color: '#fff', borderRadius: '10px',
+                    padding: '0.6rem 1.4rem',
+                    cursor: 'pointer', fontSize: '0.9rem', fontWeight: 600
+                  }}>Fechar</button>
+                </div>
+              </div>
+              <button onClick={() => setConquistaModal(null)} style={{
+                position: 'fixed', top: '1.5rem', right: '1.5rem',
+                background: 'rgba(255,255,255,0.1)', border: '1px solid rgba(255,255,255,0.2)',
+                color: '#fff', borderRadius: '50%', width: '44px', height: '44px',
+                fontSize: '1.25rem', cursor: 'pointer', display: 'flex',
+                alignItems: 'center', justifyContent: 'center'
+              }}>×</button>
+            </div>
+          )}
 
           {/* ====== LIGHTBOX ====== */}
           {lightboxPhoto && (
