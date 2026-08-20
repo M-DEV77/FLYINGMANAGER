@@ -1216,13 +1216,13 @@ export default function Portfolio({ navigateTo }) {
             </div>
 
             {/* Conquistas Section (Public) */}
-            {profileUser?.conquistas && profileUser.conquistas.length > 0 && (
+            {user?.conquistas && user.conquistas.length > 0 && (
               <div style={{ marginBottom: '2rem' }}>
                 <h3 style={{ fontFamily: 'var(--font-mono)', fontSize: '0.85rem', color: 'var(--text-muted)', letterSpacing: '0.12em', marginBottom: '1rem', textTransform: 'uppercase', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
                   <Trophy size={16} style={{ color: '#ffb300' }} /> Conquistas e Competições
                 </h3>
                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(300px, 1fr))', gap: '1rem' }}>
-                  {profileUser.conquistas.map(conquista => (
+                  {user.conquistas.map(conquista => (
                     <div key={conquista.id} style={{ background: 'var(--bg-card)', border: '1px solid var(--border-medium)', borderRadius: '12px', padding: '1rem', display: 'flex', gap: '1rem', alignItems: 'center' }}>
                       {conquista.foto_url ? (
                         <img src={getImgUrl(conquista.foto_url)} alt="Foto" style={{ width: '70px', height: '70px', objectFit: 'cover', borderRadius: '8px', border: '1px solid rgba(255,255,255,0.1)' }} />

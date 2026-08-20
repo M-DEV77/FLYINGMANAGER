@@ -1,0 +1,1 @@
+[01] - [20-08-2026 10:10] FlyingManager - "Correção de erro de sintaxe e quebra de renderização no React: removidas tags `</div>` excedentes/órfãs que foram deixadas acidentalmente nas seções finais do `ProfileEdit.jsx` e nos blocos da aba de administrador do `Portfolio.jsx`."
