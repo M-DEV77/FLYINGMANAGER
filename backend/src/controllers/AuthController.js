@@ -132,7 +132,9 @@ class AuthController {
   async updateProfile(req, res) {
     try {
       const { nome, senha, foto_url, telefone, endereco, apelido, nome_artistico, crew_grupo, idade, resumo_artistico, altura, peso, nacionalidade, galeria_fotos } = req.body;
-      const user = await Usuario.findByPk(req.user.id);
+      const user = await Usuario.findByPk(req.user.id, {
+        include: [{ model: Conquista, as: 'conquistas' }]
+      });
       if (!user) {
         return res.status(404).json({ error: 'Usuário não encontrado.' });
       }
