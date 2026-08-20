@@ -603,7 +603,7 @@ export default function Portfolio({ navigateTo }) {
 
           {/* Conquistas Slider Horizontal */}
           {user?.conquistas && user.conquistas.length > 0 && (
-            <div style={{ marginBottom: '2.5rem' }}>
+            <div style={{ marginBottom: '2.5rem', width: '100%', minWidth: 0 }}>
               <h3 style={{ fontFamily: 'var(--font-mono)', fontSize: '0.85rem', color: 'var(--text-muted)', letterSpacing: '0.12em', marginBottom: '1rem', textTransform: 'uppercase', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
                 <Trophy size={16} style={{ color: '#ffb300' }} /> Conquistas e Competições
               </h3>
@@ -615,7 +615,9 @@ export default function Portfolio({ navigateTo }) {
                 paddingBottom: '1rem',
                 WebkitOverflowScrolling: 'touch',
                 scrollbarWidth: 'none',
-                msOverflowStyle: 'none'
+                msOverflowStyle: 'none',
+                width: '100%',
+                minWidth: 0
               }}>
                 <style>{`.conquistas-slider-hide-scroll::-webkit-scrollbar { display: none; }`}</style>
                 {user.conquistas.map(conquista => (
@@ -1183,7 +1185,7 @@ export default function Portfolio({ navigateTo }) {
 
             {/* Conquistas Slider Horizontal (Public) */}
             {user?.conquistas && user.conquistas.length > 0 && (
-              <div style={{ marginBottom: '2.5rem' }}>
+              <div style={{ marginBottom: '2.5rem', width: '100%', minWidth: 0 }}>
                 <h3 style={{ fontFamily: 'var(--font-mono)', fontSize: '0.85rem', color: 'var(--text-muted)', letterSpacing: '0.12em', marginBottom: '1rem', textTransform: 'uppercase', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
                   <Trophy size={16} style={{ color: '#ffb300' }} /> Conquistas e Competições
                 </h3>
@@ -1195,7 +1197,9 @@ export default function Portfolio({ navigateTo }) {
                   paddingBottom: '1rem',
                   WebkitOverflowScrolling: 'touch',
                   scrollbarWidth: 'none',
-                  msOverflowStyle: 'none'
+                  msOverflowStyle: 'none',
+                  width: '100%',
+                  minWidth: 0
                 }}>
                   <style>{`.conquistas-slider-hide-scroll::-webkit-scrollbar { display: none; }`}</style>
                   {user.conquistas.map(conquista => (

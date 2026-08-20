@@ -371,7 +371,7 @@ export default function ProfileEdit({ navigateTo }) {
         </h3>
 
         {user?.conquistas && user.conquistas.length > 0 && (
-          <div style={{ marginBottom: '2.5rem' }}>
+          <div style={{ marginBottom: '2.5rem', width: '100%', minWidth: 0 }}>
             <div style={{
               display: 'flex',
               overflowX: 'auto',
@@ -380,7 +380,9 @@ export default function ProfileEdit({ navigateTo }) {
               paddingBottom: '1rem',
               WebkitOverflowScrolling: 'touch',
               scrollbarWidth: 'none',
-              msOverflowStyle: 'none'
+              msOverflowStyle: 'none',
+              width: '100%',
+              minWidth: 0
             }}>
               <style>{`.conquistas-slider-hide-scroll::-webkit-scrollbar { display: none; }`}</style>
               {user.conquistas.map(conquista => (
