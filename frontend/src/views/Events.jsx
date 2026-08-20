@@ -1,18 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { Calendar, MapPin, Award } from 'lucide-react';
-
-const getApiBaseUrl = () => {
-  const isLocal = window.location.hostname === 'localhost' || 
-                  window.location.hostname === '127.0.0.1' || 
-                  window.location.hostname.startsWith('192.168.') || 
-                  window.location.hostname.startsWith('10.') || 
-                  window.location.hostname.startsWith('172.');
-  
-  if (isLocal) return `http://${window.location.hostname}:5000`;
-  if (window.location.hostname.includes('ngrok-free.app')) return window.location.origin;
-  return 'https://flyingmanager-backend.onrender.com';
-};
+import { getApiBaseUrl } from '../utils/apiConfig';
 
 const getImgUrl = (path) => {
   if (!path) return '';
@@ -71,8 +60,6 @@ export default function Events({ navigateTo }) {
 
   const handleCreate = async (e) => {
     e.preventDefault();
-    // Adicionando um alerta no inicio para sabermos se o botao ta de fato chamando a funcao
-    alert("Iniciando submissão do formulário...");
     try {
       const res = await fetch(`${getApiBaseUrl()}/api/championships`, {
         method: 'POST',

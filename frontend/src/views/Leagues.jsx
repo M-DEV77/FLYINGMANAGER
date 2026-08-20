@@ -2,12 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { Layers } from 'lucide-react';
 import { useModal } from '../context/ModalContext';
-
-const getApiBaseUrl = () => {
-  if (window.location.hostname === 'localhost') return 'http://localhost:5000';
-  if (window.location.hostname.includes('ngrok-free.app')) return window.location.origin;
-  return 'https://flyingmanager-backend.onrender.com';
-};
+import { getApiBaseUrl } from '../utils/apiConfig';
 
 const getImgUrl = (path) => {
   if (!path) return '';
