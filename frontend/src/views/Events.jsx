@@ -3,7 +3,13 @@ import { useAuth } from '../context/AuthContext';
 import { Calendar, MapPin, Award } from 'lucide-react';
 
 const getApiBaseUrl = () => {
-  if (window.location.hostname === 'localhost') return 'http://localhost:5000';
+  const isLocal = window.location.hostname === 'localhost' || 
+                  window.location.hostname === '127.0.0.1' || 
+                  window.location.hostname.startsWith('192.168.') || 
+                  window.location.hostname.startsWith('10.') || 
+                  window.location.hostname.startsWith('172.');
+  
+  if (isLocal) return `http://${window.location.hostname}:5000`;
   if (window.location.hostname.includes('ngrok-free.app')) return window.location.origin;
   return 'https://flyingmanager-backend.onrender.com';
 };
@@ -28,7 +34,8 @@ export default function Events({ navigateTo }) {
   const [precoInscricao, setPrecoInscricao] = useState(0);
   const [formatoPremiacao, setFormatoPremiacao] = useState('fixo');
   const [formatoDisputa, setFormatoDisputa] = useState('1x1');
-  const [tamanhoChaveamento, setTamanhoChaveamento] = useState(8);
+  // Use the user's plan limit or default to 4 to prevent validation errors on creation
+  const [tamanhoChaveamento, setTamanhoChaveamento] = useState(user?.plano_max_chaveamento || 4);
   const [arteUrl, setArteUrl] = useState('');
   const [corLadoA, setCorLadoA] = useState('#ffb300');
   const [corLadoB, setCorLadoB] = useState('#3b82f6');
@@ -64,6 +71,8 @@ export default function Events({ navigateTo }) {
 
   const handleCreate = async (e) => {
     e.preventDefault();
+    // Adicionando um alerta no inicio para sabermos se o botao ta de fato chamando a funcao
+    alert("Iniciando submissão do formulário...");
     try {
       const res = await fetch(`${getApiBaseUrl()}/api/championships`, {
         method: 'POST',
@@ -77,10 +86,10 @@ export default function Events({ navigateTo }) {
           local,
           tipo_danca: tipoDanca,
           formato_disputa: formatoDisputa,
-          duracao_horas: parseInt(duracao),
-          preco_inscricao: parseFloat(precoInscricao),
+          duracao_horas: parseInt(duracao) || 4,
+          preco_inscricao: parseFloat(precoInscricao) || 0,
           formato_premiacao: formatoPremiacao,
-          tamanho_chaveamento: parseInt(tamanhoChaveamento),
+          tamanho_chaveamento: parseInt(tamanhoChaveamento) || 4,
           arte_url: arteUrl,
           cor_lado_a: corLadoA,
           cor_lado_b: corLadoB
@@ -98,11 +107,18 @@ export default function Events({ navigateTo }) {
         setCorLadoB('#3b82f6');
         fetchCampeonatos();
       } else {
-        const err = await res.json();
-        alert(err.error || 'Erro ao criar campeonato.');
+        let err;
+        try {
+          err = await res.json();
+        } catch(err2) {
+          alert('Erro do servidor: Falha ao interpretar JSON. Status: ' + res.status);
+          return;
+        }
+        alert(err.error || 'Erro ao criar campeonato. Status: ' + res.status);
       }
     } catch (err) {
       console.error(err);
+      alert('Erro inesperado (falha de rede ou sintaxe): ' + err.message);
     }
   };
 

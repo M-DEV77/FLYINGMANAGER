@@ -12,14 +12,15 @@ export const getApiBaseUrl = () => {
   }
 
   if (typeof window !== 'undefined') {
-    const protocol = window.location.protocol;
-    const hostname = window.location.hostname;
-    const port = window.location.port;
-
-    // Se estiver rodando em ambiente de desenvolvimento/local ou porta local
-    if (import.meta.env.DEV || hostname === 'localhost' || hostname === '127.0.0.1' || hostname.startsWith('192.168.') || hostname.startsWith('10.') || hostname.startsWith('172.') || port === '5173' || port === '4173' || port === '3000') {
-      return `${protocol}//${hostname}:5000`;
-    }
+    const isLocal = window.location.hostname === 'localhost' || 
+                  window.location.hostname === '127.0.0.1' || 
+                  window.location.hostname.startsWith('192.168.') || 
+                  window.location.hostname.startsWith('10.') || 
+                  window.location.hostname.startsWith('172.');
+  
+    if (isLocal) return `http://${window.location.hostname}:5000`;
+    if (window.location.hostname.includes('ngrok-free.app')) return window.location.origin;
+    return 'https://flyingmanager-backend.onrender.com';
   }
 
   return '';

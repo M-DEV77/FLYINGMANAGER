@@ -737,7 +737,7 @@ export default function ChampionshipDetails({ championshipId, navigateTo }) {
     setEditPrecoInscricao(camp.preco_inscricao || 0);
     setEditFormatoPremiacao(camp.formato_premiacao || 'fixo');
     setEditFormatoDisputa(camp.formato_disputa || '1x1');
-    setEditTamanhoChaveamento(camp.tamanho_chaveamento || 8);
+    setEditTamanhoChaveamento(camp.tamanho_chaveamento || user?.plano_max_chaveamento || 4);
     setEditTaxaRateio(camp.taxa_rateio_organizacao || 0);
     setEditArteUrl(camp.arte_url || '');
     setEditCorLadoA(camp.cor_lado_a || '#ffb300');
@@ -759,12 +759,12 @@ export default function ChampionshipDetails({ championshipId, navigateTo }) {
           tipo_danca: editTipoDanca,
           data: editData,
           local: editLocal,
-          duracao_horas: parseInt(editDuracao),
-          preco_inscricao: parseFloat(editPrecoInscricao),
+          duracao_horas: parseInt(editDuracao) || 4,
+          preco_inscricao: parseFloat(editPrecoInscricao) || 0,
           formato_premiacao: editFormatoPremiacao,
           formato_disputa: editFormatoDisputa,
-          tamanho_chaveamento: parseInt(editTamanhoChaveamento),
-          taxa_rateio_organizacao: parseFloat(editTaxaRateio),
+          tamanho_chaveamento: parseInt(editTamanhoChaveamento) || 4,
+          taxa_rateio_organizacao: parseFloat(editTaxaRateio) || 0,
           arte_url: editArteUrl,
           cor_lado_a: editCorLadoA,
           cor_lado_b: editCorLadoB
