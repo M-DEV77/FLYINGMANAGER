@@ -1,1 +1,1 @@
- 
+[01] - [20-08-2026 11:16] FlyingManager - "Correção de JSX inválido no ProfileEdit.jsx. O modal de detalhe de conquista foi inserido fora da tag <div> raiz do return(), causando erro de compilação. O return foi envolvido em um React Fragment (<>) para permitir múltiplos elementos raiz (a view + o modal) de forma válida."
