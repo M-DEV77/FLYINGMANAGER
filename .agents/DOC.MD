@@ -63,6 +63,11 @@ flowchart TD
     MainContent --> Events[Events.jsx]
     MainContent --> Leagues[Leagues.jsx]
     MainContent --> ProfileEdit[ProfileEdit.jsx]
+    MainContent --> ChampionshipDetails[ChampionshipDetails.jsx]
+    MainContent --> Presenter[Presenter.jsx]
+
+    Sidebar -->|CustomEvent: fm:openModal| ChampionshipDetails
+    Sidebar -->|Navigation| Presenter
 
     Portfolio -->|Dançarino / Juiz / DJ / MC / Produção| HeroDancer[Hero Premium: fotos, stats, bio]
     HeroDancer --> ConquistasSlider[Slider Conquistas: cards 280x180, foto capa, modal zoom]
@@ -82,5 +87,5 @@ flowchart TD
 
 ## Arquivamento
 
-- Versão Atual da Aplicação: **v0.11**
-- Última Consolidação: 20/08/2026 (segunda consolidação do dia). Os logs [34-43] foram movidos para o `ARQUIVO.MD` após atingirem o limite de 10 alterações (ciclo incluiu: correções de bugs no slider de fotos hero, correção de AuthController, correção de CSS da auth-header e steps-tabs, refatoração do layout de Conquistas para slider horizontal com foto capa, correção de bug de reset de conquistas ao salvar perfil, correção de overflow do slider, correção de scrollbar para desktop, e implementação do modal de detalhe/zoom das conquistas).
+- Versão Atual da Aplicação: **v0.12**
+- Última Consolidação: 26/08/2026. Os logs [01-10] foram movidos para o `ARQUIVO.MD` após atingirem o limite de 10 alterações. Este ciclo incluiu a migração das ações do campeonato para a Sidebar (via CustomEvent), modernização e compactação visual das abas em `ChampionshipDetails.jsx` utilizando lucide-react, e limpeza da interface da Central de Controle Unificado (`Presenter.jsx`).
