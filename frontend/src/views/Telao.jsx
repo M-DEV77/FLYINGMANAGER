@@ -89,6 +89,7 @@ export default function Telao({ championshipId }) {
   
   // 7 to Smoke champion state
   const [smokeChampionId, setSmokeChampionId] = useState(null);
+  const [activeDancerId, setActiveDancerId] = useState(null);
 
   // Sponsors Carousel State
   const [sponsorIndex, setSponsorIndex] = useState(0);
@@ -279,6 +280,10 @@ export default function Telao({ championshipId }) {
     socket.on('smoke_champion_crowned', ({ championId }) => {
       setSmokeChampionId(championId);
       setViewMode('champion');
+    });
+
+    socket.on('smoke_active_dancer_changed', ({ dancerId }) => {
+      setActiveDancerId(dancerId);
     });
 
     // MC view update
@@ -825,13 +830,18 @@ export default function Telao({ championshipId }) {
         <div style={{ display: 'flex', justifyContent: 'space-around', alignItems: 'center', flex: 1 }}>
           <div style={{ textAlign: 'center' }}>
             <h2 style={{ color: 'var(--color-warning)', fontSize: '2rem', fontWeight: '900', textTransform: 'uppercase', letterSpacing: '2px', textShadow: '0 0 10px rgba(255, 193, 7, 0.5)' }}>👑 REI</h2>
-            {kingDetails?.fotoUrl ? (
-              <img src={getImgUrl(kingDetails.fotoUrl)} alt={kingDetails.nomeArtistico} style={{ width: `${avatarSize * 1.5}px`, height: `${avatarSize * 1.5}px`, borderRadius: avatarShape === 'round' ? '50%' : '16px', objectFit: 'cover', border: avatarBorder ? '8px solid var(--color-warning)' : 'none', margin: '1rem auto' }} />
-            ) : (
-              <div style={{ width: `${avatarSize * 1.5}px`, height: `${avatarSize * 1.5}px`, borderRadius: avatarShape === 'round' ? '50%' : '16px', backgroundColor: 'rgba(255,255,255,0.1)', display: 'flex', justifyContent: 'center', alignItems: 'center', border: avatarBorder ? '8px solid var(--color-warning)' : 'none', margin: '1rem auto' }}>
-                <User size={avatarSize * 0.7} style={{ color: 'var(--text-secondary)' }} />
-              </div>
-            )}
+            <div style={{ position: 'relative', display: 'inline-block' }}>
+              {kingDetails?.fotoUrl ? (
+                <img src={getImgUrl(kingDetails.fotoUrl)} alt={kingDetails.nomeArtistico} style={{ width: `${avatarSize * 1.5}px`, height: `${avatarSize * 1.5}px`, borderRadius: avatarShape === 'round' ? '50%' : '16px', objectFit: 'cover', border: avatarBorder ? `8px solid ${activeDancerId === kingId ? (camp?.cor_lado_a || '#ffb300') : 'var(--border-medium)'}` : 'none', margin: '1rem auto', boxShadow: activeDancerId === kingId ? `0 0 35px ${camp?.cor_lado_a || '#ffb300'}` : 'none', transition: 'all 0.3s' }} />
+              ) : (
+                <div style={{ width: `${avatarSize * 1.5}px`, height: `${avatarSize * 1.5}px`, borderRadius: avatarShape === 'round' ? '50%' : '16px', backgroundColor: 'rgba(255,255,255,0.1)', display: 'flex', justifyContent: 'center', alignItems: 'center', border: avatarBorder ? `8px solid ${activeDancerId === kingId ? (camp?.cor_lado_a || '#ffb300') : 'var(--border-medium)'}` : 'none', margin: '1rem auto', boxShadow: activeDancerId === kingId ? `0 0 35px ${camp?.cor_lado_a || '#ffb300'}` : 'none', transition: 'all 0.3s' }}>
+                  <User size={avatarSize * 0.7} style={{ color: 'var(--text-secondary)' }} />
+                </div>
+              )}
+              {activeDancerId === kingId && (
+                <span style={{ position: 'absolute', top: 15, right: -15, backgroundColor: camp?.cor_lado_a || '#ffb300', color: '#000', fontSize: '1.2rem', padding: '4px 10px', borderRadius: '12px', fontWeight: '900', boxShadow: '0 4px 10px rgba(0,0,0,0.5)', zIndex: 10 }}>DANÇANDO</span>
+              )}
+            </div>
             <h3 style={{ fontSize: '2.5rem', fontWeight: '900', textTransform: 'uppercase' }}>{kingDetails?.nomeArtistico || 'Ninguém'}</h3>
             <div style={{ fontSize: '3rem', fontWeight: '900', color: 'var(--color-warning)', textShadow: '2px 2px 0 #000' }}>{kingScore} PTs</div>
           </div>
@@ -847,13 +857,18 @@ export default function Telao({ championshipId }) {
 
           <div style={{ textAlign: 'center' }}>
             <h2 style={{ color: 'var(--color-primary)', fontSize: '2rem', fontWeight: '900', textTransform: 'uppercase', letterSpacing: '2px', textShadow: '0 0 10px rgba(37, 99, 235, 0.5)' }}>⚔️ DESAFIANTE</h2>
-            {challengerDetails?.fotoUrl ? (
-              <img src={getImgUrl(challengerDetails.fotoUrl)} alt={challengerDetails.nomeArtistico} style={{ width: `${avatarSize * 1.5}px`, height: `${avatarSize * 1.5}px`, borderRadius: avatarShape === 'round' ? '50%' : '16px', objectFit: 'cover', border: avatarBorder ? '8px solid var(--color-primary)' : 'none', margin: '1rem auto' }} />
-            ) : (
-              <div style={{ width: `${avatarSize * 1.5}px`, height: `${avatarSize * 1.5}px`, borderRadius: avatarShape === 'round' ? '50%' : '16px', backgroundColor: 'rgba(255,255,255,0.1)', display: 'flex', justifyContent: 'center', alignItems: 'center', border: avatarBorder ? '8px solid var(--color-primary)' : 'none', margin: '1rem auto' }}>
-                <User size={avatarSize * 0.7} style={{ color: 'var(--text-secondary)' }} />
-              </div>
-            )}
+            <div style={{ position: 'relative', display: 'inline-block' }}>
+              {challengerDetails?.fotoUrl ? (
+                <img src={getImgUrl(challengerDetails.fotoUrl)} alt={challengerDetails.nomeArtistico} style={{ width: `${avatarSize * 1.5}px`, height: `${avatarSize * 1.5}px`, borderRadius: avatarShape === 'round' ? '50%' : '16px', objectFit: 'cover', border: avatarBorder ? `8px solid ${activeDancerId === challengerId ? (camp?.cor_lado_b || '#3b82f6') : 'var(--border-medium)'}` : 'none', margin: '1rem auto', boxShadow: activeDancerId === challengerId ? `0 0 35px ${camp?.cor_lado_b || '#3b82f6'}` : 'none', transition: 'all 0.3s' }} />
+              ) : (
+                <div style={{ width: `${avatarSize * 1.5}px`, height: `${avatarSize * 1.5}px`, borderRadius: avatarShape === 'round' ? '50%' : '16px', backgroundColor: 'rgba(255,255,255,0.1)', display: 'flex', justifyContent: 'center', alignItems: 'center', border: avatarBorder ? `8px solid ${activeDancerId === challengerId ? (camp?.cor_lado_b || '#3b82f6') : 'var(--border-medium)'}` : 'none', margin: '1rem auto', boxShadow: activeDancerId === challengerId ? `0 0 35px ${camp?.cor_lado_b || '#3b82f6'}` : 'none', transition: 'all 0.3s' }}>
+                  <User size={avatarSize * 0.7} style={{ color: 'var(--text-secondary)' }} />
+                </div>
+              )}
+              {activeDancerId === challengerId && (
+                <span style={{ position: 'absolute', top: 15, right: -15, backgroundColor: camp?.cor_lado_b || '#3b82f6', color: '#fff', fontSize: '1.2rem', padding: '4px 10px', borderRadius: '12px', fontWeight: '900', boxShadow: '0 4px 10px rgba(0,0,0,0.5)', zIndex: 10 }}>DANÇANDO</span>
+              )}
+            </div>
             <h3 style={{ fontSize: '2.5rem', fontWeight: '900', textTransform: 'uppercase' }}>{challengerDetails?.nomeArtistico || 'Ninguém'}</h3>
             <div style={{ fontSize: '3rem', fontWeight: '900', color: 'var(--color-primary)', textShadow: '2px 2px 0 #000' }}>{challengerScore} PTs</div>
           </div>

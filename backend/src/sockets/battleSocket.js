@@ -280,6 +280,11 @@ module.exports = (io) => {
       console.log(`Championship ${championshipId} - 7 to Smoke global timer started for ${durationMinutes} mins`);
     });
 
+    // 7 to Smoke - Set Active Dancer (Highlight who is dancing)
+    socket.on('smoke_set_active_dancer', ({ championshipId, battleId, dancerId }) => {
+      io.to(`championship_${championshipId}`).emit('smoke_active_dancer_changed', { battleId, dancerId });
+    });
+
     // 7 to Smoke - Assign Win
     socket.on('smoke_assign_win', async ({ championshipId, battleId, winnerId, loserId }) => {
       try {
