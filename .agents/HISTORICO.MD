@@ -1,1 +1,3 @@
 ﻿
+01 - [26-08-2026 16:48] FlyingManager - "Implementada arena dedicada do 7 to Smoke no Painel do Dançarino (Dancer.jsx) exibindo a fila de espera em ordem, pontuação pessoal em tempo real, placar geral de pontos de todos os dançarinos, identificação da vez (Rei/Desafiante/Próximo) e efeito de iluminação/glow neon pulsante na cor do lado quando o dançarino for ativado."
+02 - [26-08-2026 16:54] FlyingManager - "Corrigida a detecção dinâmica do 7 to Smoke no Painel do Dançarino (Dancer.jsx) e persistência do activeDancerId no battleSocket.js, garantindo que a tela do dançarino ativo acenda com a respectiva cor de duelo e efeito de iluminação neon pulsante mesmo se o formato não estiver restrito à string literal ou se o participante abrir a tela após o início."

@@ -41,18 +41,52 @@ export default function Dancer({ championshipId }) {
   const [fotoUrl, setFotoUrl] = useState('');
   const [updating, setUpdating] = useState(false);
 
+  // 7 to Smoke states
+  const [smokeState, setSmokeState] = useState(null);
+  const [activeDancerId, setActiveDancerId] = useState(null);
+  const [smokeGlobalTimer, setSmokeGlobalTimer] = useState(null);
+
   const fetchChampionshipDetails = async () => {
     try {
       const res = await fetch(getApiUrl(`/api/championships/${championshipId}`));
       if (res.ok) {
         const data = await res.json();
         setChampionship(data);
+
+        // Se for 7 to smoke ou se houver batalha com detalhes
+        const isSmokeFormat = 
+          data.formato_disputa === '7_to_smoke' ||
+          String(data.formato_disputa || '').toLowerCase().includes('smoke') ||
+          String(data.nome || '').toLowerCase().includes('smoke');
+
+        const smokeBattle = data.batalhas?.find(b => b.detalhes || b.fase === '7_to_smoke') || (isSmokeFormat ? data.batalhas?.[0] : null);
+        if (smokeBattle && smokeBattle.detalhes) {
+          try {
+            const parsed = typeof smokeBattle.detalhes === 'string' ? JSON.parse(smokeBattle.detalhes) : smokeBattle.detalhes;
+            setSmokeState(parsed);
+            if (parsed.activeDancerId !== undefined) {
+              setActiveDancerId(parsed.activeDancerId);
+            }
+          } catch (e) {
+            console.error("Erro ao analisar detalhes 7 to smoke:", e);
+          }
+        }
       }
     } catch (err) {
       console.error(err);
     } finally {
       setLoading(false);
     }
+  };
+
+  const getParticipantDetails = (userId) => {
+    const p = championship?.participantes?.find(part => String(part.usuario_id) === String(userId) || String(part.id) === String(userId));
+    return {
+      id: userId,
+      nomeArtistico: p?.nome_artistico || p?.detalhesUsuario?.nome || 'Dançarino',
+      crew: p?.crew_grupo || 'Solo / Sem Crew',
+      fotoUrl: getImgUrl(p?.detalhesUsuario?.foto_url || '')
+    };
   };
 
   const fetchPerformance = async () => {
@@ -87,6 +121,29 @@ export default function Dancer({ championshipId }) {
       championshipId,
       userId: user?.id,
       role: 'dancarino'
+    });
+
+    // 7 to Smoke socket events
+    socket.on('smoke_state_updated', ({ battleId, detalhes }) => {
+      setSmokeState(detalhes);
+    });
+
+    socket.on('smoke_active_dancer_changed', ({ battleId, dancerId }) => {
+      setActiveDancerId(dancerId);
+    });
+
+    socket.on('smoke_global_timer_started', ({ durationMinutes, startTime }) => {
+      const msDuration = durationMinutes * 60 * 1000;
+      const end = startTime + msDuration;
+      
+      const updateTimer = () => {
+        const now = Date.now();
+        const diff = Math.max(0, Math.floor((end - now) / 1000));
+        setSmokeGlobalTimer(diff);
+      };
+      updateTimer();
+      const timerInt = setInterval(updateTimer, 1000);
+      return () => clearInterval(timerInt);
     });
 
     // Pre-round notification
@@ -137,6 +194,8 @@ export default function Dancer({ championshipId }) {
     }, 1000);
 
     return () => {
+      socket.off('smoke_state_updated');
+      socket.off('smoke_active_dancer_changed');
       socket.off('round_started');
       socket.off('telao_view_changed');
       socket.off('round_notification');
@@ -613,8 +672,499 @@ export default function Dancer({ championshipId }) {
       </div>
 
       {activeTab === 'arena' ? (
-        isFighting && activeBattle ? (
-          // Active battle view
+        (championship?.formato_disputa === '7_to_smoke' ||
+         String(championship?.formato_disputa || '').toLowerCase().includes('smoke') ||
+         String(championship?.nome || '').toLowerCase().includes('smoke') ||
+         !!smokeState ||
+         championship?.batalhas?.some(b => b.fase === '7_to_smoke' || (b.detalhes && b.detalhes.includes('king')))) ? (
+          // ==================== 7 TO SMOKE VIEW ====================
+          (() => {
+            const kingId = smokeState?.king;
+            const challengerId = smokeState?.challenger;
+            const queue = smokeState?.queue || [];
+            const scores = smokeState?.scores || {};
+            const targetScore = smokeState?.targetScore || 7;
+            const myId = user?.id;
+
+            const myParticipant = championship?.participantes?.find(p => 
+              String(p.usuario_id) === String(myId) || 
+              String(p.id) === String(myId) ||
+              (user?.nome_artistico && p.nome_artistico === user.nome_artistico)
+            );
+            const myDancerIds = [String(myId), String(myParticipant?.usuario_id), String(myParticipant?.id)].filter(Boolean);
+
+            const isKing = myDancerIds.includes(String(kingId));
+            const isChallenger = myDancerIds.includes(String(challengerId));
+            const isNextInQueue = queue.length > 0 && myDancerIds.includes(String(queue[0]));
+            const queueIndex = queue.findIndex(id => myDancerIds.includes(String(id)));
+            const myScore = scores[myId] || scores[String(myId)] || (myParticipant ? (scores[myParticipant.usuario_id] || scores[myParticipant.id]) : 0) || 0;
+            const isMyTurnToDance = myDancerIds.includes(String(activeDancerId)) || (activeDancerId && String(activeDancerId) === String(myId));
+
+            const kingDetails = kingId ? getParticipantDetails(kingId) : null;
+            const challengerDetails = challengerId ? getParticipantDetails(challengerId) : null;
+
+            const mySide = isKing ? 'LADO A (REI 👑)' : isChallenger ? 'LADO B (DESAFIANTE ⚔️)' : null;
+            const myColor = isKing ? (championship?.cor_lado_a || '#ffb300') : isChallenger ? (championship?.cor_lado_b || '#e91e63') : 'var(--color-primary)';
+
+            // Array de todos os dançarinos do 7 to smoke para o ranking
+            const allSmokeDancerIds = Array.from(new Set([
+              ...(kingId ? [kingId] : []),
+              ...(challengerId ? [challengerId] : []),
+              ...queue
+            ]));
+
+            const rankedDancers = allSmokeDancerIds.map(dId => {
+              const details = getParticipantDetails(dId);
+              const pts = scores[dId] || scores[String(dId)] || 0;
+              return { ...details, pts };
+            }).sort((a, b) => b.pts - a.pts);
+
+            return (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem', animation: 'fadeIn 0.3s ease' }}>
+                <style>{`
+                  @keyframes pulseActiveTurn {
+                    0% { box-shadow: 0 0 15px ${myColor}, inset 0 0 15px ${myColor}44; transform: scale(1); }
+                    50% { box-shadow: 0 0 35px ${myColor}, 0 0 50px ${myColor}aa, inset 0 0 25px ${myColor}88; transform: scale(1.02); }
+                    100% { box-shadow: 0 0 15px ${myColor}, inset 0 0 15px ${myColor}44; transform: scale(1); }
+                  }
+                  .active-dance-glow {
+                    animation: pulseActiveTurn 1.3s infinite ease-in-out !important;
+                  }
+                `}</style>
+
+                {/* 1. BANNER DE AÇÃO PRINCIPAL: QUANDO A COR ACENDE / VEZ DE DANÇAR */}
+                {isMyTurnToDance ? (
+                  <div className="active-dance-glow" style={{
+                    backgroundColor: myColor,
+                    color: isKing ? '#000' : '#fff',
+                    padding: '1.5rem 1rem',
+                    borderRadius: '16px',
+                    textAlign: 'center',
+                    border: '3px solid #ffffff',
+                    transition: 'all 0.3s ease'
+                  }}>
+                    <span style={{ fontSize: '0.85rem', fontWeight: '900', textTransform: 'uppercase', letterSpacing: '0.12em', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '6px' }}>
+                      <Zap size={18} fill="#fff" /> SUA COR ACENDEU — ENTRE EM AÇÃO NA PISTA! <Zap size={18} fill="#fff" />
+                    </span>
+                    <h1 style={{ fontSize: '2.2rem', fontWeight: '900', margin: '0.35rem 0', fontFamily: 'var(--font-mono)' }}>
+                      🔥 É SUA VEZ DE DANÇAR! 🔥
+                    </h1>
+                    <div style={{ fontSize: '0.95rem', fontWeight: '800', backgroundColor: 'rgba(0,0,0,0.4)', color: '#fff', padding: '4px 16px', borderRadius: '20px', display: 'inline-block' }}>
+                      Representando: {mySide}
+                    </div>
+                  </div>
+                ) : isKing ? (
+                  <div style={{
+                    backgroundColor: championship?.cor_lado_a || '#ffb300',
+                    color: '#000',
+                    padding: '1.25rem 1rem',
+                    borderRadius: '14px',
+                    textAlign: 'center',
+                    boxShadow: `0 0 20px ${(championship?.cor_lado_a || '#ffb300')}66`,
+                    border: '2px solid rgba(255,255,255,0.7)'
+                  }}>
+                    <span style={{ fontSize: '0.8rem', fontWeight: '900', textTransform: 'uppercase', letterSpacing: '0.1em' }}>
+                      👑 VOCÊ É O REI DA PISTA (LADO A)
+                    </span>
+                    <h2 style={{ fontSize: '1.6rem', fontWeight: '900', margin: '0.25rem 0', fontFamily: 'var(--font-mono)' }}>
+                      DEFENDENDO O TRONO!
+                    </h2>
+                    <p style={{ margin: 0, fontSize: '0.85rem', fontWeight: '600', opacity: 0.9 }}>
+                      {challengerDetails ? `Enfrentando o Desafiante: ${challengerDetails.nomeArtistico}` : 'Aguardando o próximo desafiante entrar...'}
+                    </p>
+                  </div>
+                ) : isChallenger ? (
+                  <div style={{
+                    backgroundColor: championship?.cor_lado_b || '#3b82f6',
+                    color: '#fff',
+                    padding: '1.25rem 1rem',
+                    borderRadius: '14px',
+                    textAlign: 'center',
+                    boxShadow: `0 0 20px ${(championship?.cor_lado_b || '#3b82f6')}66`,
+                    border: '2px solid rgba(255,255,255,0.7)'
+                  }}>
+                    <span style={{ fontSize: '0.8rem', fontWeight: '900', textTransform: 'uppercase', letterSpacing: '0.1em' }}>
+                      ⚔️ VOCÊ É O DESAFIANTE ATIVO (LADO B)
+                    </span>
+                    <h2 style={{ fontSize: '1.6rem', fontWeight: '900', margin: '0.25rem 0', fontFamily: 'var(--font-mono)' }}>
+                      HORA DO DESAFIO!
+                    </h2>
+                    <p style={{ margin: 0, fontSize: '0.85rem', fontWeight: '600', opacity: 0.9 }}>
+                      {kingDetails ? `Desafiando o Rei: ${kingDetails.nomeArtistico}` : 'Aguardando o Rei da pista...'}
+                    </p>
+                  </div>
+                ) : isNextInQueue ? (
+                  <div style={{
+                    backgroundColor: 'rgba(255, 179, 0, 0.15)',
+                    border: '2px solid var(--color-primary)',
+                    color: 'var(--color-primary)',
+                    padding: '1.25rem 1rem',
+                    borderRadius: '14px',
+                    textAlign: 'center',
+                    boxShadow: '0 0 20px rgba(255, 179, 0, 0.25)'
+                  }}>
+                    <span style={{ fontSize: '0.8rem', fontWeight: '900', textTransform: 'uppercase', letterSpacing: '0.1em', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '6px' }}>
+                      <Zap size={16} /> VOCÊ É O PRÓXIMO NA FILA (#1)! <Zap size={16} />
+                    </span>
+                    <h2 style={{ fontSize: '1.5rem', fontWeight: '900', margin: '0.25rem 0', color: '#fff', fontFamily: 'var(--font-mono)' }}>
+                      ⚡ PREPARE-SE PARA ENTRAR! ⚡
+                    </h2>
+                    <p style={{ margin: 0, fontSize: '0.85rem', color: 'var(--text-secondary)' }}>
+                      Você entrará na pista no próximo confronto para desafiar quem vencer a batalha atual.
+                    </p>
+                  </div>
+                ) : queueIndex >= 1 ? (
+                  <div style={{
+                    backgroundColor: 'var(--bg-secondary)',
+                    border: '1px solid var(--border-medium)',
+                    padding: '1rem',
+                    borderRadius: '12px',
+                    textAlign: 'center'
+                  }}>
+                    <span style={{ fontSize: '0.75rem', fontWeight: '700', textTransform: 'uppercase', color: 'var(--text-secondary)' }}>
+                      FILA DE ESPERA DO 7 TO SMOKE
+                    </span>
+                    <h3 style={{ fontSize: '1.2rem', fontWeight: '800', color: 'var(--color-primary)', margin: '0.25rem 0', fontFamily: 'var(--font-mono)' }}>
+                      ⏳ SUA POSIÇÃO NA FILA: #{queueIndex + 1}
+                    </h3>
+                    <p style={{ margin: 0, fontSize: '0.8rem', color: 'var(--text-secondary)' }}>
+                      Faltam <strong>{queueIndex}</strong> dançarino(s) à sua frente. Fique pronto!
+                    </p>
+                  </div>
+                ) : (
+                  <div style={{
+                    backgroundColor: 'var(--bg-secondary)',
+                    border: '1px solid var(--border-light)',
+                    padding: '1rem',
+                    borderRadius: '12px',
+                    textAlign: 'center'
+                  }}>
+                    <p style={{ margin: 0, fontSize: '0.85rem', color: 'var(--text-secondary)' }}>
+                      Aguardando início dos confrontos do 7 to Smoke.
+                    </p>
+                  </div>
+                )}
+
+                {/* 2. CARD DO PLACAR PESSOAL DO DANÇARINO */}
+                <div className="card" style={{
+                  background: 'linear-gradient(135deg, #181820, #121216)',
+                  border: isMyTurnToDance ? `2px solid ${myColor}` : '1px solid var(--border-medium)',
+                  padding: '1.25rem',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  flexWrap: 'wrap',
+                  gap: '1rem'
+                }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.85rem' }}>
+                    <div style={{ position: 'relative' }}>
+                      {user?.foto_url ? (
+                        <img
+                          src={getImgUrl(user.foto_url)}
+                          alt={user.nome}
+                          style={{
+                            width: '55px',
+                            height: '55px',
+                            borderRadius: '50%',
+                            objectFit: 'cover',
+                            border: `3px solid ${(isKing || isChallenger) ? myColor : 'var(--border-medium)'}`,
+                            boxShadow: isMyTurnToDance ? `0 0 15px ${myColor}` : 'none'
+                          }}
+                        />
+                      ) : (
+                        <div style={{
+                          width: '55px',
+                          height: '55px',
+                          borderRadius: '50%',
+                          backgroundColor: 'var(--bg-primary)',
+                          display: 'flex',
+                          justifyContent: 'center',
+                          alignItems: 'center',
+                          border: `3px solid ${(isKing || isChallenger) ? myColor : 'var(--border-medium)'}`
+                        }}>
+                          <User size={24} style={{ color: 'var(--text-secondary)' }} />
+                        </div>
+                      )}
+                      {(isKing || isChallenger) && (
+                        <span style={{
+                          position: 'absolute',
+                          bottom: '-4px',
+                          right: '-4px',
+                          fontSize: '0.65rem',
+                          backgroundColor: myColor,
+                          color: isKing ? '#000' : '#fff',
+                          fontWeight: '900',
+                          padding: '1px 5px',
+                          borderRadius: '8px'
+                        }}>
+                          {isKing ? 'REI' : 'DES'}
+                        </span>
+                      )}
+                    </div>
+
+                    <div>
+                      <span style={{ fontSize: '0.72rem', textTransform: 'uppercase', color: 'var(--text-secondary)', fontWeight: '700' }}>
+                        SEU DESEMPENHO NO 7 TO SMOKE
+                      </span>
+                      <h3 style={{ fontSize: '1.1rem', fontWeight: '800', margin: '0.1rem 0', color: '#fff' }}>
+                        {user?.nome_artistico || user?.nome || 'Dançarino'}
+                      </h3>
+                      <span style={{ fontSize: '0.75rem', color: isKing ? (championship?.cor_lado_a || '#ffb300') : isChallenger ? (championship?.cor_lado_b || '#3b82f6') : 'var(--text-muted)' }}>
+                        {isKing ? '👑 Rei da Pista' : isChallenger ? '⚔️ Desafiante Ativo' : isNextInQueue ? '⚡ Próximo na Fila' : queueIndex >= 0 ? `⏳ #${queueIndex + 1} na Fila` : 'Participante'}
+                      </span>
+                    </div>
+                  </div>
+
+                  {/* Pontos em Destaque */}
+                  <div style={{ textAlign: 'right', minWidth: '110px' }}>
+                    <span style={{ fontSize: '0.7rem', color: 'var(--text-secondary)', textTransform: 'uppercase', fontWeight: '700' }}>
+                      PONTUAÇÃO
+                    </span>
+                    <div style={{ fontSize: '1.8rem', fontWeight: '900', fontFamily: 'var(--font-mono)', color: myScore > 0 ? 'var(--color-primary)' : '#fff' }}>
+                      {myScore} <span style={{ fontSize: '0.9rem', color: 'var(--text-secondary)', fontWeight: '600' }}>/ {targetScore} pts</span>
+                    </div>
+                  </div>
+                </div>
+
+                {/* 3. CONFRONTO ATUAL NA ARENA */}
+                {(kingId || challengerId) && (
+                  <div className="card" style={{ padding: '1rem', border: '1px solid var(--border-medium)', backgroundColor: '#141418' }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.75rem', borderBottom: '1px solid var(--border-light)', paddingBottom: '0.4rem' }}>
+                      <span style={{ fontSize: '0.75rem', fontWeight: '800', fontFamily: 'var(--font-mono)', color: 'var(--color-primary)', textTransform: 'uppercase' }}>
+                        ⚔️ BATALHA ATUAL NA ARENA
+                      </span>
+                      {smokeGlobalTimer !== null && (
+                        <span style={{ fontSize: '0.75rem', fontFamily: 'var(--font-mono)', color: smokeGlobalTimer <= 60 ? 'var(--color-danger)' : 'var(--text-primary)', fontWeight: 'bold' }}>
+                          ⏱️ {Math.floor(smokeGlobalTimer / 60)}:{(smokeGlobalTimer % 60).toString().padStart(2, '0')}
+                        </span>
+                      )}
+                    </div>
+
+                    <div style={{ display: 'flex', justifyContent: 'space-around', alignItems: 'center' }}>
+                      {/* Lado A: Rei */}
+                      <div style={{ textAlign: 'center', width: '45%' }}>
+                        <span style={{ fontSize: '0.7rem', fontWeight: 'bold', color: championship?.cor_lado_a || '#ffb300', textTransform: 'uppercase' }}>
+                          👑 REI (LADO A)
+                        </span>
+                        <div style={{ margin: '0.4rem 0', position: 'relative', display: 'inline-block' }}>
+                          {kingDetails?.fotoUrl ? (
+                            <img src={kingDetails.fotoUrl} alt={kingDetails.nomeArtistico} style={{ width: '50px', height: '50px', borderRadius: '50%', objectFit: 'cover', border: `3px solid ${String(activeDancerId) === String(kingId) ? (championship?.cor_lado_a || '#ffb300') : 'var(--border-medium)'}` }} />
+                          ) : (
+                            <div style={{ width: '50px', height: '50px', borderRadius: '50%', backgroundColor: 'var(--bg-secondary)', display: 'flex', justifyContent: 'center', alignItems: 'center', border: `3px solid ${String(activeDancerId) === String(kingId) ? (championship?.cor_lado_a || '#ffb300') : 'var(--border-medium)'}` }}>
+                              <User size={20} />
+                            </div>
+                          )}
+                          {String(activeDancerId) === String(kingId) && (
+                            <span style={{ position: 'absolute', top: '-4px', right: '-8px', backgroundColor: championship?.cor_lado_a || '#ffb300', color: '#000', fontSize: '0.55rem', fontWeight: '900', padding: '1px 4px', borderRadius: '8px' }}>
+                              DANÇANDO
+                            </span>
+                          )}
+                        </div>
+                        <div style={{ fontSize: '0.85rem', fontWeight: '700', color: String(kingId) === String(myId) ? 'var(--color-primary)' : '#fff' }}>
+                          {kingDetails?.nomeArtistico || 'Ninguém'}
+                          {String(kingId) === String(myId) && ' (Você)'}
+                        </div>
+                        <div style={{ fontSize: '0.8rem', fontWeight: '800', color: 'var(--color-primary)' }}>
+                          {scores[kingId] || 0} pts
+                        </div>
+                      </div>
+
+                      <div style={{ fontSize: '1rem', fontWeight: '900', color: 'var(--text-secondary)', fontFamily: 'var(--font-mono)' }}>VS</div>
+
+                      {/* Lado B: Desafiante */}
+                      <div style={{ textAlign: 'center', width: '45%' }}>
+                        <span style={{ fontSize: '0.7rem', fontWeight: 'bold', color: championship?.cor_lado_b || '#3b82f6', textTransform: 'uppercase' }}>
+                          ⚔️ DESAFIANTE (LADO B)
+                        </span>
+                        <div style={{ margin: '0.4rem 0', position: 'relative', display: 'inline-block' }}>
+                          {challengerDetails?.fotoUrl ? (
+                            <img src={challengerDetails.fotoUrl} alt={challengerDetails.nomeArtistico} style={{ width: '50px', height: '50px', borderRadius: '50%', objectFit: 'cover', border: `3px solid ${String(activeDancerId) === String(challengerId) ? (championship?.cor_lado_b || '#3b82f6') : 'var(--border-medium)'}` }} />
+                          ) : (
+                            <div style={{ width: '50px', height: '50px', borderRadius: '50%', backgroundColor: 'var(--bg-secondary)', display: 'flex', justifyContent: 'center', alignItems: 'center', border: `3px solid ${String(activeDancerId) === String(challengerId) ? (championship?.cor_lado_b || '#3b82f6') : 'var(--border-medium)'}` }}>
+                              <User size={20} />
+                            </div>
+                          )}
+                          {String(activeDancerId) === String(challengerId) && (
+                            <span style={{ position: 'absolute', top: '-4px', right: '-8px', backgroundColor: championship?.cor_lado_b || '#3b82f6', color: '#fff', fontSize: '0.55rem', fontWeight: '900', padding: '1px 4px', borderRadius: '8px' }}>
+                              DANÇANDO
+                            </span>
+                          )}
+                        </div>
+                        <div style={{ fontSize: '0.85rem', fontWeight: '700', color: String(challengerId) === String(myId) ? 'var(--color-primary)' : '#fff' }}>
+                          {challengerDetails?.nomeArtistico || 'Ninguém'}
+                          {String(challengerId) === String(myId) && ' (Você)'}
+                        </div>
+                        <div style={{ fontSize: '0.8rem', fontWeight: '800', color: 'var(--color-primary)' }}>
+                          {scores[challengerId] || 0} pts
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                )}
+
+                {/* 4. FILA DE ESPERA (QUEUE) */}
+                <div className="card" style={{ padding: '1.25rem', border: '1px solid var(--border-medium)' }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.85rem' }}>
+                    <h4 style={{ fontSize: '0.95rem', fontWeight: '800', fontFamily: 'var(--font-mono)', margin: 0, display: 'flex', alignItems: 'center', gap: '6px' }}>
+                      <Clock size={16} color="var(--color-primary)" /> FILA DE ESPERA DOS DANÇARINOS
+                    </h4>
+                    <span style={{ fontSize: '0.75rem', color: 'var(--text-secondary)' }}>
+                      Total na Fila: <strong>{queue.length}</strong>
+                    </span>
+                  </div>
+
+                  {queue.length === 0 ? (
+                    <p style={{ margin: 0, fontSize: '0.85rem', color: 'var(--text-secondary)', textAlign: 'center', padding: '1rem' }}>
+                      Nenhum dançarino na fila no momento.
+                    </p>
+                  ) : (
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
+                      {queue.map((dId, idx) => {
+                        const d = getParticipantDetails(dId);
+                        const isMe = String(dId) === String(myId);
+                        const isNext = idx === 0;
+
+                        return (
+                          <div
+                            key={dId}
+                            style={{
+                              padding: '0.65rem 0.85rem',
+                              borderRadius: '8px',
+                              backgroundColor: isMe ? 'rgba(255, 179, 0, 0.12)' : isNext ? 'rgba(255, 255, 255, 0.05)' : 'var(--bg-secondary)',
+                              border: `1px solid ${isMe ? 'var(--color-primary)' : isNext ? 'rgba(255, 179, 0, 0.4)' : 'var(--border-light)'}`,
+                              display: 'flex',
+                              alignItems: 'center',
+                              justifyContent: 'space-between',
+                              gap: '0.75rem'
+                            }}
+                          >
+                            <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
+                              <span style={{
+                                width: '26px',
+                                height: '26px',
+                                borderRadius: '50%',
+                                backgroundColor: isNext ? 'var(--color-primary)' : 'var(--border-medium)',
+                                color: isNext ? '#000' : '#fff',
+                                display: 'flex',
+                                alignItems: 'center',
+                                justifyContent: 'center',
+                                fontSize: '0.75rem',
+                                fontWeight: '900',
+                                fontFamily: 'var(--font-mono)'
+                              }}>
+                                #{idx + 1}
+                              </span>
+
+                              {d.fotoUrl ? (
+                                <img src={d.fotoUrl} alt={d.nomeArtistico} style={{ width: '32px', height: '32px', borderRadius: '50%', objectFit: 'cover' }} />
+                              ) : (
+                                <div style={{ width: '32px', height: '32px', borderRadius: '50%', backgroundColor: '#222', display: 'flex', justifyContent: 'center', alignItems: 'center' }}>
+                                  <User size={14} />
+                                </div>
+                              )}
+
+                              <div>
+                                <span style={{ fontSize: '0.85rem', fontWeight: '700', color: isMe ? 'var(--color-primary)' : '#fff', display: 'flex', alignItems: 'center', gap: '6px' }}>
+                                  {d.nomeArtistico}
+                                  {isMe && (
+                                    <span style={{ fontSize: '0.65rem', backgroundColor: 'var(--color-primary)', color: '#000', padding: '1px 5px', borderRadius: '4px', fontWeight: '900' }}>
+                                      VOCÊ
+                                    </span>
+                                  )}
+                                  {isNext && !isMe && (
+                                    <span style={{ fontSize: '0.65rem', color: 'var(--color-primary)', fontWeight: 'bold' }}>
+                                      ⚡ Próximo
+                                    </span>
+                                  )}
+                                </span>
+                                <span style={{ fontSize: '0.7rem', color: 'var(--text-secondary)' }}>{d.crew}</span>
+                              </div>
+                            </div>
+
+                            <span style={{ fontSize: '0.75rem', fontWeight: '800', fontFamily: 'var(--font-mono)', color: 'var(--color-primary)' }}>
+                              {scores[dId] || 0} pts
+                            </span>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
+
+                {/* 5. TABELA DE CLASSIFICAÇÃO / RANKING DE PONTOS DO 7 TO SMOKE */}
+                <div className="card" style={{ padding: '1.25rem', border: '1px solid var(--border-medium)' }}>
+                  <h4 style={{ fontSize: '0.95rem', fontWeight: '800', fontFamily: 'var(--font-mono)', margin: '0 0 0.85rem 0', display: 'flex', alignItems: 'center', gap: '6px' }}>
+                    <Trophy size={16} color="var(--color-primary)" /> PLACAR GERAL DE PONTUAÇÃO (7 TO SMOKE)
+                  </h4>
+
+                  {rankedDancers.length === 0 ? (
+                    <p style={{ margin: 0, fontSize: '0.85rem', color: 'var(--text-secondary)', textAlign: 'center', padding: '1rem' }}>
+                      Nenhum participante pontuou ainda.
+                    </p>
+                  ) : (
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '0.4rem' }}>
+                      {rankedDancers.map((d, index) => {
+                        const isMe = String(d.id) === String(myId);
+                        const isTop1 = index === 0 && d.pts > 0;
+                        const isKingHere = String(d.id) === String(kingId);
+
+                        return (
+                          <div
+                            key={d.id}
+                            style={{
+                              padding: '0.6rem 0.85rem',
+                              borderRadius: '8px',
+                              backgroundColor: isMe ? 'rgba(255, 179, 0, 0.12)' : 'var(--bg-secondary)',
+                              border: `1px solid ${isMe ? 'var(--color-primary)' : 'var(--border-light)'}`,
+                              display: 'flex',
+                              alignItems: 'center',
+                              justifyContent: 'space-between'
+                            }}
+                          >
+                            <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
+                              <span style={{
+                                width: '22px',
+                                fontSize: '0.85rem',
+                                fontWeight: '800',
+                                color: index === 0 ? 'var(--color-warning)' : index === 1 ? '#c0c0c0' : index === 2 ? '#cd7f32' : 'var(--text-muted)',
+                                textAlign: 'center'
+                              }}>
+                                {index === 0 ? '🥇' : index === 1 ? '🥈' : index === 2 ? '🥉' : `${index + 1}º`}
+                              </span>
+
+                              {d.fotoUrl ? (
+                                <img src={d.fotoUrl} alt={d.nomeArtistico} style={{ width: '28px', height: '28px', borderRadius: '50%', objectFit: 'cover' }} />
+                              ) : (
+                                <div style={{ width: '28px', height: '28px', borderRadius: '50%', backgroundColor: '#222', display: 'flex', justifyContent: 'center', alignItems: 'center' }}>
+                                  <User size={12} />
+                                </div>
+                              )}
+
+                              <div>
+                                <span style={{ fontSize: '0.85rem', fontWeight: '700', color: isMe ? 'var(--color-primary)' : '#fff', display: 'flex', alignItems: 'center', gap: '6px' }}>
+                                  {d.nomeArtistico}
+                                  {isKingHere && <span style={{ fontSize: '0.65rem', color: 'var(--color-warning)' }}>👑 Rei</span>}
+                                  {isMe && <span style={{ fontSize: '0.65rem', backgroundColor: 'var(--color-primary)', color: '#000', padding: '0 4px', borderRadius: '3px', fontWeight: 'bold' }}>VOCÊ</span>}
+                                </span>
+                              </div>
+                            </div>
+
+                            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                              <span style={{ fontSize: '0.95rem', fontWeight: '900', fontFamily: 'var(--font-mono)', color: d.pts > 0 ? 'var(--color-primary)' : 'var(--text-secondary)' }}>
+                                {d.pts} <span style={{ fontSize: '0.7rem', fontWeight: 'normal', color: 'var(--text-muted)' }}>pts</span>
+                              </span>
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
+              </div>
+            );
+          })()
+        ) : isFighting && activeBattle ? (
+          // ==================== CONVENTIONAL ACTIVE BATTLE VIEW ====================
           (() => {
             const isSideA = activeBattle?.competidores?.[0]?.usuario_id === user.id;
             const colorSide = isSideA ? (championship?.cor_lado_a || '#ffb300') : (championship?.cor_lado_b || '#3b82f6');
@@ -715,7 +1265,7 @@ export default function Dancer({ championshipId }) {
             );
           })()
         ) : (
-          // Waiting view
+          // ==================== CONVENTIONAL WAITING VIEW ====================
           (() => {
             const N = championship?.tamanho_chaveamento || 8;
             const getFaseName = (s) => {

@@ -342,7 +342,19 @@ module.exports = (io) => {
     });
 
     // 7 to Smoke - Set Active Dancer (Highlight who is dancing)
-    socket.on('smoke_set_active_dancer', ({ championshipId, battleId, dancerId }) => {
+    socket.on('smoke_set_active_dancer', async ({ championshipId, battleId, dancerId }) => {
+      try {
+        if (battleId) {
+          const battle = await Batalha.findByPk(battleId);
+          if (battle && battle.detalhes) {
+            const detalhes = typeof battle.detalhes === 'string' ? JSON.parse(battle.detalhes) : battle.detalhes;
+            detalhes.activeDancerId = dancerId;
+            await battle.update({ detalhes: JSON.stringify(detalhes) });
+          }
+        }
+      } catch (e) {
+        console.error('Error persisting active dancer in smoke battle:', e);
+      }
       io.to(`championship_${championshipId}`).emit('smoke_active_dancer_changed', { battleId, dancerId });
     });
 

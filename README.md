@@ -3,3 +3,5 @@
 - (26/08/2026): Ajuste de viewport dinâmico (100dvh) e safe-area na Sidebar para manter o botão Sair sempre visível em todos os aparelhos celulares.
 - (26/08/2026): Implementação de menu de navegação na tela de QR Code / Concluir Cadastro, modal de visualização de QR Codes no Portfólio e sistema de presença online em tempo real (WebSockets).
 - (26/08/2026): Correção de desestruturação de autenticação no Presenter.jsx.
+- (26/08/2026): Implementação da visualização em tempo real do 7 to Smoke no Painel do Dançarino com fila, pontuação, status de vez e iluminação ativa da cor.
+- (26/08/2026): Ajuste de sincronização no Dancer.jsx e battleSocket.js para carregar o 7 to Smoke e acender o efeito visual do dançarino ativo em tempo real.
