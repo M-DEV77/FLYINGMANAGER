@@ -144,6 +144,9 @@ export default function ChampionshipDetails({ championshipId, navigateTo }) {
     }
   };
 
+  const isManager = user?.role === 'superadmin' || user?.role === 'admin' || user?.id === camp?.criador_id || permissionsList.some(p => p.usuario_id === user?.id);
+
+
   const handleAddPermission = async (e) => {
     e.preventDefault();
     if (!newPermEmail) return;
@@ -314,21 +317,36 @@ export default function ChampionshipDetails({ championshipId, navigateTo }) {
 
   useEffect(() => {
     fetchDetails();
+    fetchPermissions();
   }, [championshipId, token]);
+
+  // Online participants tracking
+  const [onlineUserIds, setOnlineUserIds] = useState([]);
 
   useEffect(() => {
     if (!socket || !championshipId) return;
 
-    socket.emit('join_championship', championshipId);
+    socket.emit('join_championship', {
+      championshipId,
+      userId: user?.id,
+      role: user?.role
+    });
+
+    socket.on('online_participants_updated', (data) => {
+      if (data && String(data.championshipId) === String(championshipId)) {
+        setOnlineUserIds((data.onlineUserIds || []).map(String));
+      }
+    });
 
     socket.on('participant_updated', () => {
       fetchDetails();
     });
 
     return () => {
+      socket.off('online_participants_updated');
       socket.off('participant_updated');
     };
-  }, [socket, championshipId]);
+  }, [socket, championshipId, user]);
 
   useEffect(() => {
     const handleOpenPermissions = () => {
@@ -877,7 +895,7 @@ export default function ChampionshipDetails({ championshipId, navigateTo }) {
           { id: 'solicitacoes', label: 'Solicitações e Convites', icon: <Mail size={14} /> },
           { id: 'participantes', label: 'Participantes e Equipe', icon: <Users size={14} /> },
           { id: 'patrocinadores', label: 'Patrocinadores / Apoios', icon: <Heart size={14} /> },
-          (user?.role === 'superadmin' || user?.role === 'admin' || user?.id === camp?.criador_id) && { id: 'editar', label: 'Editar Campeonato', icon: <Settings size={14} /> }
+          (isManager) && { id: 'editar', label: 'Editar Campeonato', icon: <Settings size={14} /> }
         ].filter(Boolean).map(tab => (
           <button
             key={tab.id}
@@ -1611,36 +1629,85 @@ export default function ChampionshipDetails({ championshipId, navigateTo }) {
           )}
 
 
+          {/* Participants List Header with Online Counter */}
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.75rem', flexWrap: 'wrap', gap: '0.5rem' }}>
+            <span style={{ fontSize: '0.8rem', color: 'var(--text-secondary)' }}>
+              Total: <strong>{camp.participantes?.length || 0}</strong> participantes
+            </span>
+            <div style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '6px',
+              backgroundColor: 'rgba(34, 197, 94, 0.12)',
+              border: '1px solid rgba(34, 197, 94, 0.3)',
+              padding: '3px 10px',
+              borderRadius: '20px',
+              fontSize: '0.75rem',
+              fontWeight: '700',
+              color: 'var(--color-success)'
+            }}>
+              <span style={{ width: '8px', height: '8px', borderRadius: '50%', backgroundColor: 'var(--color-success)', boxShadow: '0 0 8px var(--color-success)' }} />
+              {camp.participantes?.filter(p => onlineUserIds.includes(String(p.usuario_id))).length || 0} ONLINE AGORA
+            </div>
+          </div>
+
           {/* Participants List */}
           <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
             {camp.participantes?.length === 0 ? (
               <p style={{ fontSize: '0.9rem', color: 'var(--text-muted)' }}>Nenhum participante adicionado.</p>
             ) : (
-              camp.participantes?.map((p) => (
+              camp.participantes?.map((p) => {
+                const isOnline = onlineUserIds.includes(String(p.usuario_id));
+                return (
                 <div key={p.id} style={{
                   padding: '1rem',
-                  border: '1px solid var(--border-light)',
+                  border: `1px solid ${isOnline ? 'rgba(34, 197, 94, 0.3)' : 'var(--border-light)'}`,
                   borderRadius: '6px',
                   backgroundColor: 'var(--bg-secondary)',
                   display: 'flex',
                   justifyContent: 'between',
-                  alignItems: 'center'
+                  alignItems: 'center',
+                  transition: 'border-color 0.3s ease'
                 }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
-                    {p.detalhesUsuario?.foto_url ? (
-                      <img
-                        src={getImgUrl(p.detalhesUsuario.foto_url)}
-                        alt="Avatar"
-                        style={{ width: '40px', height: '40px', borderRadius: '50%', objectFit: 'cover', border: '1px solid var(--border-medium)' }}
-                      />
-                    ) : (
-                      <div style={{ width: '40px', height: '40px', borderRadius: '50%', backgroundColor: 'var(--border-light)', display: 'flex', justifyContent: 'center', alignItems: 'center' }}>
-                        <User size={18} style={{ color: 'var(--text-secondary)' }} />
-                      </div>
-                    )}
+                    <div style={{ position: 'relative' }}>
+                      {p.detalhesUsuario?.foto_url ? (
+                        <img
+                          src={getImgUrl(p.detalhesUsuario.foto_url)}
+                          alt="Avatar"
+                          style={{ width: '40px', height: '40px', borderRadius: '50%', objectFit: 'cover', border: `2px solid ${isOnline ? 'var(--color-success)' : 'var(--border-medium)'}` }}
+                        />
+                      ) : (
+                        <div style={{ width: '40px', height: '40px', borderRadius: '50%', backgroundColor: 'var(--border-light)', display: 'flex', justifyContent: 'center', alignItems: 'center', border: `2px solid ${isOnline ? 'var(--color-success)' : 'transparent'}` }}>
+                          <User size={18} style={{ color: 'var(--text-secondary)' }} />
+                        </div>
+                      )}
+                      <span style={{
+                        position: 'absolute',
+                        bottom: 0,
+                        right: 0,
+                        width: '10px',
+                        height: '10px',
+                        borderRadius: '50%',
+                        backgroundColor: isOnline ? 'var(--color-success)' : '#666',
+                        border: '2px solid #121216',
+                        boxShadow: isOnline ? '0 0 6px var(--color-success)' : 'none'
+                      }} title={isOnline ? 'Participante Online' : 'Participante Offline'} />
+                    </div>
                     <div>
-                      <h5 style={{ fontSize: '0.95rem', fontWeight: '600', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                      <h5 style={{ fontSize: '0.95rem', fontWeight: '600', display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap', margin: 0 }}>
                         {p.nome_artistico || p.detalhesUsuario?.nome}
+                        <span style={{
+                          fontSize: '0.65rem',
+                          fontWeight: '700',
+                          padding: '1px 6px',
+                          borderRadius: '10px',
+                          backgroundColor: isOnline ? 'rgba(34, 197, 94, 0.15)' : 'rgba(255, 255, 255, 0.05)',
+                          color: isOnline ? 'var(--color-success)' : 'var(--text-muted)',
+                          border: `1px solid ${isOnline ? 'rgba(34, 197, 94, 0.3)' : 'rgba(255, 255, 255, 0.08)'}`
+                        }}>
+                          {isOnline ? '● ONLINE' : '○ OFFLINE'}
+                        </span>
                         {(p.role === 'dancer' || p.role === 'dancarino') && (
                           <button
                             onClick={() => toggleBypass(p.id)}
@@ -1650,7 +1717,7 @@ export default function ChampionshipDetails({ championshipId, navigateTo }) {
                             {p.is_bypass ? <Star size={16} fill="var(--color-primary)" /> : <Star size={16} />}
                           </button>
                         )}
-                        {(user?.role === 'superadmin' || user?.role === 'admin' || user?.id === camp?.criador_id) ? (
+                        {(isManager) ? (
                           <select
                             value={p.role === 'dancer' ? 'dancarino' : p.role === 'judge' ? 'jurado' : p.role === 'presenter' ? 'mc' : p.role === 'production' ? 'producao' : p.role}
                             onChange={(e) => handleQuickUpdateRole(p.id, e.target.value)}
@@ -1785,8 +1852,9 @@ export default function ChampionshipDetails({ championshipId, navigateTo }) {
                     </div>
                   </div>
                 </div>
-              ))
-            )}
+              );
+            })
+          )}
           </div>
         </div>
       </div>
@@ -1798,7 +1866,7 @@ export default function ChampionshipDetails({ championshipId, navigateTo }) {
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.5rem' }}>
             <h3 style={{ fontFamily: 'var(--font-mono)', fontSize: '1.25rem' }}>PATROCINADORES / APOIOS</h3>
             {/* Botão de adicionar patrocinador */}
-            {(user?.role === 'superadmin' || user?.role === 'admin' || user?.id === camp?.criador_id) && (
+            {(isManager) && (
               <button onClick={() => setShowAddSponsor(!showAddSponsor)} className="btn btn-secondary" style={{ padding: '0.4rem 0.8rem', fontSize: '0.8rem' }}>
                 <Heart size={14} /> Adicionar
               </button>
@@ -1859,7 +1927,7 @@ export default function ChampionshipDetails({ championshipId, navigateTo }) {
           )}
 
           {/* Formulário de adicionar patrocinador */}
-          {showAddSponsor && (user?.role === 'superadmin' || user?.role === 'admin' || user?.id === camp?.criador_id) && (
+          {showAddSponsor && (isManager) && (
             <form onSubmit={handleAddSponsor} style={{
               backgroundColor: 'var(--bg-secondary)',
               padding: '1.25rem',
@@ -2043,7 +2111,7 @@ export default function ChampionshipDetails({ championshipId, navigateTo }) {
                       {pat.tipo_apoio === 'Financeiro' ? `R$ ${pat.valor_apoio}` : 'Apoio Físico'}
                     </div>
 
-                    {(user?.role === 'superadmin' || user?.role === 'admin' || user?.id === camp?.criador_id) && (
+                    {(isManager) && (
                       <div style={{ display: 'flex', gap: '0.35rem', alignItems: 'center' }}>
                         <button
                           onClick={() => handleOpenEditSponsor(pat)}

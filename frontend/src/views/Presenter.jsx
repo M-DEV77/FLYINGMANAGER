@@ -9,7 +9,7 @@ import { getApiBaseUrl } from '../utils/apiConfig';
 import { getImgUrl } from '../utils/imageUrl';
 
 export default function Presenter({ championshipId, navigateTo }) {
-  const { token } = useAuth();
+  const { token, user } = useAuth();
   const socket = useSocket();
   const { showAlert, showConfirm } = useModal();
 
@@ -28,7 +28,7 @@ export default function Presenter({ championshipId, navigateTo }) {
 
   // Active Tab for Battles Sidebar ('eliminatoria' or 'chaves')
   const [activeTab, setActiveTab] = useState('eliminatoria');
-  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+
 
   // Control Form state
   const [roundNumber, setRoundNumber] = useState(1);
@@ -130,11 +130,24 @@ export default function Presenter({ championshipId, navigateTo }) {
     }
   }, [activeBattleId]);
 
+  // Online participants tracking
+  const [onlineUserIds, setOnlineUserIds] = useState([]);
+
   // Handle WebSocket Room and events
   useEffect(() => {
     if (!socket || !championshipId) return;
 
-    socket.emit('join_championship', championshipId);
+    socket.emit('join_championship', {
+      championshipId,
+      userId: user?.id,
+      role: user?.role
+    });
+
+    socket.on('online_participants_updated', (data) => {
+      if (data && String(data.championshipId) === String(championshipId)) {
+        setOnlineUserIds((data.onlineUserIds || []).map(String));
+      }
+    });
 
     socket.on('pause_toggled', ({ paused }) => {
       setPaused(paused);
@@ -522,26 +535,119 @@ export default function Presenter({ championshipId, navigateTo }) {
   }
 
   return (
-    <div style={{ padding: '2rem 1.5rem', maxWidth: '1280px', margin: '0 auto' }}>
+    <div className="presenter-page-container">
+      <style>{`
+        .presenter-page-container {
+          padding: 1.5rem;
+          max-width: 1280px;
+          margin: 0 auto;
+          width: 100%;
+        }
+        .presenter-dancer-avatar {
+          width: 80px;
+          height: 80px;
+          transition: all 0.3s;
+        }
+        .presenter-dancer-name {
+          font-size: 1.15rem;
+          font-weight: 800;
+          margin-top: 0.35rem;
+          white-space: nowrap;
+          overflow: hidden;
+          text-overflow: ellipsis;
+          max-width: 160px;
+          margin-left: auto;
+          margin-right: auto;
+        }
+        .presenter-dancer-score {
+          margin-top: 0.35rem;
+          font-size: 1.4rem;
+          font-weight: 900;
+          font-family: var(--font-mono);
+        }
+        .presenter-btn-win {
+          margin-top: 0.75rem;
+          width: 100%;
+          font-size: 1.1rem;
+          padding: 0.65rem 0.5rem;
+          font-weight: 800;
+          letter-spacing: 0.05em;
+        }
+        .presenter-vs-badge {
+          font-size: 1.75rem;
+          font-family: var(--font-mono);
+          font-weight: 900;
+          color: var(--text-secondary);
+          padding: 0 0.5rem;
+        }
+
+        @media (max-width: 768px) {
+          .presenter-page-container {
+            padding: 0.5rem 0.25rem !important;
+            max-width: 100% !important;
+            margin: 0 !important;
+            width: 100% !important;
+          }
+          .presenter-page-container .card {
+            padding: 0.75rem 0.4rem !important;
+            border-radius: 8px !important;
+            margin-bottom: 0.75rem !important;
+            width: 100% !important;
+          }
+          .presenter-page-container h1 {
+            font-size: 1.1rem !important;
+          }
+          .presenter-page-container p {
+            font-size: 0.8rem !important;
+          }
+          .presenter-dancer-avatar {
+            width: 58px !important;
+            height: 58px !important;
+          }
+          .presenter-dancer-name {
+            font-size: 0.9rem !important;
+            max-width: 110px !important;
+          }
+          .presenter-dancer-score {
+            font-size: 1.1rem !important;
+          }
+          .presenter-btn-win {
+            font-size: 0.9rem !important;
+            padding: 0.45rem 0.2rem !important;
+            margin-top: 0.5rem !important;
+          }
+          .presenter-vs-badge {
+            font-size: 1.1rem !important;
+            padding: 0 0.2rem !important;
+          }
+          .presenter-dancer-role {
+            font-size: 0.8rem !important;
+          }
+          .presenter-config-timer-box {
+            padding: 0.5rem 0.25rem !important;
+          }
+          .presenter-config-timer-box label {
+            font-size: 0.78rem !important;
+          }
+          .presenter-config-timer-box input[type="number"] {
+            width: 55px !important;
+            padding: 0.2rem 0.3rem !important;
+            font-size: 0.8rem !important;
+          }
+          .presenter-dancing-badge {
+            font-size: 0.55rem !important;
+            padding: 1px 4px !important;
+            right: -6px !important;
+          }
+        }
+      `}</style>
       
-      <div className="dashboard-header-right" style={{ marginBottom: '1.5rem', width: '100%', alignItems: 'flex-end', display: 'flex', flexDirection: 'column' }}>
-        <div>
-          <button 
-            className="mobile-menu-toggle" 
-            onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
-          >
-            {isMobileMenuOpen ? <X size={24} /> : <Menu size={24} />}
-          </button>
-        </div>
-
-      </div>
-
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '2rem', flexWrap: 'wrap', gap: '1rem' }}>
-        <div>
-          <h1 style={{ fontFamily: 'var(--font-mono)', fontSize: '1.4rem', letterSpacing: '0.02em' }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.25rem', flexWrap: 'wrap', gap: '0.75rem' }}>
+        <div style={{ width: '100%' }}>
+          <h1 style={{ fontFamily: 'var(--font-mono)', fontSize: '1.3rem', letterSpacing: '0.02em', margin: 0 }}>
             CENTRAL DE CONTROLE UNIFICADO
           </h1>
-          <p style={{ color: 'var(--text-secondary)' }}>
+          <p style={{ color: 'var(--text-secondary)', fontSize: '0.85rem', marginTop: '0.25rem', marginBottom: 0 }}>
             Controle de DJ/MC, rounds, telão e classificação em tempo real do campeonato <strong>{camp?.nome}</strong>.
           </p>
         </div>
@@ -557,19 +663,19 @@ export default function Presenter({ championshipId, navigateTo }) {
         </div>
       ) : (
         <div className="card" style={{ marginBottom: '1.5rem' }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.5rem', borderBottom: '1px solid var(--border-light)', paddingBottom: '0.75rem' }}>
-            <span style={{ fontSize: '0.8rem', fontWeight: 'bold', fontFamily: 'var(--font-mono)', color: 'var(--color-primary)' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem', borderBottom: '1px solid var(--border-light)', paddingBottom: '0.5rem' }}>
+            <span style={{ fontSize: '0.75rem', fontWeight: 'bold', fontFamily: 'var(--font-mono)', color: 'var(--color-primary)' }}>
               BATALHA SELECIONADA (FASE: {selectedBattle.fase.toUpperCase()})
             </span>
             {selectedBattle.status === 'ativa' && (
-              <span style={{ display: 'flex', alignItems: 'center', gap: '4px', fontSize: '0.75rem', color: 'var(--color-danger)', fontWeight: 'bold', textTransform: 'uppercase' }}>
-                <Activity size={14} className="animate-pulse" /> Ao Vivo no Telão
+              <span style={{ display: 'flex', alignItems: 'center', gap: '4px', fontSize: '0.7rem', color: 'var(--color-danger)', fontWeight: 'bold', textTransform: 'uppercase' }}>
+                <Activity size={12} className="animate-pulse" /> Ao Vivo no Telão
               </span>
             )}
           </div>
 
           {camp?.formato_disputa === '7_to_smoke' ? (
-            <div style={{ padding: '1rem', display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+            <div style={{ padding: '0.5rem 0', display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
               {(() => {
                 const kingId = smokeState?.king;
                 const challengerId = smokeState?.challenger;
@@ -577,100 +683,112 @@ export default function Presenter({ championshipId, navigateTo }) {
                 const challengerDetails = challengerId ? getParticipantDetails(challengerId) : null;
                 const kingScore = smokeState?.scores?.[kingId] || 0;
                 const challengerScore = smokeState?.scores?.[challengerId] || 0;
+                const isKingOnline = kingId && onlineUserIds.includes(String(kingId));
+                const isChallengerOnline = challengerId && onlineUserIds.includes(String(challengerId));
 
                 return (
-                  <div style={{ display: 'flex', justifyContent: 'space-around', alignItems: 'center' }}>
-                    <div style={{ textAlign: 'center', width: '40%' }}>
-                      <h4 style={{ fontSize: '1rem', fontWeight: '700', color: 'var(--color-warning)' }}>👑 REI</h4>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', width: '100%' }}>
+                    <div style={{ textAlign: 'center', width: '44%' }}>
+                      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '4px' }}>
+                        <h4 className="presenter-dancer-role" style={{ fontSize: '0.95rem', fontWeight: '700', color: 'var(--color-warning)', margin: 0 }}>👑 REI</h4>
+                        <span style={{ fontSize: '0.65rem', color: isKingOnline ? 'var(--color-success)' : 'var(--text-muted)', fontWeight: 'bold' }}>
+                          {isKingOnline ? '●' : '○'}
+                        </span>
+                      </div>
                       <div 
                         onClick={() => socket.emit('smoke_set_active_dancer', { championshipId, battleId: selectedBattle.id, dancerId: activeDancerId === kingId ? null : kingId })}
-                        style={{ cursor: 'pointer', display: 'inline-block', position: 'relative' }}
+                        style={{ cursor: 'pointer', display: 'inline-block', position: 'relative', marginTop: '0.35rem' }}
                       >
                         {kingDetails?.fotoUrl ? (
-                          <img src={getImgUrl(kingDetails.fotoUrl)} alt={kingDetails.nomeArtistico} style={{ width: '80px', height: '80px', borderRadius: avatarShape === 'round' ? '50%' : '8px', objectFit: 'cover', border: avatarBorder ? `3px solid ${activeDancerId === kingId ? (camp?.cor_lado_a || '#ffb300') : 'var(--border-medium)'}` : 'none', margin: '0.5rem auto', boxShadow: activeDancerId === kingId ? `0 0 15px ${camp?.cor_lado_a || '#ffb300'}` : 'none', transition: 'all 0.3s' }} />
+                          <img src={getImgUrl(kingDetails.fotoUrl)} alt={kingDetails.nomeArtistico} className="presenter-dancer-avatar" style={{ borderRadius: avatarShape === 'round' ? '50%' : '8px', objectFit: 'cover', border: avatarBorder ? `3px solid ${activeDancerId === kingId ? (camp?.cor_lado_a || '#ffb300') : 'var(--border-medium)'}` : 'none', margin: '0 auto', boxShadow: activeDancerId === kingId ? `0 0 15px ${camp?.cor_lado_a || '#ffb300'}` : 'none' }} />
                         ) : (
-                          <div style={{ width: '80px', height: '80px', borderRadius: avatarShape === 'round' ? '50%' : '8px', backgroundColor: 'var(--border-light)', display: 'flex', justifyContent: 'center', alignItems: 'center', border: avatarBorder ? `3px solid ${activeDancerId === kingId ? (camp?.cor_lado_a || '#ffb300') : 'var(--border-medium)'}` : 'none', margin: '0.5rem auto', boxShadow: activeDancerId === kingId ? `0 0 15px ${camp?.cor_lado_a || '#ffb300'}` : 'none', transition: 'all 0.3s' }}>
-                            <User size={32} style={{ color: 'var(--text-secondary)' }} />
+                          <div className="presenter-dancer-avatar" style={{ borderRadius: avatarShape === 'round' ? '50%' : '8px', backgroundColor: 'var(--border-light)', display: 'flex', justifyContent: 'center', alignItems: 'center', border: avatarBorder ? `3px solid ${activeDancerId === kingId ? (camp?.cor_lado_a || '#ffb300') : 'var(--border-medium)'}` : 'none', margin: '0 auto', boxShadow: activeDancerId === kingId ? `0 0 15px ${camp?.cor_lado_a || '#ffb300'}` : 'none' }}>
+                            <User size={24} style={{ color: 'var(--text-secondary)' }} />
                           </div>
                         )}
                         {activeDancerId === kingId && (
-                          <span style={{ position: 'absolute', top: 0, right: -10, backgroundColor: camp?.cor_lado_a || '#ffb300', color: '#000', fontSize: '0.65rem', padding: '2px 6px', borderRadius: '10px', fontWeight: 'bold' }}>DANÇANDO</span>
+                          <span className="presenter-dancing-badge" style={{ position: 'absolute', top: 0, right: -10, backgroundColor: camp?.cor_lado_a || '#ffb300', color: '#000', fontSize: '0.65rem', padding: '2px 6px', borderRadius: '10px', fontWeight: 'bold' }}>DANÇANDO</span>
                         )}
                       </div>
-                      <h4 style={{ fontSize: '1.2rem', fontWeight: '800' }}>{kingDetails?.nomeArtistico || 'Ninguém'}</h4>
-                      <div style={{ marginTop: '0.5rem', fontSize: '1.5rem', fontWeight: '900', fontFamily: 'var(--font-mono)' }}>{kingScore} PTs</div>
-                      <button className="btn btn-primary" style={{ marginTop: '1rem', width: '100%', fontSize: '1.2rem', padding: '0.75rem' }} onClick={() => socket.emit('smoke_assign_win', { championshipId, battleId: selectedBattle.id, winnerId: kingId, loserId: challengerId })} disabled={!kingId || !challengerId}>VENCEU</button>
+                      <h4 className="presenter-dancer-name">{kingDetails?.nomeArtistico || 'Ninguém'}</h4>
+                      <div className="presenter-dancer-score">{kingScore} PTs</div>
+                      <button className="btn btn-primary presenter-btn-win" onClick={() => socket.emit('smoke_assign_win', { championshipId, battleId: selectedBattle.id, winnerId: kingId, loserId: challengerId })} disabled={!kingId || !challengerId}>VENCEU</button>
                     </div>
 
-                    <div style={{ fontSize: '2rem', fontFamily: 'var(--font-mono)', fontWeight: '900', color: 'var(--text-secondary)' }}>VS</div>
+                    <div className="presenter-vs-badge">VS</div>
 
-                    <div style={{ textAlign: 'center', width: '40%' }}>
-                      <h4 style={{ fontSize: '1rem', fontWeight: '700', color: 'var(--text-secondary)' }}>⚔️ DESAFIANTE</h4>
+                    <div style={{ textAlign: 'center', width: '44%' }}>
+                      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '4px' }}>
+                        <h4 className="presenter-dancer-role" style={{ fontSize: '0.95rem', fontWeight: '700', color: 'var(--text-secondary)', margin: 0 }}>⚔️ DESAFIANTE</h4>
+                        <span style={{ fontSize: '0.65rem', color: isChallengerOnline ? 'var(--color-success)' : 'var(--text-muted)', fontWeight: 'bold' }}>
+                          {isChallengerOnline ? '●' : '○'}
+                        </span>
+                      </div>
                       <div 
                         onClick={() => socket.emit('smoke_set_active_dancer', { championshipId, battleId: selectedBattle.id, dancerId: activeDancerId === challengerId ? null : challengerId })}
-                        style={{ cursor: 'pointer', display: 'inline-block', position: 'relative' }}
+                        style={{ cursor: 'pointer', display: 'inline-block', position: 'relative', marginTop: '0.35rem' }}
                       >
                         {challengerDetails?.fotoUrl ? (
-                          <img src={getImgUrl(challengerDetails.fotoUrl)} alt={challengerDetails.nomeArtistico} style={{ width: '80px', height: '80px', borderRadius: avatarShape === 'round' ? '50%' : '8px', objectFit: 'cover', border: avatarBorder ? `3px solid ${activeDancerId === challengerId ? (camp?.cor_lado_b || '#3b82f6') : 'var(--border-medium)'}` : 'none', margin: '0.5rem auto', boxShadow: activeDancerId === challengerId ? `0 0 15px ${camp?.cor_lado_b || '#3b82f6'}` : 'none', transition: 'all 0.3s' }} />
+                          <img src={getImgUrl(challengerDetails.fotoUrl)} alt={challengerDetails.nomeArtistico} className="presenter-dancer-avatar" style={{ borderRadius: avatarShape === 'round' ? '50%' : '8px', objectFit: 'cover', border: avatarBorder ? `3px solid ${activeDancerId === challengerId ? (camp?.cor_lado_b || '#3b82f6') : 'var(--border-medium)'}` : 'none', margin: '0 auto', boxShadow: activeDancerId === challengerId ? `0 0 15px ${camp?.cor_lado_b || '#3b82f6'}` : 'none' }} />
                         ) : (
-                          <div style={{ width: '80px', height: '80px', borderRadius: avatarShape === 'round' ? '50%' : '8px', backgroundColor: 'var(--border-light)', display: 'flex', justifyContent: 'center', alignItems: 'center', border: avatarBorder ? `3px solid ${activeDancerId === challengerId ? (camp?.cor_lado_b || '#3b82f6') : 'var(--border-medium)'}` : 'none', margin: '0.5rem auto', boxShadow: activeDancerId === challengerId ? `0 0 15px ${camp?.cor_lado_b || '#3b82f6'}` : 'none', transition: 'all 0.3s' }}>
-                            <User size={32} style={{ color: 'var(--text-secondary)' }} />
+                          <div className="presenter-dancer-avatar" style={{ borderRadius: avatarShape === 'round' ? '50%' : '8px', backgroundColor: 'var(--border-light)', display: 'flex', justifyContent: 'center', alignItems: 'center', border: avatarBorder ? `3px solid ${activeDancerId === challengerId ? (camp?.cor_lado_b || '#3b82f6') : 'var(--border-medium)'}` : 'none', margin: '0 auto', boxShadow: activeDancerId === challengerId ? `0 0 15px ${camp?.cor_lado_b || '#3b82f6'}` : 'none' }}>
+                            <User size={24} style={{ color: 'var(--text-secondary)' }} />
                           </div>
                         )}
                         {activeDancerId === challengerId && (
-                          <span style={{ position: 'absolute', top: 0, right: -10, backgroundColor: camp?.cor_lado_b || '#3b82f6', color: '#fff', fontSize: '0.65rem', padding: '2px 6px', borderRadius: '10px', fontWeight: 'bold' }}>DANÇANDO</span>
+                          <span className="presenter-dancing-badge" style={{ position: 'absolute', top: 0, right: -10, backgroundColor: camp?.cor_lado_b || '#3b82f6', color: '#fff', fontSize: '0.65rem', padding: '2px 6px', borderRadius: '10px', fontWeight: 'bold' }}>DANÇANDO</span>
                         )}
                       </div>
-                      <h4 style={{ fontSize: '1.2rem', fontWeight: '800' }}>{challengerDetails?.nomeArtistico || 'Ninguém'}</h4>
-                      <div style={{ marginTop: '0.5rem', fontSize: '1.5rem', fontWeight: '900', fontFamily: 'var(--font-mono)' }}>{challengerScore} PTs</div>
-                      <button className="btn btn-primary" style={{ marginTop: '1rem', width: '100%', fontSize: '1.2rem', padding: '0.75rem' }} onClick={() => socket.emit('smoke_assign_win', { championshipId, battleId: selectedBattle.id, winnerId: challengerId, loserId: kingId })} disabled={!kingId || !challengerId}>VENCEU</button>
+                      <h4 className="presenter-dancer-name">{challengerDetails?.nomeArtistico || 'Ninguém'}</h4>
+                      <div className="presenter-dancer-score">{challengerScore} PTs</div>
+                      <button className="btn btn-primary presenter-btn-win" onClick={() => socket.emit('smoke_assign_win', { championshipId, battleId: selectedBattle.id, winnerId: challengerId, loserId: kingId })} disabled={!kingId || !challengerId}>VENCEU</button>
                     </div>
                   </div>
                 );
               })()}
               
-              <div style={{ marginTop: '1rem', textAlign: 'center', padding: '1rem', backgroundColor: 'var(--bg-secondary)', borderRadius: '8px', border: '1px solid var(--border-medium)' }}>
-                <h4 style={{ fontSize: '1rem', fontWeight: '700', marginBottom: '1rem' }}>⏰ Configuração e Timer</h4>
+              <div style={{ marginTop: '0.75rem', textAlign: 'center', padding: '0.75rem', backgroundColor: 'var(--bg-secondary)', borderRadius: '8px', border: '1px solid var(--border-medium)' }}>
+                <h4 style={{ fontSize: '0.9rem', fontWeight: '700', marginBottom: '0.75rem' }}>⏰ Configuração e Timer</h4>
                 
-                <div style={{ display: 'flex', gap: '1.5rem', justifyContent: 'center', flexWrap: 'wrap', marginBottom: '1rem', padding: '1rem', backgroundColor: 'rgba(0,0,0,0.2)', borderRadius: '8px' }}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                    <label style={{ fontSize: '0.9rem', fontWeight: 'bold' }}>Modo de Tempo:</label>
-                    <label style={{ display: 'flex', alignItems: 'center', gap: '0.2rem', cursor: 'pointer' }}>
+                <div className="presenter-config-timer-box" style={{ display: 'flex', gap: '0.75rem', justifyContent: 'center', alignItems: 'center', flexWrap: 'wrap', marginBottom: '0.75rem', padding: '0.75rem', backgroundColor: 'rgba(0,0,0,0.2)', borderRadius: '8px' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
+                    <label style={{ fontSize: '0.85rem', fontWeight: 'bold' }}>Tempo:</label>
+                    <label style={{ display: 'flex', alignItems: 'center', gap: '0.2rem', cursor: 'pointer', fontSize: '0.8rem' }}>
                       <input type="radio" checked={smokeHasTimeLimit} onChange={() => setSmokeHasTimeLimit(true)} /> Com Tempo
                     </label>
-                    <label style={{ display: 'flex', alignItems: 'center', gap: '0.2rem', cursor: 'pointer' }}>
+                    <label style={{ display: 'flex', alignItems: 'center', gap: '0.2rem', cursor: 'pointer', fontSize: '0.8rem' }}>
                       <input type="radio" checked={!smokeHasTimeLimit} onChange={() => setSmokeHasTimeLimit(false)} /> Sem Tempo
                     </label>
                   </div>
                   
                   {smokeHasTimeLimit && (
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                      <label style={{ fontSize: '0.9rem', fontWeight: 'bold' }}>Minutos:</label>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
+                      <label style={{ fontSize: '0.85rem', fontWeight: 'bold' }}>Minutos:</label>
                       <input 
                         type="number" 
                         className="form-control" 
                         value={smokeTimeLimitMinutes} 
                         onChange={(e) => setSmokeTimeLimitMinutes(e.target.value)}
-                        style={{ width: '70px', padding: '0.2rem 0.5rem' }}
+                        style={{ width: '60px', padding: '0.2rem 0.4rem', fontSize: '0.85rem' }}
                       />
                     </div>
                   )}
 
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                    <label style={{ fontSize: '0.9rem', fontWeight: 'bold' }}>Vitórias (Alvo):</label>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
+                    <label style={{ fontSize: '0.85rem', fontWeight: 'bold' }}>Vitórias Alvo:</label>
                     <input 
                       type="number" 
                       className="form-control" 
                       value={smokeTargetScore} 
                       onChange={(e) => setSmokeTargetScore(e.target.value)}
-                      style={{ width: '70px', padding: '0.2rem 0.5rem' }}
+                      style={{ width: '60px', padding: '0.2rem 0.4rem', fontSize: '0.85rem' }}
                       title="Deixe 0 para vitória apenas por fim de tempo"
                     />
                   </div>
                   
                   <button 
                     className="btn"
-                    style={{ padding: '0.3rem 0.8rem', fontSize: '0.85rem', fontWeight: 'bold', backgroundColor: 'var(--color-info)', color: '#000' }}
+                    style={{ padding: '0.35rem 0.75rem', fontSize: '0.8rem', fontWeight: 'bold', backgroundColor: 'var(--color-info)', color: '#000' }}
                     onClick={() => socket.emit('smoke_update_config', { championshipId, battleId: selectedBattle.id, hasTimeLimit: smokeHasTimeLimit, timeLimitMinutes: smokeTimeLimitMinutes, targetScore: smokeTargetScore })}
                   >
                     Salvar Regras
@@ -1056,17 +1174,22 @@ export default function Presenter({ championshipId, navigateTo }) {
                         <div style={{ display: 'flex', gap: '0.4rem', flexWrap: 'wrap' }}>
                           {camp?.participantes?.filter(p => p.role === 'judge' || p.role === 'jurado').map(judge => {
                             const isConfirmed = confirmedJudgeIds.includes(judge.usuario_id);
+                            const isJudgeOnline = onlineUserIds.includes(String(judge.usuario_id));
                             return (
                               <span key={judge.usuario_id} style={{
                                 fontSize: '0.7rem',
                                 padding: '2px 8px',
                                 borderRadius: '12px',
                                 fontWeight: '600',
-                                backgroundColor: isConfirmed ? 'var(--color-success)' : 'var(--bg-secondary)',
-                                color: isConfirmed ? '#fff' : 'var(--text-secondary)',
-                                border: `1px solid ${isConfirmed ? 'var(--color-success)' : 'var(--border-light)'}`,
-                                transition: 'all 0.3s ease'
+                                backgroundColor: isConfirmed ? 'var(--color-success)' : isJudgeOnline ? 'rgba(34, 197, 94, 0.15)' : 'var(--bg-secondary)',
+                                color: isConfirmed ? '#fff' : isJudgeOnline ? 'var(--color-success)' : 'var(--text-secondary)',
+                                border: `1px solid ${isConfirmed ? 'var(--color-success)' : isJudgeOnline ? 'rgba(34, 197, 94, 0.4)' : 'var(--border-light)'}`,
+                                transition: 'all 0.3s ease',
+                                display: 'inline-flex',
+                                alignItems: 'center',
+                                gap: '4px'
                               }}>
+                                <span style={{ width: '6px', height: '6px', borderRadius: '50%', backgroundColor: isJudgeOnline ? 'var(--color-success)' : '#666' }} />
                                 {isConfirmed ? '✓' : '⏳'} {judge.nome_artistico || judge.detalhesUsuario?.nome || `Jurado ${judge.usuario_id}`}
                               </span>
                             );

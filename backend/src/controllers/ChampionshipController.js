@@ -56,7 +56,7 @@ class ChampionshipController {
           order: [['data', 'DESC']]
         });
         return res.json(campeonatos);
-      } else if (req.user.role === 'creator') {
+      } else {
         // Buscar IDs de campeonatos onde o usuário tem permissão concedida
         const permissoes = await CampeonatoPermissao.findAll({
           where: { usuario_id: req.user.id },
@@ -64,19 +64,40 @@ class ChampionshipController {
         });
         const idsPermitidos = permissoes.map(p => p.campeonato_id);
 
+        const participacoes = await CampeonatoParticipante.findAll({
+          where: { usuario_id: req.user.id }
+        });
+        const participacaoMap = {};
+        participacoes.forEach(p => {
+          participacaoMap[p.campeonato_id] = p;
+        });
+        const idsParticipando = participacoes.map(p => p.campeonato_id);
+
+        const idsTodos = Array.from(new Set([...idsPermitidos, ...idsParticipando]));
+
         const campeonatos = await Campeonato.findAll({
           where: {
             [Op.or]: [
               { criador_id: req.user.id },
-              { id: { [Op.in]: idsPermitidos } }
+              { id: { [Op.in]: idsTodos } }
             ]
           },
           include: [{ model: Usuario, as: 'criador', attributes: ['id', 'nome', 'email'] }],
           order: [['data', 'DESC']]
         });
-        return res.json(campeonatos);
-      } else {
-        return res.json([]);
+
+        const result = campeonatos.map(c => {
+          const json = c.toJSON();
+          const part = participacaoMap[c.id];
+          if (part) {
+            json.role_participante = part.role;
+            json.status_cadastro = part.status_cadastro;
+            json.participante_id = part.id;
+          }
+          return json;
+        });
+
+        return res.json(result);
       }
     } catch (error) {
       console.error(error);
@@ -91,7 +112,47 @@ class ChampionshipController {
         include: [{ model: Usuario, as: 'criador', attributes: ['id', 'nome', 'email'] }],
         order: [['data', 'DESC']]
       });
-      return res.json(campeonatos);
+
+      if (!req.user) {
+        return res.json(campeonatos);
+      }
+
+      const { SolicitacaoParticipacao } = require('../models');
+
+      const participacoes = await CampeonatoParticipante.findAll({
+        where: { usuario_id: req.user.id }
+      });
+      const participacaoMap = {};
+      participacoes.forEach(p => {
+        participacaoMap[p.campeonato_id] = p;
+      });
+
+      const solicitacoes = await SolicitacaoParticipacao.findAll({
+        where: { usuario_id: req.user.id }
+      });
+      const solicitacaoMap = {};
+      solicitacoes.forEach(s => {
+        solicitacaoMap[s.campeonato_id] = s.status;
+      });
+
+      const result = campeonatos.map(c => {
+        const json = c.toJSON();
+        const part = participacaoMap[c.id];
+        if (part) {
+          json.ja_participa = true;
+          json.role_participante = part.role;
+          json.status_cadastro = part.status_cadastro;
+          json.participante_id = part.id;
+        } else {
+          json.ja_participa = false;
+        }
+        if (solicitacaoMap[c.id]) {
+          json.status_solicitacao = solicitacaoMap[c.id];
+        }
+        return json;
+      });
+
+      return res.json(result);
     } catch (error) {
       console.error(error);
       return res.status(500).json({ error: 'Erro ao listar campeonatos.' });
@@ -967,7 +1028,10 @@ class ChampionshipController {
       const { participantId } = req.params;
 
       const participant = await CampeonatoParticipante.findByPk(participantId, {
-        include: [{ model: Usuario, as: 'detalhesUsuario', attributes: { exclude: ['senha_hash'] } }]
+        include: [
+          { model: Usuario, as: 'detalhesUsuario', attributes: { exclude: ['senha_hash'] } },
+          { model: Campeonato, attributes: ['id', 'nome', 'tipo_danca', 'data', 'local'] }
+        ]
       });
 
       if (!participant) {
@@ -1014,6 +1078,13 @@ class ChampionshipController {
           status_cadastro: participant.status_cadastro,
           campeonato_id: participant.campeonato_id
         },
+        campeonato: participant.Campeonato ? {
+          id: participant.Campeonato.id,
+          nome: participant.Campeonato.nome,
+          tipo_danca: participant.Campeonato.tipo_danca,
+          data: participant.Campeonato.data,
+          local: participant.Campeonato.local
+        } : null,
         token
       });
     } catch (error) {

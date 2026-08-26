@@ -3,6 +3,7 @@ import { useAuth } from '../context/AuthContext';
 import { useModal } from '../context/ModalContext';
 import { getImgUrl } from '../utils/imageUrl';
 import { getApiUrl } from '../utils/apiConfig';
+import { Trophy, LayoutDashboard, Tv, ArrowLeft, CheckCircle2, User, Sparkles } from 'lucide-react';
 
 export default function CompleteRegistration({ participantLinkId, navigateTo }) {
   const { setToken } = useAuth();
@@ -25,6 +26,8 @@ export default function CompleteRegistration({ participantLinkId, navigateTo }) 
   const [success, setSuccess] = useState(false);
   const [error, setError] = useState('');
   const [profilePreFilled, setProfilePreFilled] = useState(false);
+  const [participantInfo, setParticipantInfo] = useState(null);
+  const [campeonatoInfo, setCampeonatoInfo] = useState(null);
 
   // Buscar perfil global do usuário para pré-preencher campos
   useEffect(() => {
@@ -35,6 +38,10 @@ export default function CompleteRegistration({ participantLinkId, navigateTo }) 
           const data = await res.json();
           const u = data.usuario;
           const p = data.participant;
+          const camp = data.campeonato;
+          
+          setParticipantInfo(p);
+          setCampeonatoInfo(camp);
           
           const roleMap = {
             'dancarino': 'dancer',
@@ -192,14 +199,118 @@ export default function CompleteRegistration({ participantLinkId, navigateTo }) 
     );
   }
 
+  const roleLabelMap = {
+    'dancarino': 'Dançarino',
+    'dancer': 'Dançarino',
+    'jurado': 'Jurado',
+    'judge': 'Jurado',
+    'dj': 'DJ',
+    'mc': 'MC',
+    'apresentador': 'Apresentador (MC)',
+    'presenter': 'Apresentador (MC)',
+    'producao': 'Produção',
+    'production': 'Produção'
+  };
+
   return (
-    <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', minHeight: '100vh', padding: '2rem 1.5rem' }}>
-      <div className="card" style={{ maxWidth: '550px', width: '100%' }}>
-        <div style={{ textAlign: 'center', marginBottom: '1.5rem' }}>
-          <h2 style={{ fontFamily: 'var(--font-mono)', fontSize: '1.5rem' }}>CONCLUIR CADASTRO</h2>
-          <p style={{ fontSize: '0.9rem', color: 'var(--text-secondary)' }}>
-            Complete suas informações de perfil para o campeonato.
-          </p>
+    <div style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column', backgroundColor: 'var(--bg-primary)' }}>
+      {/* Top Header / Menu for QR Screen */}
+      <header style={{
+        backgroundColor: '#121216',
+        borderBottom: '1px solid rgba(255, 255, 255, 0.08)',
+        padding: '0.75rem 1.5rem',
+        display: 'flex',
+        justifyContent: 'space-between',
+        alignItems: 'center',
+        flexWrap: 'wrap',
+        gap: '0.75rem',
+        position: 'sticky',
+        top: 0,
+        zIndex: 100
+      }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', cursor: 'pointer' }} onClick={() => navigateTo('portfolio')}>
+          <Trophy size={26} color="var(--color-primary)" />
+          <div>
+            <div style={{ fontFamily: 'var(--font-mono)', fontWeight: 800, fontSize: '1rem', color: '#fff' }}>
+              FLYING<span style={{ color: 'var(--color-primary)' }}>MANAGER</span>
+            </div>
+            {campeonatoInfo?.nome && (
+              <div style={{ fontSize: '0.75rem', color: 'var(--text-secondary)' }}>
+                {campeonatoInfo.nome}
+              </div>
+            )}
+          </div>
+        </div>
+
+        <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', flexWrap: 'wrap' }}>
+          {participantInfo?.role && (
+            <span style={{
+              fontSize: '0.72rem',
+              fontWeight: 700,
+              backgroundColor: 'rgba(255, 179, 0, 0.12)',
+              color: 'var(--color-primary)',
+              border: '1px solid rgba(255, 179, 0, 0.3)',
+              padding: '4px 10px',
+              borderRadius: '20px',
+              textTransform: 'uppercase',
+              display: 'flex',
+              alignItems: 'center',
+              gap: '4px'
+            }}>
+              <Sparkles size={12} /> {roleLabelMap[participantInfo.role] || participantInfo.role}
+            </span>
+          )}
+
+          {campeonatoInfo?.id && (
+            <button
+              onClick={() => navigateTo(`telao/${campeonatoInfo.id}`)}
+              className="btn"
+              style={{
+                fontSize: '0.75rem',
+                padding: '0.45rem 0.8rem',
+                backgroundColor: 'rgba(255, 255, 255, 0.05)',
+                color: 'var(--text-primary)',
+                border: '1px solid var(--border-medium)',
+                display: 'flex',
+                alignItems: 'center',
+                gap: '5px'
+              }}
+              title="Abrir o Telão do Evento"
+            >
+              <Tv size={14} /> Ver Telão
+            </button>
+          )}
+
+          <button
+            onClick={() => navigateTo('portfolio')}
+            className="btn"
+            style={{
+              fontSize: '0.75rem',
+              padding: '0.45rem 0.8rem',
+              backgroundColor: 'rgba(255, 179, 0, 0.1)',
+              color: 'var(--color-primary)',
+              border: '1px solid var(--color-primary)',
+              display: 'flex',
+              alignItems: 'center',
+              gap: '5px',
+              fontWeight: 700
+            }}
+          >
+            <LayoutDashboard size={14} /> Portfólio
+          </button>
+        </div>
+      </header>
+
+      {/* Main Content Area */}
+      <div style={{ flex: 1, display: 'flex', justifyContent: 'center', alignItems: 'center', padding: '2rem 1rem' }}>
+        <div className="card" style={{ maxWidth: '560px', width: '100%', boxShadow: '0 10px 30px rgba(0,0,0,0.5)' }}>
+          <div style={{ textAlign: 'center', marginBottom: '1.5rem' }}>
+            <h2 style={{ fontFamily: 'var(--font-mono)', fontSize: '1.4rem', letterSpacing: '0.02em', margin: 0 }}>
+              CONCLUIR CADASTRO
+            </h2>
+            <p style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', marginTop: '0.35rem' }}>
+              Complete suas informações de perfil para o campeonato <strong>{campeonatoInfo?.nome || ''}</strong>.
+            </p>
           {profilePreFilled && (
             <div style={{
               backgroundColor: 'rgba(52, 199, 89, 0.1)',
@@ -316,6 +427,7 @@ export default function CompleteRegistration({ participantLinkId, navigateTo }) 
           </div>
         </form>
       </div>
+    </div>
     </div>
   );
 }

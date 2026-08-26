@@ -39,7 +39,11 @@ export default function Dj({ championshipId }) {
 
     if (!socket || !championshipId) return;
 
-    socket.emit('join_championship', championshipId);
+    socket.emit('join_championship', {
+      championshipId,
+      userId: user?.id,
+      role: 'dj'
+    });
 
     // Pre-round notification
     socket.on('round_notification', ({ battleId, roundNumber, dancer1Name, dancer2Name }) => {

@@ -136,16 +136,6 @@ export default function Events({ navigateTo }) {
     }
   };
 
-  // Se não for creator ou superadmin
-  if (user?.role !== 'creator' && user?.role !== 'superadmin') {
-    return (
-      <div style={{ padding: '2rem 1.5rem', maxWidth: '1200px', margin: '0 auto' }}>
-        <div className="card" style={{ textAlign: 'center', padding: '3rem', color: 'var(--text-secondary)' }}>
-          Você não tem permissão para acessar esta área.
-        </div>
-      </div>
-    );
-  }
 
   return (
     <div style={{ padding: '2rem 1.5rem', maxWidth: '1200px', margin: '0 auto' }}>

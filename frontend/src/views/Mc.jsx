@@ -80,7 +80,11 @@ export default function Mc({ championshipId }) {
   useEffect(() => {
     fetchDetails();
     if (!socket || !championshipId) return;
-    socket.emit('join_championship', championshipId);
+    socket.emit('join_championship', {
+      championshipId,
+      userId: user?.id,
+      role: 'mc'
+    });
 
     // Pre-round notification
     socket.on('round_notification', ({ battleId, roundNumber, dancer1Name, dancer2Name }) => {

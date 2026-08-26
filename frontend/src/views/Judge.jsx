@@ -31,7 +31,11 @@ export default function Judge({ championshipId }) {
     if (!socket || !championshipId) return;
 
     // Join room
-    socket.emit('join_championship', championshipId);
+    socket.emit('join_championship', {
+      championshipId,
+      userId: user?.id,
+      role: 'jurado'
+    });
 
     // Fetch championship details to get colors
     fetch(getApiUrl(`/api/championships/${championshipId}`), {

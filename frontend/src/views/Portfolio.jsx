@@ -1,10 +1,22 @@
 import React, { useEffect, useState, useRef, useCallback } from 'react';
 import { useAuth } from '../context/AuthContext';
-import { Plus, Calendar, MapPin, Award, LogOut, Edit, Trophy, Users, Send, Check, X, Clock, Star, Layers, Shield, Menu, ChevronLeft, ChevronRight, Image, Upload, Trash2, ZoomIn } from 'lucide-react';
+import { Plus, Calendar, MapPin, Award, LogOut, Edit, Trophy, Users, Send, Check, X, Clock, Star, Layers, Shield, Menu, ChevronLeft, ChevronRight, Image, Upload, Trash2, ZoomIn, QrCode, Tv, Copy, ExternalLink, ShieldAlert, Sparkles } from 'lucide-react';
 import { useModal } from '../context/ModalContext';
-import { getApiBaseUrl } from '../utils/apiConfig';
+import { getApiBaseUrl, getRegistrationUrl } from '../utils/apiConfig';
 import { getImgUrl } from '../utils/imageUrl';
 import AdminPanel from './AdminPanel';
+import QRCode from 'qrcode';
+
+function LocalQRCode({ value, size = 130, style }) {
+  const [src, setSrc] = useState('');
+  useEffect(() => {
+    QRCode.toDataURL(value, { width: size, margin: 1 }, (err, url) => {
+      if (!err && url) setSrc(url);
+    });
+  }, [value, size]);
+  if (!src) return <div style={{ width: size, height: size, backgroundColor: '#222', borderRadius: '4px' }} />;
+  return <img src={src} alt="QR Code" style={{ width: size, height: size, ...style }} />;
+}
 
 export default function Portfolio({ navigateTo }) {
   const { user, token, logout, setUser } = useAuth();
@@ -13,6 +25,11 @@ export default function Portfolio({ navigateTo }) {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [portfolioTab, setPortfolioTab] = useState('profile');
   const [activeStatTab, setActiveStatTab] = useState(0);
+  
+  // QR Codes Modal State
+  const [qrModalCamp, setQrModalCamp] = useState(null);
+  const [loadingQrCamp, setLoadingQrCamp] = useState(false);
+  const [copiedQrId, setCopiedQrId] = useState(null);
   
 
   // Dancer-specific states
@@ -83,6 +100,62 @@ export default function Portfolio({ navigateTo }) {
     } finally {
       setCreatorRequestSending(false);
     }
+  };
+
+  const handleOpenQrModal = async (campId, e) => {
+    if (e) e.stopPropagation();
+    setLoadingQrCamp(true);
+    try {
+      const res = await fetch(`${getApiBaseUrl()}/api/championships/${campId}`, {
+        headers: token ? { Authorization: `Bearer ${token}` } : {}
+      });
+      if (res.ok) {
+        const data = await res.json();
+        setQrModalCamp(data);
+      } else {
+        showAlert('ERRO', 'Não foi possível carregar os dados do evento.');
+      }
+    } catch (err) {
+      console.error(err);
+      showAlert('ERRO', 'Erro de conexão.');
+    } finally {
+      setLoadingQrCamp(false);
+    }
+  };
+
+  const copyQrLink = (linkId) => {
+    const link = getRegistrationUrl(linkId, qrModalCamp?.localIp);
+    navigator.clipboard.writeText(link);
+    setCopiedQrId(linkId);
+    setTimeout(() => setCopiedQrId(null), 2000);
+  };
+
+  const handleOpenChampionshipCard = (camp) => {
+    const roleMap = {
+      'dancarino': 'dancer',
+      'dancer': 'dancer',
+      'jurado': 'judge',
+      'judge': 'judge',
+      'dj': 'dj',
+      'mc': 'mc',
+      'apresentador': 'presenter',
+      'presenter': 'presenter',
+      'producao': 'production',
+      'production': 'production'
+    };
+
+    if (camp.role_participante && roleMap[camp.role_participante]) {
+      navigateTo(`${roleMap[camp.role_participante]}/${camp.id}`);
+      return;
+    }
+
+    if (user?.role && roleMap[user.role]) {
+      navigateTo(`${roleMap[user.role]}/${camp.id}`);
+      return;
+    }
+
+    // Default: Painel do Dançarino (Figura 2)
+    navigateTo(`dancer/${camp.id}`);
   };
 
   const fetchCampeonatos = async () => {
@@ -833,7 +906,30 @@ export default function Portfolio({ navigateTo }) {
               ) : (
                 <div className="grid grid-cols-3" style={{ gap: '1.5rem' }}>
                   {allChampionships.map((camp) => (
-                    <div key={camp.id} className="card" style={{ display: 'flex', flexDirection: 'column', justifyContent: 'space-between', minHeight: '240px', border: '1px solid var(--border-medium)', position: 'relative', overflow: 'hidden' }}>
+                    <div
+                      key={camp.id}
+                      className="card"
+                      onClick={() => handleOpenChampionshipCard(camp)}
+                      style={{
+                        display: 'flex',
+                        flexDirection: 'column',
+                        justifyContent: 'space-between',
+                        minHeight: '240px',
+                        border: '1px solid var(--border-medium)',
+                        position: 'relative',
+                        overflow: 'hidden',
+                        cursor: 'pointer',
+                        transition: 'transform 0.2s ease, border-color 0.2s ease'
+                      }}
+                      onMouseEnter={(e) => {
+                        e.currentTarget.style.borderColor = 'var(--color-primary)';
+                        e.currentTarget.style.transform = 'translateY(-2px)';
+                      }}
+                      onMouseLeave={(e) => {
+                        e.currentTarget.style.borderColor = 'var(--border-medium)';
+                        e.currentTarget.style.transform = 'translateY(0)';
+                      }}
+                    >
                       {camp.arte_url && (
                         <div style={{ position: 'absolute', top: 0, left: 0, right: 0, height: '80px', backgroundImage: `url(${getImgUrl(camp.arte_url)})`, backgroundSize: 'cover', backgroundPosition: 'center', opacity: 0.15 }} />
                       )}
@@ -851,13 +947,30 @@ export default function Portfolio({ navigateTo }) {
                       <div style={{ marginTop: '1rem', borderTop: '1px solid var(--border-light)', paddingTop: '1rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center', position: 'relative', zIndex: 1 }}>
                         <span style={{ fontSize: '0.8rem', color: 'var(--text-secondary)' }}>R$ {camp.preco_inscricao}</span>
                         {camp.ja_participa ? (
-                          <span style={{ fontSize: '0.75rem', fontWeight: 'bold', color: 'var(--color-success)', display: 'flex', alignItems: 'center', gap: '4px' }}><Check size={14} /> Participando</span>
+                          <button
+                            className="btn btn-primary"
+                            style={{ fontSize: '0.75rem', padding: '0.4rem 0.8rem', display: 'flex', alignItems: 'center', gap: '4px' }}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              handleOpenChampionshipCard(camp);
+                            }}
+                          >
+                            <Check size={14} /> Acessar Painel
+                          </button>
                         ) : camp.status_solicitacao === 'pendente' ? (
                           <span style={{ fontSize: '0.75rem', fontWeight: 'bold', color: 'var(--color-primary)', display: 'flex', alignItems: 'center', gap: '4px' }}><Clock size={14} /> Aguardando</span>
                         ) : camp.status_solicitacao === 'rejeitado' ? (
                           <span style={{ fontSize: '0.75rem', fontWeight: 'bold', color: 'var(--color-danger)', display: 'flex', alignItems: 'center', gap: '4px' }}><X size={14} /> Rejeitado</span>
                         ) : camp.status === 'aberto' ? (
-                          <button className="btn btn-primary" style={{ fontSize: '0.75rem', padding: '0.4rem 0.8rem' }} onClick={() => handleRequestParticipation(camp.id)} disabled={loadingRequest === camp.id}>
+                          <button
+                            className="btn btn-primary"
+                            style={{ fontSize: '0.75rem', padding: '0.4rem 0.8rem' }}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              handleRequestParticipation(camp.id);
+                            }}
+                            disabled={loadingRequest === camp.id}
+                          >
                             {loadingRequest === camp.id ? 'Enviando...' : 'Solicitar Participação'}
                           </button>
                         ) : (
@@ -882,19 +995,60 @@ export default function Portfolio({ navigateTo }) {
               ) : (
                 <div className="grid grid-cols-3" style={{ gap: '1.5rem' }}>
                   {campeonatos.map((camp) => (
-                    <div key={camp.id} className="card" style={{ cursor: 'pointer', display: 'flex', flexDirection: 'column', justifyContent: 'between', minHeight: '200px', border: '1px solid var(--border-medium)', transition: 'border-color 0.2s ease' }} onClick={() => navigateTo(`${camp.role_participante}/${camp.id}`)}>
-                      <div>
+                    <div key={camp.id} className="card" style={{ display: 'flex', flexDirection: 'column', justifyContent: 'space-between', minHeight: '220px', border: '1px solid var(--border-medium)', transition: 'all 0.2s ease', position: 'relative' }}>
+                      <div onClick={() => navigateTo(camp.role_participante ? `${camp.role_participante}/${camp.id}` : `championship/${camp.id}`)} style={{ cursor: 'pointer' }}>
                         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'start', marginBottom: '0.5rem' }}>
-                          <h4 style={{ fontSize: '1.25rem', color: 'var(--text-primary)', fontWeight: '600' }}>{camp.nome}</h4>
-                          <span style={{ fontSize: '0.7rem', fontWeight: 'bold', backgroundColor: 'var(--border-medium)', color: 'var(--text-secondary)', padding: '2px 6px', borderRadius: '4px', textTransform: 'uppercase' }}>{camp.role_participante}</span>
+                          <h4 style={{ fontSize: '1.2rem', color: 'var(--text-primary)', fontWeight: '700' }}>{camp.nome}</h4>
+                          <span style={{ fontSize: '0.7rem', fontWeight: 'bold', backgroundColor: 'rgba(255, 179, 0, 0.12)', color: 'var(--color-primary)', border: '1px solid rgba(255, 179, 0, 0.3)', padding: '2px 8px', borderRadius: '4px', textTransform: 'uppercase' }}>{camp.role_participante}</span>
                         </div>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontSize: '0.85rem', color: 'var(--text-secondary)', marginBottom: '0.5rem' }}><Calendar size={14} /> {camp.data}</div>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontSize: '0.85rem', color: 'var(--text-secondary)', marginBottom: '0.5rem' }}><MapPin size={14} /> {camp.local}</div>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontSize: '0.85rem', color: 'var(--text-secondary)', marginBottom: '0.4rem' }}><Calendar size={14} /> {camp.data}</div>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontSize: '0.85rem', color: 'var(--text-secondary)', marginBottom: '0.4rem' }}><MapPin size={14} /> {camp.local}</div>
                         <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontSize: '0.85rem', color: 'var(--text-secondary)' }}><Award size={14} /> {camp.tipo_danca}</div>
                       </div>
-                      <div style={{ marginTop: '1.5rem', borderTop: '1px solid var(--border-light)', paddingTop: '1rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '0.8rem', color: 'var(--text-secondary)' }}>
-                        <span>Cadastro: <strong style={{ color: camp.status_cadastro === 'concluido' ? 'var(--color-success)' : 'var(--color-primary)' }}>{camp.status_cadastro}</strong></span>
-                        <span style={{ backgroundColor: 'var(--text-primary)', padding: '4px 10px', borderRadius: '4px', color: 'var(--bg-primary)', fontWeight: 'bold' }}>Acessar Painel</span>
+
+                      <div style={{ marginTop: '1.25rem', borderTop: '1px solid var(--border-light)', paddingTop: '0.75rem', display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '0.78rem', color: 'var(--text-secondary)' }}>
+                          <span>Cadastro: <strong style={{ color: camp.status_cadastro === 'concluido' ? 'var(--color-success)' : 'var(--color-primary)' }}>{camp.status_cadastro}</strong></span>
+                        </div>
+
+                        <div style={{ display: 'flex', gap: '0.4rem', flexWrap: 'wrap' }}>
+                          <button
+                            onClick={(e) => handleOpenQrModal(camp.id, e)}
+                            className="btn"
+                            style={{
+                              flex: 1,
+                              padding: '0.4rem 0.5rem',
+                              fontSize: '0.75rem',
+                              backgroundColor: 'rgba(255, 255, 255, 0.05)',
+                              color: 'var(--text-primary)',
+                              border: '1px solid var(--border-medium)',
+                              display: 'flex',
+                              alignItems: 'center',
+                              justifyContent: 'center',
+                              gap: '4px'
+                            }}
+                            title="Ver todos os QR Codes de conexão (Telão)"
+                          >
+                            <QrCode size={14} color="var(--color-primary)" /> QR Codes (Telão)
+                          </button>
+
+                          <button
+                            onClick={() => navigateTo(camp.role_participante ? `${camp.role_participante}/${camp.id}` : `championship/${camp.id}`)}
+                            className="btn btn-primary"
+                            style={{
+                              flex: 1,
+                              padding: '0.4rem 0.5rem',
+                              fontSize: '0.75rem',
+                              fontWeight: 'bold',
+                              display: 'flex',
+                              alignItems: 'center',
+                              justifyContent: 'center',
+                              gap: '4px'
+                            }}
+                          >
+                            Acessar Painel
+                          </button>
+                        </div>
                       </div>
                     </div>
                   ))}
@@ -1704,6 +1858,223 @@ export default function Portfolio({ navigateTo }) {
           </div>
         </div>
       )}
+        </div>
+      )}
+
+      {/* MODAL DE QR CODES DO CAMPEONATO (IGUAL AO TELÃO) */}
+      {qrModalCamp && (
+        <div style={{
+          position: 'fixed',
+          top: 0,
+          left: 0,
+          right: 0,
+          bottom: 0,
+          backgroundColor: 'rgba(0,0,0,0.85)',
+          backdropFilter: 'blur(8px)',
+          zIndex: 9999,
+          display: 'flex',
+          justifyContent: 'center',
+          alignItems: 'center',
+          padding: '1rem'
+        }} onClick={() => setQrModalCamp(null)}>
+          <div style={{
+            backgroundColor: '#121216',
+            border: '1px solid var(--border-medium)',
+            borderRadius: '12px',
+            maxWidth: '1050px',
+            width: '100%',
+            maxHeight: '90vh',
+            display: 'flex',
+            flexDirection: 'column',
+            overflow: 'hidden',
+            boxShadow: '0 20px 50px rgba(0,0,0,0.8)'
+          }} onClick={e => e.stopPropagation()}>
+            
+            {/* Header do Modal */}
+            <div style={{
+              padding: '1.25rem 1.5rem',
+              borderBottom: '1px solid var(--border-light)',
+              display: 'flex',
+              justifyContent: 'space-between',
+              alignItems: 'center',
+              backgroundColor: '#16161c'
+            }}>
+              <div>
+                <h3 style={{ fontFamily: 'var(--font-mono)', fontSize: '1.2rem', margin: 0, display: 'flex', alignItems: 'center', gap: '8px' }}>
+                  <ShieldAlert size={20} color="var(--color-primary)" /> CONECTAR AO SISTEMA (QR CODES)
+                </h3>
+                <p style={{ margin: '0.25rem 0 0 0', fontSize: '0.85rem', color: 'var(--text-secondary)' }}>
+                  {qrModalCamp.nome} · Escaneie ou clique no QR Code correspondente para acessar sua tela.
+                </p>
+              </div>
+
+              <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
+                <button
+                  onClick={() => window.open(`${window.location.origin}${window.location.pathname}#telao/${qrModalCamp.id}`, '_blank')}
+                  className="btn"
+                  style={{
+                    fontSize: '0.8rem',
+                    padding: '0.45rem 0.8rem',
+                    backgroundColor: 'rgba(255, 179, 0, 0.12)',
+                    color: 'var(--color-primary)',
+                    border: '1px solid rgba(255, 179, 0, 0.3)',
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '6px',
+                    fontWeight: 'bold'
+                  }}
+                >
+                  <Tv size={14} /> Abrir no Telão
+                </button>
+                <button
+                  onClick={() => setQrModalCamp(null)}
+                  style={{
+                    background: 'none',
+                    border: 'none',
+                    color: 'var(--text-secondary)',
+                    cursor: 'pointer',
+                    display: 'flex',
+                    alignItems: 'center',
+                    padding: '4px'
+                  }}
+                >
+                  <X size={22} />
+                </button>
+              </div>
+            </div>
+
+            {/* Conteúdo com os QR Codes dos Participantes */}
+            <div style={{ padding: '1.5rem', overflowY: 'auto', flex: 1 }}>
+              {(!qrModalCamp.participantes || qrModalCamp.participantes.length === 0) ? (
+                <div style={{ textAlign: 'center', padding: '3rem', color: 'var(--text-secondary)' }}>
+                  Nenhum participante cadastrado neste campeonato ainda.
+                </div>
+              ) : (
+                <div style={{
+                  display: 'grid',
+                  gridTemplateColumns: 'repeat(auto-fill, minmax(200px, 1fr))',
+                  gap: '1.25rem',
+                  justifyContent: 'center'
+                }}>
+                  {qrModalCamp.participantes.map((p) => {
+                    const regLink = getRegistrationUrl(p.id, qrModalCamp?.localIp);
+                    const isDancer = p.role === 'dancer' || p.role === 'dancarino';
+                    const isJudge = p.role === 'judge' || p.role === 'jurado';
+                    const roleLabel = isDancer ? 'Dançarino' : isJudge ? 'Jurado' : p.role === 'dj' ? 'DJ' : p.role === 'mc' ? 'MC' : p.role === 'producao' || p.role === 'production' ? 'Produção' : p.role;
+
+                    return (
+                      <div key={p.id} style={{
+                        backgroundColor: '#18181f',
+                        border: '1px solid var(--border-medium)',
+                        borderRadius: '10px',
+                        padding: '1rem',
+                        textAlign: 'center',
+                        display: 'flex',
+                        flexDirection: 'column',
+                        alignItems: 'center',
+                        gap: '0.65rem',
+                        boxShadow: '0 4px 12px rgba(0,0,0,0.4)',
+                        transition: 'transform 0.2s ease'
+                      }}>
+                        <span style={{
+                          fontSize: '0.65rem',
+                          fontWeight: 'bold',
+                          backgroundColor: 'rgba(255, 255, 255, 0.08)',
+                          color: 'var(--color-primary)',
+                          padding: '2px 8px',
+                          borderRadius: '4px',
+                          textTransform: 'uppercase'
+                        }}>
+                          {roleLabel}
+                        </span>
+
+                        <a
+                          href={regLink}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          title="Clique para abrir em uma nova aba"
+                          style={{
+                            textDecoration: 'none',
+                            color: 'inherit',
+                            display: 'flex',
+                            flexDirection: 'column',
+                            alignItems: 'center',
+                            gap: '0.5rem',
+                            cursor: 'pointer'
+                          }}
+                        >
+                          <div style={{
+                            padding: '6px',
+                            backgroundColor: '#ffffff',
+                            borderRadius: '8px',
+                            display: 'inline-block'
+                          }}>
+                            <LocalQRCode value={regLink} size={130} style={{ display: 'block' }} />
+                          </div>
+
+                          <span style={{
+                            fontWeight: '700',
+                            fontSize: '0.95rem',
+                            color: '#ffffff',
+                            marginTop: '0.25rem',
+                            maxWidth: '180px',
+                            whiteSpace: 'nowrap',
+                            overflow: 'hidden',
+                            textOverflow: 'ellipsis'
+                          }}>
+                            {p.nome_artistico || p.detalhesUsuario?.nome || `Participante ${p.id}`}
+                          </span>
+                        </a>
+
+                        <div style={{ display: 'flex', gap: '0.4rem', width: '100%', marginTop: '0.25rem' }}>
+                          <button
+                            onClick={() => copyQrLink(p.id)}
+                            className="btn"
+                            style={{
+                              flex: 1,
+                              padding: '0.35rem 0.5rem',
+                              fontSize: '0.72rem',
+                              backgroundColor: copiedQrId === p.id ? 'var(--color-success-bg)' : 'rgba(255, 255, 255, 0.05)',
+                              color: copiedQrId === p.id ? 'var(--color-success)' : 'var(--text-secondary)',
+                              border: '1px solid var(--border-medium)',
+                              display: 'flex',
+                              alignItems: 'center',
+                              justifyContent: 'center',
+                              gap: '4px'
+                            }}
+                          >
+                            {copiedQrId === p.id ? <Check size={12} /> : <Copy size={12} />}
+                            {copiedQrId === p.id ? 'Copiado!' : 'Copiar Link'}
+                          </button>
+
+                          <a
+                            href={regLink}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="btn"
+                            style={{
+                              padding: '0.35rem 0.5rem',
+                              fontSize: '0.72rem',
+                              backgroundColor: 'rgba(255, 179, 0, 0.1)',
+                              color: 'var(--color-primary)',
+                              border: '1px solid rgba(255, 179, 0, 0.3)',
+                              display: 'flex',
+                              alignItems: 'center',
+                              justifyContent: 'center',
+                              textDecoration: 'none'
+                            }}
+                            title="Abrir em nova aba"
+                          >
+                            <ExternalLink size={12} />
+                          </a>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          </div>
         </div>
       )}
     </div>

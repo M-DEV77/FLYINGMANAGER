@@ -4,18 +4,79 @@ const { Voto, Batalha, BatalhaParticipante, CampeonatoParticipante } = require('
 // Key: `${battleId}:${entryIndex}` → { confirmed: Set<juradoId>, totalJudges: number }
 const confirmations = new Map();
 
+// In-memory tracking for online participants per championship
+// championshipPresence: Map<championshipId, Map<userId, Set<socketId>>>
+const championshipPresence = new Map();
+// socketMetadata: Map<socketId, { championshipId, userId, role }>
+const socketMetadata = new Map();
+
 function getConfirmationKey(battleId, entryIndex) {
   return `${battleId}:${entryIndex}`;
+}
+
+function broadcastOnlineUsers(io, championshipId) {
+  const presenceMap = championshipPresence.get(String(championshipId));
+  const onlineUserIds = presenceMap ? Array.from(presenceMap.keys()) : [];
+  io.to(`championship_${championshipId}`).emit('online_participants_updated', {
+    championshipId: String(championshipId),
+    onlineUserIds
+  });
 }
 
 module.exports = (io) => {
   io.on('connection', (socket) => {
     console.log(`Socket connected: ${socket.id}`);
 
-    // Join room for a specific championship
-    socket.on('join_championship', (championshipId) => {
+    // Join room for a specific championship & register presence
+    socket.on('join_championship', (payload) => {
+      let championshipId;
+      let userId = null;
+      let role = null;
+
+      if (typeof payload === 'object' && payload !== null) {
+        championshipId = String(payload.championshipId);
+        userId = payload.userId ? String(payload.userId) : null;
+        role = payload.role || null;
+      } else {
+        championshipId = String(payload);
+      }
+
+      if (!championshipId || championshipId === 'undefined') return;
+
       socket.join(`championship_${championshipId}`);
-      console.log(`Socket ${socket.id} joined championship room: championship_${championshipId}`);
+      console.log(`Socket ${socket.id} joined championship room: championship_${championshipId} (User: ${userId}, Role: ${role})`);
+
+      if (userId) {
+        socketMetadata.set(socket.id, { championshipId, userId, role });
+
+        if (!championshipPresence.has(championshipId)) {
+          championshipPresence.set(championshipId, new Map());
+        }
+        const presenceMap = championshipPresence.get(championshipId);
+        if (!presenceMap.has(userId)) {
+          presenceMap.set(userId, new Set());
+        }
+        presenceMap.get(userId).add(socket.id);
+
+        broadcastOnlineUsers(io, championshipId);
+      } else {
+        // Envia estado atual mesmo se não for usuário identificado
+        const presenceMap = championshipPresence.get(championshipId);
+        socket.emit('online_participants_updated', {
+          championshipId,
+          onlineUserIds: presenceMap ? Array.from(presenceMap.keys()) : []
+        });
+      }
+    });
+
+    // Request online participants list on demand
+    socket.on('get_online_participants', (championshipId) => {
+      const champIdStr = String(championshipId);
+      const presenceMap = championshipPresence.get(champIdStr);
+      socket.emit('online_participants_updated', {
+        championshipId: champIdStr,
+        onlineUserIds: presenceMap ? Array.from(presenceMap.keys()) : []
+      });
     });
 
     // DJ starts a battle: configures total rounds, timer, music
@@ -463,6 +524,22 @@ module.exports = (io) => {
 
     socket.on('disconnect', () => {
       console.log(`Socket disconnected: ${socket.id}`);
+      if (socketMetadata.has(socket.id)) {
+        const { championshipId, userId } = socketMetadata.get(socket.id);
+        socketMetadata.delete(socket.id);
+
+        if (championshipPresence.has(championshipId)) {
+          const presenceMap = championshipPresence.get(championshipId);
+          if (presenceMap.has(userId)) {
+            const userSockets = presenceMap.get(userId);
+            userSockets.delete(socket.id);
+            if (userSockets.size === 0) {
+              presenceMap.delete(userId);
+            }
+          }
+          broadcastOnlineUsers(io, championshipId);
+        }
+      }
     });
   });
 };

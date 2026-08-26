@@ -122,12 +122,21 @@ export default function Telao({ championshipId }) {
     }
   };
 
+  // Online participants tracking
+  const [onlineUserIds, setOnlineUserIds] = useState([]);
+
   useEffect(() => {
     fetchChampionship();
 
     if (!socket || !championshipId) return;
 
     socket.emit('join_championship', championshipId);
+
+    socket.on('online_participants_updated', (data) => {
+      if (data && String(data.championshipId) === String(championshipId)) {
+        setOnlineUserIds((data.onlineUserIds || []).map(String));
+      }
+    });
 
     // Champion crowned event
     socket.on('champion_crowned', ({ champion, runnerUp }) => {
@@ -2229,9 +2238,28 @@ export default function Telao({ championshipId }) {
                         )}
                       </div>
 
-                      <strong style={{ fontSize: '0.9rem', color: '#ffffff', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', width: '100%' }}>
-                        {p.nome_artistico || p.detalhesUsuario?.nome || 'Pendente'}
-                      </strong>
+                      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '6px', width: '100%' }}>
+                        <strong style={{ fontSize: '0.9rem', color: '#ffffff', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', maxWidth: '130px' }}>
+                          {p.nome_artistico || p.detalhesUsuario?.nome || 'Pendente'}
+                        </strong>
+                        {onlineUserIds.includes(String(p.usuario_id)) && (
+                          <span style={{
+                            fontSize: '0.6rem',
+                            fontWeight: 'bold',
+                            backgroundColor: 'rgba(34, 197, 94, 0.2)',
+                            color: 'var(--color-success)',
+                            border: '1px solid rgba(34, 197, 94, 0.4)',
+                            padding: '1px 5px',
+                            borderRadius: '8px',
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            gap: '3px'
+                          }}>
+                            <span style={{ width: '5px', height: '5px', borderRadius: '50%', backgroundColor: 'var(--color-success)', boxShadow: '0 0 5px var(--color-success)' }} />
+                            ON
+                          </span>
+                        )}
+                      </div>
 
                       <span style={{
                         fontSize: '0.72rem',
