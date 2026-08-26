@@ -503,32 +503,19 @@ export default function Presenter({ championshipId, navigateTo }) {
             {isMobileMenuOpen ? <X size={24} /> : <Menu size={24} />}
           </button>
         </div>
-        <div className={`action-buttons ${isMobileMenuOpen ? 'open' : ''}`} style={{ alignSelf: 'flex-end' }}>
-          <button
-            onClick={() => navigateTo(`championship/${championshipId}`)}
-            className="btn btn-secondary"
-            style={{ padding: '0.5rem 1rem' }}
-          >
-            <ArrowLeft size={16} /> Voltar ao Campeonato
-          </button>
-          <button onClick={fetchBattles} className="btn btn-secondary" style={{ padding: '0.5rem 1rem' }}>
-            <RefreshCw size={14} /> Atualizar Tudo
-          </button>
-        </div>
+
       </div>
 
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '2rem', flexWrap: 'wrap', gap: '1rem' }}>
         <div>
-          <h1 style={{ fontFamily: 'var(--font-mono)', fontSize: '2rem', letterSpacing: '0.02em' }}>
+          <h1 style={{ fontFamily: 'var(--font-mono)', fontSize: '1.4rem', letterSpacing: '0.02em' }}>
             CENTRAL DE CONTROLE UNIFICADO
           </h1>
           <p style={{ color: 'var(--text-secondary)' }}>
             Controle de DJ/MC, rounds, telão e classificação em tempo real do campeonato <strong>{camp?.nome}</strong>.
           </p>
         </div>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
-          <SponsorHeaderSlider sponsors={camp?.patrocinadoresVinculados} intervalSeconds={camp?.tempo_slider_patrocinadores || 5} />
-        </div>
+
       </div>
 
       {/* Top Horizontal Bar for Selected Battle */}

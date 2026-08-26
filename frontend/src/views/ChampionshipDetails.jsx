@@ -1,7 +1,8 @@
 import React, { useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { useAuth } from '../context/AuthContext';
 import { useSocket } from '../context/SocketContext';
-import { ArrowLeft, UserPlus, DollarSign, Tv, Play, Award, ShieldAlert, Heart, Copy, Check, Star, StarOff, Image, User, Edit, Trash2, List, Settings, Search, Users, Plus, CheckCircle2, Menu, X } from 'lucide-react';
+import { ArrowLeft, UserPlus, DollarSign, Tv, Play, Award, ShieldAlert, Heart, Copy, Check, Star, StarOff, Image, User, Edit, Trash2, List, Settings, Search, Users, Plus, CheckCircle2, Menu, X, Mail } from 'lucide-react';
 import { useModal } from '../context/ModalContext';
 import { getImgUrl } from '../utils/imageUrl';
 import { getApiBaseUrl, getRegistrationUrl } from '../utils/apiConfig';
@@ -328,6 +329,29 @@ export default function ChampionshipDetails({ championshipId, navigateTo }) {
       socket.off('participant_updated');
     };
   }, [socket, championshipId]);
+
+  useEffect(() => {
+    const handleOpenPermissions = () => {
+      setShowPermissionsModal(true);
+      fetchPermissions();
+    };
+    const handleDeleteChampionshipAction = () => {
+      handleDeleteChampionship();
+    };
+    const handleGenerateBracketAction = () => {
+      handleGenerateBracket();
+    };
+
+    window.addEventListener('fm:open-permissions', handleOpenPermissions);
+    window.addEventListener('fm:delete-championship', handleDeleteChampionshipAction);
+    window.addEventListener('fm:generate-bracket', handleGenerateBracketAction);
+
+    return () => {
+      window.removeEventListener('fm:open-permissions', handleOpenPermissions);
+      window.removeEventListener('fm:delete-championship', handleDeleteChampionshipAction);
+      window.removeEventListener('fm:generate-bracket', handleGenerateBracketAction);
+    };
+  }, [championshipId]);
 
   const toggleBypass = async (participantId) => {
     try {
@@ -847,18 +871,48 @@ export default function ChampionshipDetails({ championshipId, navigateTo }) {
 
   return (
     <div style={{ padding: '2rem 1.5rem', maxWidth: '1200px', margin: '0 auto' }}>
-      {/* Navigation */}
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.5rem', flexWrap: 'wrap', gap: '1rem' }}>
-        <button
-          onClick={() => navigateTo('dashboard')}
-          className="btn btn-secondary"
-        >
-          <ArrowLeft size={16} /> Voltar ao Painel
-        </button>
-        <SponsorHeaderSlider sponsors={[...(camp.masterSponsors || []), ...(camp.patrocinadoresVinculados || [])]} intervalSeconds={camp.tempo_slider_patrocinadores || 5} />
+      {/* Horizontal Section Tabs */}
+      <div className="horizontal-tabs-container" style={{ display: 'flex', gap: '0.5rem', borderBottom: '2px solid var(--border-medium)', marginBottom: '1.5rem', overflowX: 'auto', overflowY: 'hidden' }}>
+        {[
+          { id: 'solicitacoes', label: 'Solicitações e Convites', icon: <Mail size={14} /> },
+          { id: 'participantes', label: 'Participantes e Equipe', icon: <Users size={14} /> },
+          { id: 'patrocinadores', label: 'Patrocinadores / Apoios', icon: <Heart size={14} /> },
+          (user?.role === 'superadmin' || user?.role === 'admin' || user?.id === camp?.criador_id) && { id: 'editar', label: 'Editar Campeonato', icon: <Settings size={14} /> }
+        ].filter(Boolean).map(tab => (
+          <button
+            key={tab.id}
+            className={activeSection === tab.id ? 'active-tab' : ''}
+            onClick={() => {
+              setActiveSection(tab.id);
+              if (tab.id === 'editar') {
+                openEditForm();
+              }
+            }}
+            style={{
+              padding: '0.5rem 0.8rem',
+              fontSize: '0.75rem',
+              fontWeight: activeSection === tab.id ? '600' : '500',
+              fontFamily: 'var(--font-mono)',
+              background: 'none',
+              border: 'none',
+              borderBottom: activeSection === tab.id ? '2px solid var(--color-primary)' : '2px solid transparent',
+              marginBottom: '-2px',
+              color: activeSection === tab.id ? 'var(--color-primary)' : 'var(--text-secondary)',
+              cursor: 'pointer',
+              display: 'flex',
+              alignItems: 'center',
+              gap: '0.4rem',
+              letterSpacing: '0.05em',
+              textTransform: 'uppercase',
+              transition: 'color 0.2s, border-color 0.2s',
+              whiteSpace: 'nowrap',
+            }}
+          >
+            <span style={{ display: 'flex', alignItems: 'center' }}>{tab.icon}</span> 
+            <span>{tab.label}</span>
+          </button>
+        ))}
       </div>
-
-
 
       {/* Championship Main Info */}
       <div className="card" style={{ marginBottom: '2rem' }}>
@@ -893,74 +947,11 @@ export default function ChampionshipDetails({ championshipId, navigateTo }) {
                 {isMobileMenuOpen ? <X size={24} /> : <Menu size={24} />}
               </button>
             </div>
-            <div className={`action-buttons ${isMobileMenuOpen ? 'open' : ''}`}>
-              <button onClick={() => {
-                setShowPermissionsModal(true);
-                fetchPermissions();
-              }} className="btn btn-secondary" style={{ display: 'flex', gap: '4px', alignItems: 'center', borderColor: 'var(--color-accent-purple)', color: 'var(--color-accent-purple)', padding: '0.4rem 0.7rem', fontSize: '0.82rem' }}>
-                <Users size={14} /> Permissões
-              </button>
-              <button onClick={handleDeleteChampionship} className="btn btn-danger" style={{ display: 'flex', gap: '4px', alignItems: 'center', backgroundColor: 'var(--color-danger)', borderColor: 'transparent', color: '#fff', padding: '0.4rem 0.7rem', fontSize: '0.82rem' }}>
-                <Trash2 size={14} /> Excluir
-              </button>
-              <button onClick={() => navigateTo(`finance/${camp.id}`)} className="btn btn-secondary" style={{ display: 'flex', gap: '4px', alignItems: 'center', padding: '0.4rem 0.7rem', fontSize: '0.82rem' }}>
-                <DollarSign size={14} /> Financeiro
-              </button>
-              <button onClick={() => navigateTo(`presenter/${camp.id}`)} className="btn btn-secondary" style={{ display: 'flex', gap: '4px', alignItems: 'center', padding: '0.4rem 0.7rem', fontSize: '0.82rem' }}>
-                <Play size={14} /> Controle
-              </button>
-              <button onClick={() => window.open(`${window.location.origin}${window.location.pathname}#telao/${camp.id}`, '_blank')} className="btn btn-secondary" style={{ display: 'flex', gap: '4px', alignItems: 'center', padding: '0.4rem 0.7rem', fontSize: '0.82rem' }}>
-                <Tv size={14} /> Telão
-              </button>
-              <button onClick={handleGenerateBracket} className="btn btn-primary" style={{ display: 'flex', gap: '4px', alignItems: 'center', padding: '0.4rem 0.7rem', fontSize: '0.82rem' }}>
-                <Award size={14} /> Iniciar Chaves
-              </button>
-            </div>
           </div>
         </div>
       </div>
 
-      {/* Horizontal Section Tabs */}
-      <div className="horizontal-tabs-container" style={{ display: 'flex', gap: '0', borderBottom: '2px solid var(--border-medium)', marginBottom: '1.5rem', overflowX: 'auto', overflowY: 'hidden' }}>
-        {[
-          { id: 'solicitacoes', label: 'Solicitações e Convites', icon: '📨' },
-          { id: 'participantes', label: 'Participantes e Equipe', icon: '👥' },
-          { id: 'patrocinadores', label: 'Patrocinadores / Apoios', icon: '🤝' },
-          (user?.role === 'superadmin' || user?.role === 'admin' || user?.id === camp?.criador_id) && { id: 'editar', label: 'Editar Campeonato', icon: '⚙️' }
-        ].filter(Boolean).map(tab => (
-          <button
-            key={tab.id}
-            className={activeSection === tab.id ? 'active-tab' : ''}
-            onClick={() => {
-              setActiveSection(tab.id);
-              if (tab.id === 'editar') {
-                openEditForm();
-              }
-            }}
-            style={{
-              padding: '0.65rem 1.2rem',
-              fontSize: '0.82rem',
-              fontWeight: activeSection === tab.id ? '700' : '500',
-              fontFamily: 'var(--font-mono)',
-              background: 'none',
-              border: 'none',
-              borderBottom: activeSection === tab.id ? '2px solid var(--color-primary)' : '2px solid transparent',
-              marginBottom: '-2px',
-              color: activeSection === tab.id ? 'var(--color-primary)' : 'var(--text-secondary)',
-              cursor: 'pointer',
-              display: 'flex',
-              alignItems: 'center',
-              gap: '0.4rem',
-              letterSpacing: '0.03em',
-              textTransform: 'uppercase',
-              transition: 'color 0.2s, border-color 0.2s',
-              whiteSpace: 'nowrap',
-            }}
-          >
-            <span>{tab.icon}</span> {tab.label}
-          </button>
-        ))}
-      </div>
+      {/* Note: Action buttons moved to Sidebar.jsx */}
 
       {/* Tab Content */}
       {activeSection === 'editar' && (
