@@ -42,6 +42,8 @@ export default function Telao({ championshipId }) {
   const [activeBattle, setActiveBattle] = useState(null);
   const [bracketPage, setBracketPage] = useState(1);
   const [championData, setChampionData] = useState(null);
+  const [smokeState, setSmokeState] = useState(null);
+  const [smokeGlobalTimer, setSmokeGlobalTimer] = useState(0);
 
   // Background stream toggle (independent of viewMode)
   const [bgStreamEnabled, setBgStreamEnabled] = useState(false);
@@ -84,6 +86,9 @@ export default function Telao({ championshipId }) {
 
   // Standings state (for scoreboard mode)
   const [scoreboardData, setScoreboardData] = useState([]);
+  
+  // 7 to Smoke champion state
+  const [smokeChampionId, setSmokeChampionId] = useState(null);
 
   // Sponsors Carousel State
   const [sponsorIndex, setSponsorIndex] = useState(0);
@@ -127,6 +132,29 @@ export default function Telao({ championshipId }) {
     socket.on('champion_crowned', ({ champion, runnerUp }) => {
       setChampionData({ champion, runnerUp });
       setViewMode('champion');
+    });
+
+    socket.on('smoke_state_updated', ({ battleId, detalhes }) => {
+      setSmokeState(detalhes);
+      setViewMode('battle');
+    });
+
+    socket.on('smoke_global_timer_started', ({ durationMinutes, startTime }) => {
+      const msDuration = durationMinutes * 60 * 1000;
+      const end = startTime + msDuration;
+      
+      if (timerIntervalRef.current) clearInterval(timerIntervalRef.current);
+      
+      timerIntervalRef.current = setInterval(() => {
+        const now = Date.now();
+        const left = Math.round((end - now) / 1000);
+        if (left <= 0) {
+          setSmokeGlobalTimer(0);
+          clearInterval(timerIntervalRef.current);
+        } else {
+          setSmokeGlobalTimer(left);
+        }
+      }, 1000);
     });
 
     // Round start
@@ -248,6 +276,11 @@ export default function Telao({ championshipId }) {
       if (timerIntervalRef.current) clearInterval(timerIntervalRef.current);
     });
 
+    socket.on('smoke_champion_crowned', ({ championId }) => {
+      setSmokeChampionId(championId);
+      setViewMode('champion');
+    });
+
     // MC view update
     socket.on('telao_view_changed', ({ viewMode: newMode, activeBattleId }) => {
       setViewMode(newMode);
@@ -334,11 +367,13 @@ export default function Telao({ championshipId }) {
       socket.off('vote_received');
       socket.off('pause_toggled');
       socket.off('telao_view_changed');
-      socket.off('participant_updated');
+      socket.off('judge_confirmation_status');
       socket.off('bg_stream_toggled');
+      socket.off('smoke_state_updated');
+      socket.off('smoke_global_timer_started');
       if (timerIntervalRef.current) clearInterval(timerIntervalRef.current);
     };
-  }, [socket, championshipId]);
+  }, [socket, championshipId, activeBattle]);
 
   // Also sync stream to video element when stream arrives after the element is already mounted
   useEffect(() => {
@@ -461,7 +496,12 @@ export default function Telao({ championshipId }) {
   };
 
   const getParticipantDetails = (usuarioId) => {
-    return camp?.participantes?.find(p => p.usuario_id === usuarioId);
+    const p = camp?.participantes?.find(p => p.usuario_id == usuarioId);
+    return {
+      nomeArtistico: p?.nome_artistico || p?.detalhesUsuario?.nome || 'Dançarino',
+      crew: p?.crew_grupo || 'Solo / Sem Crew',
+      fotoUrl: p?.detalhesUsuario?.foto_url || ''
+    };
   };
 
   const getBattleBySlot = (slotId) => {
@@ -761,10 +801,106 @@ export default function Telao({ championshipId }) {
     };
   };
 
+  const formatTime = (seconds) => {
+    const m = Math.floor(seconds / 60);
+    const s = seconds % 60;
+    return `${m.toString().padStart(2, '0')}:${s.toString().padStart(2, '0')}`;
+  };
+
+  const render7ToSmokeScreen = () => {
+    const kingId = smokeState?.king;
+    const challengerId = smokeState?.challenger;
+    const kingDetails = kingId ? getParticipantDetails(kingId) : null;
+    const challengerDetails = challengerId ? getParticipantDetails(challengerId) : null;
+    const kingScore = smokeState?.scores?.[kingId] || 0;
+    const challengerScore = smokeState?.scores?.[challengerId] || 0;
+    const queueIds = smokeState?.queue || [];
+    
+    // We only display max 5 in the queue as requested
+    const queueDisplayIds = queueIds.slice(1, 6);
+
+    return (
+      <div style={{ display: 'flex', flexDirection: 'column', height: '100%', padding: '2rem' }}>
+        {/* Top: King vs Challenger */}
+        <div style={{ display: 'flex', justifyContent: 'space-around', alignItems: 'center', flex: 1 }}>
+          <div style={{ textAlign: 'center' }}>
+            <h2 style={{ color: 'var(--color-warning)', fontSize: '2rem', fontWeight: '900', textTransform: 'uppercase', letterSpacing: '2px', textShadow: '0 0 10px rgba(255, 193, 7, 0.5)' }}>👑 REI</h2>
+            {kingDetails?.fotoUrl ? (
+              <img src={getImgUrl(kingDetails.fotoUrl)} alt={kingDetails.nomeArtistico} style={{ width: `${avatarSize * 1.5}px`, height: `${avatarSize * 1.5}px`, borderRadius: avatarShape === 'round' ? '50%' : '16px', objectFit: 'cover', border: avatarBorder ? '8px solid var(--color-warning)' : 'none', margin: '1rem auto' }} />
+            ) : (
+              <div style={{ width: `${avatarSize * 1.5}px`, height: `${avatarSize * 1.5}px`, borderRadius: avatarShape === 'round' ? '50%' : '16px', backgroundColor: 'rgba(255,255,255,0.1)', display: 'flex', justifyContent: 'center', alignItems: 'center', border: avatarBorder ? '8px solid var(--color-warning)' : 'none', margin: '1rem auto' }}>
+                <User size={avatarSize * 0.7} style={{ color: 'var(--text-secondary)' }} />
+              </div>
+            )}
+            <h3 style={{ fontSize: '2.5rem', fontWeight: '900', textTransform: 'uppercase' }}>{kingDetails?.nomeArtistico || 'Ninguém'}</h3>
+            <div style={{ fontSize: '3rem', fontWeight: '900', color: 'var(--color-warning)', textShadow: '2px 2px 0 #000' }}>{kingScore} PTs</div>
+          </div>
+
+          <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '1rem' }}>
+             <div style={{ fontSize: '4rem', fontWeight: '900', fontStyle: 'italic', color: 'rgba(255,255,255,0.2)' }}>VS</div>
+             {smokeGlobalTimer > 0 && (
+                <div style={{ fontSize: '6rem', fontWeight: '900', fontFamily: 'var(--font-mono)', color: 'var(--color-danger)', textShadow: '0 0 20px rgba(225,29,72,0.8)' }}>
+                  {formatTime(smokeGlobalTimer)}
+                </div>
+             )}
+          </div>
+
+          <div style={{ textAlign: 'center' }}>
+            <h2 style={{ color: 'var(--color-primary)', fontSize: '2rem', fontWeight: '900', textTransform: 'uppercase', letterSpacing: '2px', textShadow: '0 0 10px rgba(37, 99, 235, 0.5)' }}>⚔️ DESAFIANTE</h2>
+            {challengerDetails?.fotoUrl ? (
+              <img src={getImgUrl(challengerDetails.fotoUrl)} alt={challengerDetails.nomeArtistico} style={{ width: `${avatarSize * 1.5}px`, height: `${avatarSize * 1.5}px`, borderRadius: avatarShape === 'round' ? '50%' : '16px', objectFit: 'cover', border: avatarBorder ? '8px solid var(--color-primary)' : 'none', margin: '1rem auto' }} />
+            ) : (
+              <div style={{ width: `${avatarSize * 1.5}px`, height: `${avatarSize * 1.5}px`, borderRadius: avatarShape === 'round' ? '50%' : '16px', backgroundColor: 'rgba(255,255,255,0.1)', display: 'flex', justifyContent: 'center', alignItems: 'center', border: avatarBorder ? '8px solid var(--color-primary)' : 'none', margin: '1rem auto' }}>
+                <User size={avatarSize * 0.7} style={{ color: 'var(--text-secondary)' }} />
+              </div>
+            )}
+            <h3 style={{ fontSize: '2.5rem', fontWeight: '900', textTransform: 'uppercase' }}>{challengerDetails?.nomeArtistico || 'Ninguém'}</h3>
+            <div style={{ fontSize: '3rem', fontWeight: '900', color: 'var(--color-primary)', textShadow: '2px 2px 0 #000' }}>{challengerScore} PTs</div>
+          </div>
+        </div>
+
+        {/* Bottom: Queue */}
+        <div style={{ marginTop: 'auto', padding: '1rem', backgroundColor: 'rgba(0,0,0,0.5)', borderRadius: '16px', display: 'flex', justifyContent: 'center', gap: '2rem' }}>
+           <h4 style={{ display: 'flex', alignItems: 'center', color: 'var(--text-secondary)', fontWeight: '700', textTransform: 'uppercase', letterSpacing: '2px' }}>FILA:</h4>
+           {queueDisplayIds.length > 0 ? queueDisplayIds.map(id => {
+             const d = getParticipantDetails(id);
+             const score = smokeState?.scores?.[id] || 0;
+             return (
+               <div key={id} style={{ display: 'flex', alignItems: 'center', gap: '1rem', backgroundColor: 'rgba(255,255,255,0.1)', padding: '0.5rem 1rem', borderRadius: '40px' }}>
+                 {d?.fotoUrl ? (
+                    <img src={getImgUrl(d.fotoUrl)} alt={d.nomeArtistico} style={{ width: `${avatarSize * 0.5}px`, height: `${avatarSize * 0.5}px`, borderRadius: avatarShape === 'round' ? '50%' : '8px', objectFit: 'cover', border: avatarBorder ? '2px solid var(--border-medium)' : 'none' }} />
+                 ) : (
+                    <div style={{ width: `${avatarSize * 0.5}px`, height: `${avatarSize * 0.5}px`, borderRadius: avatarShape === 'round' ? '50%' : '8px', backgroundColor: 'rgba(255,255,255,0.2)', display: 'flex', justifyContent: 'center', alignItems: 'center', border: avatarBorder ? '2px solid var(--border-medium)' : 'none' }}><User size={avatarSize * 0.25} /></div>
+                 )}
+                 <div>
+                   <div style={{ fontWeight: '800', fontSize: '1.2rem' }}>{d?.nomeArtistico || 'Dançarino'}</div>
+                   <div style={{ fontWeight: '900', color: 'var(--color-success)', fontSize: '1rem' }}>{score} PTs</div>
+                 </div>
+               </div>
+             )
+           }) : <div style={{ display: 'flex', alignItems: 'center', color: 'var(--text-muted)' }}>Fila vazia</div>}
+        </div>
+      </div>
+    );
+  };
+
   const renderChampionScreen = () => {
-    const finalRes = getFinalResults();
-    const champion = finalRes?.champion;
-    const runnerUp = finalRes?.runnerUp;
+    let champion = null;
+    let runnerUp = null;
+
+    if (camp?.formato_disputa === '7_to_smoke' && smokeChampionId) {
+      const d = getParticipantDetails(smokeChampionId);
+      if (d) {
+        champion = {
+          nome: d.nomeArtistico,
+          foto_url: d.fotoUrl
+        };
+      }
+    } else {
+      const finalRes = getFinalResults();
+      champion = finalRes?.champion;
+      runnerUp = finalRes?.runnerUp;
+    }
 
     return (
       <div style={{
@@ -1552,47 +1688,51 @@ export default function Telao({ championshipId }) {
         {/* Active Battle Scoreboard */}
         {viewMode === 'battle' && activeBattle && (
           <div style={{ display: 'flex', flexDirection: 'column', gap: '2rem' }}>
-            {(() => {
-              const comp1 = activeBattle.competidores?.[0];
-              const p1 = comp1 ? getParticipantDetails(comp1.usuario_id) : null;
-              const name1 = p1?.nome_artistico || comp1?.dançarino?.nome || p1?.detalhesUsuario?.nome || 'Dançarino 1';
-              const nickname1 = p1?.apelido ? `"${p1.apelido}"` : '';
-              const crew1 = p1?.crew_grupo ? `(${p1.crew_grupo})` : '';
-              const photo1 = formatImgUrl(comp1?.dançarino?.foto_url || p1?.detalhesUsuario?.foto_url || '');
+            {camp?.formato_disputa === '7_to_smoke' ? (
+              render7ToSmokeScreen()
+            ) : (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '2rem' }}>
+                {(() => {
+                  const comp1 = activeBattle.competidores?.[0];
+                  const p1 = comp1 ? getParticipantDetails(comp1.usuario_id) : null;
+                  const name1 = p1?.nome_artistico || comp1?.dançarino?.nome || p1?.detalhesUsuario?.nome || 'Dançarino 1';
+                  const nickname1 = p1?.apelido ? `"${p1.apelido}"` : '';
+                  const crew1 = p1?.crew_grupo ? `(${p1.crew_grupo})` : '';
+                  const photo1 = formatImgUrl(comp1?.dançarino?.foto_url || p1?.detalhesUsuario?.foto_url || '');
 
-              const comp2 = activeBattle.competidores?.[1];
-              const p2 = comp2 ? getParticipantDetails(comp2.usuario_id) : null;
-              const name2 = p2?.nome_artistico || comp2?.dançarino?.nome || p2?.detalhesUsuario?.nome || 'Dançarino 2';
-              const nickname2 = p2?.apelido ? `"${p2.apelido}"` : '';
-              const crew2 = p2?.crew_grupo ? `(${p2.crew_grupo})` : '';
-              const photo2 = formatImgUrl(comp2?.dançarino?.foto_url || p2?.detalhesUsuario?.foto_url || '');
+                  const comp2 = activeBattle.competidores?.[1];
+                  const p2 = comp2 ? getParticipantDetails(comp2.usuario_id) : null;
+                  const name2 = p2?.nome_artistico || comp2?.dançarino?.nome || p2?.detalhesUsuario?.nome || 'Dançarino 2';
+                  const nickname2 = p2?.apelido ? `"${p2.apelido}"` : '';
+                  const crew2 = p2?.crew_grupo ? `(${p2.crew_grupo})` : '';
+                  const photo2 = formatImgUrl(comp2?.dançarino?.foto_url || p2?.detalhesUsuario?.foto_url || '');
 
-              return (
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem', alignItems: 'center' }}>
-                  {/* Entry progress dots */}
-                  <div style={{ display: 'flex', gap: '6px', alignItems: 'center' }}>
-                    {Array.from({ length: totalEntries }).map((_, i) => (
-                      <div key={i} style={{
-                        width: i === entryIndex ? '28px' : '10px',
-                        height: '10px',
-                        borderRadius: '5px',
-                        backgroundColor: i < entryIndex ? 'var(--color-success)' : i === entryIndex ? 'var(--color-primary)' : '#333',
-                        transition: 'all 0.3s ease'
-                      }} />
-                    ))}
-                  </div>
+                  return (
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem', alignItems: 'center' }}>
+                      {/* Entry progress dots */}
+                      <div style={{ display: 'flex', gap: '6px', alignItems: 'center' }}>
+                        {Array.from({ length: totalEntries }).map((_, i) => (
+                          <div key={i} style={{
+                            width: i === entryIndex ? '28px' : '10px',
+                            height: '10px',
+                            borderRadius: '5px',
+                            backgroundColor: i < entryIndex ? 'var(--color-success)' : i === entryIndex ? 'var(--color-primary)' : '#333',
+                            transition: 'all 0.3s ease'
+                          }} />
+                        ))}
+                      </div>
 
-                  {/* Phase and Round Header */}
-                  <div style={{ textAlign: 'center' }}>
-                    <span style={{
-                      fontSize: '0.85rem',
-                      color: 'var(--color-primary)',
-                      fontFamily: 'var(--font-mono)',
-                      letterSpacing: '0.1em',
-                      textTransform: 'uppercase',
-                      border: '1px solid var(--color-primary)',
-                      padding: '4px 12px',
-                      borderRadius: '20px',
+                      {/* Phase and Round Header */}
+                      <div style={{ textAlign: 'center' }}>
+                        <span style={{
+                          fontSize: '0.85rem',
+                          color: 'var(--color-primary)',
+                          fontFamily: 'var(--font-mono)',
+                          letterSpacing: '0.1em',
+                          textTransform: 'uppercase',
+                          border: '1px solid var(--color-primary)',
+                          padding: '4px 12px',
+                          borderRadius: '20px',
                       backgroundColor: 'rgba(255, 179, 0, 0.1)',
                       fontWeight: 'bold'
                     }}>
@@ -1807,7 +1947,9 @@ export default function Telao({ championshipId }) {
               })()}
             </div>
           </div>
-        )}
+          )}
+        </div>
+      )}
 
         {/* Battle Results view (Fullscreen Grid without judge names) */}
         {viewMode === 'battle_results' && activeBattle && (

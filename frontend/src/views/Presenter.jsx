@@ -24,6 +24,7 @@ export default function Presenter({ championshipId, navigateTo }) {
   const [activeBattleId, setActiveBattleId] = useState('');
   const [selectedBattle, setSelectedBattle] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [smokeState, setSmokeState] = useState(null);
 
   // Active Tab for Battles Sidebar ('eliminatoria' or 'chaves')
   const [activeTab, setActiveTab] = useState('eliminatoria');
@@ -46,6 +47,11 @@ export default function Presenter({ championshipId, navigateTo }) {
 
   // Real-time votes list for the selected battle
   const [liveVotes, setLiveVotes] = useState([]);
+
+  // 7 to Smoke configs
+  const [smokeHasTimeLimit, setSmokeHasTimeLimit] = useState(true);
+  const [smokeTimeLimitMinutes, setSmokeTimeLimitMinutes] = useState(30);
+  const [smokeTargetScore, setSmokeTargetScore] = useState(7);
 
   // Entry tracking state for manual control
   const [entryIndex, setEntryIndex] = useState(0);
@@ -102,12 +108,24 @@ export default function Presenter({ championshipId, navigateTo }) {
             setRoundNumber(data.round_atual || 1);
             setMusica(data.musica_atual || '');
             setLiveVotes(data.votos || []);
+            if (data.detalhes) {
+              try { 
+                const p = JSON.parse(data.detalhes);
+                setSmokeState(p);
+                if (p.hasTimeLimit !== undefined) setSmokeHasTimeLimit(p.hasTimeLimit);
+                if (p.timeLimitMinutes) setSmokeTimeLimitMinutes(p.timeLimitMinutes);
+                if (p.targetScore) setSmokeTargetScore(p.targetScore);
+              } catch(e) {}
+            } else {
+              setSmokeState(null);
+            }
           }
         })
         .catch(err => console.error(err));
     } else {
       setSelectedBattle(null);
       setLiveVotes([]);
+      setSmokeState(null);
     }
   }, [activeBattleId]);
 
@@ -199,6 +217,12 @@ export default function Presenter({ championshipId, navigateTo }) {
       showAlert('VOTAÇÃO PENDENTE', message || `Faltam ${pendingCount} jurado(s) confirmar.`);
     });
 
+    socket.on('smoke_state_updated', ({ battleId, detalhes }) => {
+      if (activeBattleId && parseInt(battleId) === parseInt(activeBattleId)) {
+        setSmokeState(detalhes);
+      }
+    });
+
     return () => {
       socket.off('pause_toggled');
       socket.off('battle_status_updated');
@@ -209,6 +233,7 @@ export default function Presenter({ championshipId, navigateTo }) {
       socket.off('bg_stream_toggled');
       socket.off('judge_confirmation_status');
       socket.off('advance_blocked');
+      socket.off('smoke_state_updated');
     };
   }, [socket, championshipId, activeBattleId, showAlert]);
 
@@ -466,7 +491,7 @@ export default function Presenter({ championshipId, navigateTo }) {
 
   // Helper mappings
   const getParticipantDetails = (userId) => {
-    const p = camp?.participantes?.find(part => part.usuario_id === userId);
+    const p = camp?.participantes?.find(part => part.usuario_id == userId);
     return {
       nomeArtistico: p?.nome_artistico || p?.detalhesUsuario?.nome || 'Dançarino',
       crew: p?.crew_grupo || 'Solo / Sem Crew',
@@ -538,6 +563,193 @@ export default function Presenter({ championshipId, navigateTo }) {
             )}
           </div>
 
+          {camp?.formato_disputa === '7_to_smoke' ? (
+            <div style={{ padding: '1rem', display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+              {(() => {
+                const kingId = smokeState?.king;
+                const challengerId = smokeState?.challenger;
+                const kingDetails = kingId ? getParticipantDetails(kingId) : null;
+                const challengerDetails = challengerId ? getParticipantDetails(challengerId) : null;
+                const kingScore = smokeState?.scores?.[kingId] || 0;
+                const challengerScore = smokeState?.scores?.[challengerId] || 0;
+
+                return (
+                  <div style={{ display: 'flex', justifyContent: 'space-around', alignItems: 'center' }}>
+                    <div style={{ textAlign: 'center', width: '40%' }}>
+                      <h4 style={{ fontSize: '1rem', fontWeight: '700', color: 'var(--color-warning)' }}>👑 REI</h4>
+                      {kingDetails?.fotoUrl ? (
+                        <img src={getImgUrl(kingDetails.fotoUrl)} alt={kingDetails.nomeArtistico} style={{ width: '80px', height: '80px', borderRadius: avatarShape === 'round' ? '50%' : '8px', objectFit: 'cover', border: avatarBorder ? '3px solid var(--color-warning)' : 'none', margin: '0.5rem auto' }} />
+                      ) : (
+                        <div style={{ width: '80px', height: '80px', borderRadius: avatarShape === 'round' ? '50%' : '8px', backgroundColor: 'var(--border-light)', display: 'flex', justifyContent: 'center', alignItems: 'center', border: avatarBorder ? '3px solid var(--color-warning)' : 'none', margin: '0.5rem auto' }}>
+                          <User size={32} style={{ color: 'var(--text-secondary)' }} />
+                        </div>
+                      )}
+                      <h4 style={{ fontSize: '1.2rem', fontWeight: '800' }}>{kingDetails?.nomeArtistico || 'Ninguém'}</h4>
+                      <div style={{ marginTop: '0.5rem', fontSize: '1.5rem', fontWeight: '900', fontFamily: 'var(--font-mono)' }}>{kingScore} PTs</div>
+                      <button className="btn btn-primary" style={{ marginTop: '1rem', width: '100%', fontSize: '1.2rem', padding: '0.75rem' }} onClick={() => socket.emit('smoke_assign_win', { championshipId, battleId: selectedBattle.id, winnerId: kingId, loserId: challengerId })} disabled={!kingId || !challengerId}>VENCEU</button>
+                    </div>
+
+                    <div style={{ fontSize: '2rem', fontFamily: 'var(--font-mono)', fontWeight: '900', color: 'var(--text-secondary)' }}>VS</div>
+
+                    <div style={{ textAlign: 'center', width: '40%' }}>
+                      <h4 style={{ fontSize: '1rem', fontWeight: '700', color: 'var(--text-secondary)' }}>⚔️ DESAFIANTE</h4>
+                      {challengerDetails?.fotoUrl ? (
+                        <img src={getImgUrl(challengerDetails.fotoUrl)} alt={challengerDetails.nomeArtistico} style={{ width: '80px', height: '80px', borderRadius: avatarShape === 'round' ? '50%' : '8px', objectFit: 'cover', border: avatarBorder ? '3px solid var(--color-primary)' : 'none', margin: '0.5rem auto' }} />
+                      ) : (
+                        <div style={{ width: '80px', height: '80px', borderRadius: avatarShape === 'round' ? '50%' : '8px', backgroundColor: 'var(--border-light)', display: 'flex', justifyContent: 'center', alignItems: 'center', border: avatarBorder ? '3px solid var(--color-primary)' : 'none', margin: '0.5rem auto' }}>
+                          <User size={32} style={{ color: 'var(--text-secondary)' }} />
+                        </div>
+                      )}
+                      <h4 style={{ fontSize: '1.2rem', fontWeight: '800' }}>{challengerDetails?.nomeArtistico || 'Ninguém'}</h4>
+                      <div style={{ marginTop: '0.5rem', fontSize: '1.5rem', fontWeight: '900', fontFamily: 'var(--font-mono)' }}>{challengerScore} PTs</div>
+                      <button className="btn btn-primary" style={{ marginTop: '1rem', width: '100%', fontSize: '1.2rem', padding: '0.75rem' }} onClick={() => socket.emit('smoke_assign_win', { championshipId, battleId: selectedBattle.id, winnerId: challengerId, loserId: kingId })} disabled={!kingId || !challengerId}>VENCEU</button>
+                    </div>
+                  </div>
+                );
+              })()}
+              
+              <div style={{ marginTop: '1rem', textAlign: 'center', padding: '1rem', backgroundColor: 'var(--bg-secondary)', borderRadius: '8px', border: '1px solid var(--border-medium)' }}>
+                <h4 style={{ fontSize: '1rem', fontWeight: '700', marginBottom: '1rem' }}>⏰ Configuração e Timer</h4>
+                
+                <div style={{ display: 'flex', gap: '1.5rem', justifyContent: 'center', flexWrap: 'wrap', marginBottom: '1rem', padding: '1rem', backgroundColor: 'rgba(0,0,0,0.2)', borderRadius: '8px' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                    <label style={{ fontSize: '0.9rem', fontWeight: 'bold' }}>Modo de Tempo:</label>
+                    <label style={{ display: 'flex', alignItems: 'center', gap: '0.2rem', cursor: 'pointer' }}>
+                      <input type="radio" checked={smokeHasTimeLimit} onChange={() => setSmokeHasTimeLimit(true)} /> Com Tempo
+                    </label>
+                    <label style={{ display: 'flex', alignItems: 'center', gap: '0.2rem', cursor: 'pointer' }}>
+                      <input type="radio" checked={!smokeHasTimeLimit} onChange={() => setSmokeHasTimeLimit(false)} /> Sem Tempo
+                    </label>
+                  </div>
+                  
+                  {smokeHasTimeLimit && (
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                      <label style={{ fontSize: '0.9rem', fontWeight: 'bold' }}>Minutos:</label>
+                      <input 
+                        type="number" 
+                        className="form-control" 
+                        value={smokeTimeLimitMinutes} 
+                        onChange={(e) => setSmokeTimeLimitMinutes(e.target.value)}
+                        style={{ width: '70px', padding: '0.2rem 0.5rem' }}
+                      />
+                    </div>
+                  )}
+
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                    <label style={{ fontSize: '0.9rem', fontWeight: 'bold' }}>Vitórias (Alvo):</label>
+                    <input 
+                      type="number" 
+                      className="form-control" 
+                      value={smokeTargetScore} 
+                      onChange={(e) => setSmokeTargetScore(e.target.value)}
+                      style={{ width: '70px', padding: '0.2rem 0.5rem' }}
+                      title="Deixe 0 para vitória apenas por fim de tempo"
+                    />
+                  </div>
+                  
+                  <button 
+                    className="btn"
+                    style={{ padding: '0.3rem 0.8rem', fontSize: '0.85rem', fontWeight: 'bold', backgroundColor: 'var(--color-info)', color: '#000' }}
+                    onClick={() => socket.emit('smoke_update_config', { championshipId, battleId: selectedBattle.id, hasTimeLimit: smokeHasTimeLimit, timeLimitMinutes: smokeTimeLimitMinutes, targetScore: smokeTargetScore })}
+                  >
+                    Salvar Regras
+                  </button>
+                </div>
+
+                <div style={{ display: 'flex', justifyContent: 'center', gap: '1rem', flexWrap: 'wrap' }}>
+                  {smokeHasTimeLimit && (
+                    <button 
+                      className="btn"
+                      style={{ backgroundColor: 'var(--color-primary)', color: '#000', fontWeight: 'bold' }}
+                      onClick={() => socket.emit('smoke_start_global_timer', { championshipId, battleId: selectedBattle.id, durationMinutes: smokeTimeLimitMinutes })}
+                    >
+                      Iniciar Contagem ({smokeTimeLimitMinutes} Min)
+                    </button>
+                  )}
+                  <button 
+                    className="btn"
+                    style={{ backgroundColor: 'transparent', color: 'var(--color-danger)', border: '1px solid var(--color-danger)', fontWeight: 'bold' }}
+                    onClick={() => {
+                      if (window.confirm("Encerrar a batalha agora e coroar como campeão quem tem mais vitórias?")) {
+                         socket.emit('smoke_end_by_timeout', { championshipId, battleId: selectedBattle.id });
+                      }
+                    }}
+                  >
+                    Encerrar Batalha (Timeout)
+                  </button>
+                </div>
+              </div>
+
+              {/* Leaderboard and Reset Control */}
+              <div style={{ marginTop: '0.5rem', padding: '1rem', backgroundColor: 'var(--bg-secondary)', borderRadius: '8px', border: '1px solid var(--border-medium)' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem' }}>
+                  <h4 style={{ fontSize: '1rem', fontWeight: '700', margin: 0 }}>📊 Controle de Resultados (Ranking)</h4>
+                  <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap', justifyContent: 'flex-end' }}>
+                    <button 
+                      className="btn"
+                      style={{ backgroundColor: 'var(--bg-card)', color: 'var(--color-primary)', border: '1px solid var(--color-primary)', fontWeight: 'bold', fontSize: '0.8rem', padding: '0.4rem 0.8rem' }}
+                      onClick={() => {
+                        if (window.confirm('Carregar todos os dançarinos inscritos no campeonato para esta batalha 7 to Smoke? Isso substituirá a lista atual.')) {
+                          socket.emit('smoke_load_participants', { championshipId, battleId: selectedBattle.id });
+                        }
+                      }}
+                    >
+                      Carregar Dançarinos
+                    </button>
+                    <button 
+                      className="btn"
+                      style={{ backgroundColor: 'var(--bg-card)', color: 'var(--color-danger)', border: '1px solid var(--color-danger)', fontWeight: 'bold', fontSize: '0.8rem', padding: '0.4rem 0.8rem' }}
+                      onClick={() => {
+                        if (window.confirm('Tem certeza que deseja resetar o 7 to Smoke? Todos os pontos voltarão para zero!')) {
+                          socket.emit('smoke_reset_battle', { championshipId, battleId: selectedBattle.id });
+                        }
+                      }}
+                    >
+                      Resetar 7 to Smoke
+                    </button>
+                  </div>
+                </div>
+                
+                {smokeState && smokeState.scores ? (
+                  <div style={{ overflowX: 'auto' }}>
+                    <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.85rem' }}>
+                      <thead>
+                        <tr style={{ borderBottom: '1px solid var(--border-light)', color: 'var(--text-secondary)', textAlign: 'left' }}>
+                          <th style={{ padding: '0.4rem 0.25rem', width: '40px' }}>Pos</th>
+                          <th style={{ padding: '0.4rem 0.25rem' }}>Dançarino</th>
+                          <th style={{ padding: '0.4rem 0.25rem', textAlign: 'right' }}>Pontos</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {Object.entries(smokeState.scores)
+                          .sort(([, scoreA], [, scoreB]) => scoreB - scoreA)
+                          .map(([userId, score], index) => {
+                            const d = getParticipantDetails(userId);
+                            return (
+                              <tr key={userId} style={{ borderBottom: '1px solid var(--border-light)', backgroundColor: index === 0 && score > 0 ? 'rgba(255, 179, 0, 0.1)' : 'transparent' }}>
+                                <td style={{ padding: '0.5rem 0.25rem', fontWeight: 'bold', color: index === 0 && score > 0 ? 'var(--color-warning)' : 'var(--text-secondary)' }}>
+                                  {index + 1}º
+                                </td>
+                                <td style={{ padding: '0.5rem 0.25rem', fontWeight: '600' }}>
+                                  {d?.nomeArtistico || 'Desconhecido'} {userId == smokeState.king ? '👑' : userId == smokeState.challenger ? '⚔️' : ''}
+                                </td>
+                                <td style={{ padding: '0.5rem 0.25rem', textAlign: 'right', fontWeight: '900', fontFamily: 'var(--font-mono)', color: index === 0 && score > 0 ? 'var(--color-warning)' : 'var(--text-primary)' }}>
+                                  {score}
+                                </td>
+                              </tr>
+                            );
+                          })}
+                      </tbody>
+                    </table>
+                  </div>
+                ) : (
+                  <div style={{ textAlign: 'center', color: 'var(--text-secondary)', padding: '1rem', fontStyle: 'italic', fontSize: '0.9rem' }}>
+                    Nenhum dançarino na batalha. Clique em "Carregar Dançarinos" para iniciar a fila.
+                  </div>
+                )}
+              </div>
+            </div>
+          ) : (
           <div style={{ display: 'flex', justifyContent: 'space-around', alignItems: 'center', margin: '0.5rem 0' }}>
             
             {/* Dancer 1 */}
@@ -546,7 +758,7 @@ export default function Presenter({ championshipId, navigateTo }) {
               return (
                 <div style={{ textAlign: 'center', width: '40%' }}>
                   {d1?.fotoUrl ? (
-                    <img src={d1.fotoUrl} alt={d1.nomeArtistico} style={{ width: '64px', height: '64px', borderRadius: '50%', objectFit: 'cover', border: '2px solid var(--border-medium)', margin: '0 auto 0.5rem' }} />
+                    <img src={getImgUrl(d1.fotoUrl)} alt={d1.nomeArtistico} style={{ width: '64px', height: '64px', borderRadius: '50%', objectFit: 'cover', border: '2px solid var(--border-medium)', margin: '0 auto 0.5rem' }} />
                   ) : (
                     <div style={{ width: '64px', height: '64px', borderRadius: '50%', backgroundColor: 'var(--border-light)', display: 'flex', justifyContent: 'center', alignItems: 'center', margin: '0 auto 0.5rem' }}>
                       <User size={24} style={{ color: 'var(--text-secondary)' }} />
@@ -572,7 +784,7 @@ export default function Presenter({ championshipId, navigateTo }) {
               return (
                 <div style={{ textAlign: 'center', width: '40%' }}>
                   {d2?.fotoUrl ? (
-                    <img src={d2.fotoUrl} alt={d2.nomeArtistico} style={{ width: '64px', height: '64px', borderRadius: '50%', objectFit: 'cover', border: '2px solid var(--border-medium)', margin: '0 auto 0.5rem' }} />
+                    <img src={getImgUrl(d2.fotoUrl)} alt={d2.nomeArtistico} style={{ width: '64px', height: '64px', borderRadius: '50%', objectFit: 'cover', border: '2px solid var(--border-medium)', margin: '0 auto 0.5rem' }} />
                   ) : (
                     <div style={{ width: '64px', height: '64px', borderRadius: '50%', backgroundColor: 'var(--border-light)', display: 'flex', justifyContent: 'center', alignItems: 'center', margin: '0 auto 0.5rem' }}>
                       <User size={24} style={{ color: 'var(--text-secondary)' }} />
@@ -589,12 +801,12 @@ export default function Presenter({ championshipId, navigateTo }) {
             })()}
 
           </div>
+          )}
         </div>
       )}
 
-      <div style={{ width: '100%' }}>{/* Main Layout Container */}
-        
-        {/* Horizontal Bar: Phase Select & Battles */}
+      <div style={{ width: '100%' }}>
+        {camp?.formato_disputa !== '7_to_smoke' && (
         <div className="card" style={{ display: 'flex', flexDirection: 'column', padding: 0, overflow: 'hidden', marginBottom: '1.5rem' }}>
           
           {/* Phase tab select */}
@@ -605,86 +817,77 @@ export default function Presenter({ championshipId, navigateTo }) {
                 ({filteredBattles.length} batalhas)
               </span>
             </h3>
-              
-              <div style={{ display: 'flex', gap: '0.5rem' }}>
-                <button
-                  onClick={() => {
-                    setActiveTab('eliminatoria');
-                    // Auto select first battle in list
-                    const el = battles.find(b => b.fase === 'eliminatoria');
-                    if (el) setActiveBattleId(el.id);
-                  }}
-                  className="btn"
-                  style={{
-                    flex: 1,
-                    padding: '0.5rem',
-                    fontSize: '0.8rem',
-                    backgroundColor: activeTab === 'eliminatoria' ? 'var(--text-primary)' : 'var(--bg-secondary)',
-                    color: activeTab === 'eliminatoria' ? 'var(--bg-primary)' : 'var(--text-primary)',
-                    border: '1px solid var(--border-medium)'
-                  }}
-                >
-                  Eliminatórias
-                </button>
-                <button
-                  onClick={() => {
-                    setActiveTab('chaves');
-                    // Auto select first battle in list
-                    const ch = battles.find(b => b.fase === 'chaves');
-                    if (ch) setActiveBattleId(ch.id);
-                  }}
-                  className="btn"
-                  style={{
-                    flex: 1,
-                    padding: '0.5rem',
-                    fontSize: '0.8rem',
-                    backgroundColor: activeTab === 'chaves' ? 'var(--text-primary)' : 'var(--bg-secondary)',
-                    color: activeTab === 'chaves' ? 'var(--bg-primary)' : 'var(--text-primary)',
-                    border: '1px solid var(--border-medium)'
-                  }}
-                >
-                  Playoffs (Chaves)
-                </button>
-              </div>
+            
+            <div style={{ display: 'flex', gap: '0.5rem' }}>
+              <button 
+                onClick={() => setActiveTab('eliminatoria')}
+                className="btn" 
+                style={{ 
+                  padding: '0.5rem 1rem', 
+                  fontSize: '0.8rem',
+                  backgroundColor: activeTab === 'eliminatoria' ? 'var(--text-primary)' : 'transparent',
+                  color: activeTab === 'eliminatoria' ? 'var(--bg-primary)' : 'var(--text-primary)',
+                  border: '1px solid var(--border-medium)',
+                  fontWeight: activeTab === 'eliminatoria' ? 'bold' : 'normal'
+                }}
+              >
+                Eliminatória
+              </button>
+              <button 
+                onClick={() => setActiveTab('chaves')}
+                className="btn" 
+                style={{ 
+                  padding: '0.5rem 1rem', 
+                  fontSize: '0.8rem',
+                  backgroundColor: activeTab === 'chaves' ? 'var(--text-primary)' : 'transparent',
+                  color: activeTab === 'chaves' ? 'var(--bg-primary)' : 'var(--text-primary)',
+                  border: '1px solid var(--border-medium)',
+                  fontWeight: activeTab === 'chaves' ? 'bold' : 'normal'
+                }}
+              >
+                Playoffs (Chaves)
+              </button>
             </div>
-              
-            {/* Battles Grid */}
-            <div className="battles-grid-container" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))', gap: '1rem', padding: '1rem 1.25rem', backgroundColor: 'var(--bg-secondary)', minHeight: '130px' }}>
+          </div>
 
+          {/* Battles List (Horizontal Scroll) */}
+          <div className="custom-scrollbar" style={{ display: 'flex', overflowX: 'auto', padding: '1rem', gap: '1rem', backgroundColor: 'var(--bg-secondary)', minHeight: '120px' }}>
             {filteredBattles.length === 0 ? (
-              <p style={{ fontSize: '0.8rem', color: 'var(--text-muted)', textAlign: 'center', padding: '2rem 1rem' }}>
-                Nenhuma batalha nesta fase gerada ainda.
-              </p>
+              <div style={{ width: '100%', textAlign: 'center', color: 'var(--text-muted)', fontSize: '0.9rem', padding: '1rem 0' }}>
+                Nenhuma batalha encontrada nesta fase.
+              </div>
             ) : (
-              filteredBattles.map((b) => {
+              filteredBattles.map(b => {
                 const isSelected = activeBattleId === b.id;
                 const d1 = b.competidores?.[0] ? getParticipantDetails(b.competidores[0].usuario_id) : null;
                 const d2 = b.competidores?.[1] ? getParticipantDetails(b.competidores[1].usuario_id) : null;
-
+                
                 return (
-                  <div
-                    key={b.id}
+                  <div 
+                    key={b.id} 
                     onClick={() => setActiveBattleId(b.id)}
-                    style={{
-                      padding: '0.75rem',
+                    style={{ 
+                      minWidth: '280px',
+                      maxWidth: '320px',
+                      padding: '0.75rem 1rem',
                       borderRadius: '6px',
-                      border: '1px solid ' + (isSelected ? 'var(--text-primary)' : 'var(--border-light)'),
-                      backgroundColor: isSelected ? 'var(--bg-hover)' : 'var(--bg-card)',
+                      border: `1px solid ${isSelected ? 'var(--color-primary)' : 'var(--border-medium)'}`,
+                      backgroundColor: isSelected ? 'rgba(255, 179, 0, 0.05)' : 'var(--bg-card)',
                       cursor: 'pointer',
+                      transition: 'all 0.2s',
                       display: 'flex',
-                      justifyContent: 'space-between',
                       alignItems: 'center',
-                      boxShadow: 'var(--shadow-sm)'
+                      justifyContent: 'space-between',
+                      boxShadow: isSelected ? '0 0 0 1px var(--color-primary)' : 'none'
                     }}
                   >
-                    <div style={{ flex: 1, minWidth: 0 }}>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '0.25rem' }}>
-                        <span style={{ fontSize: '0.75rem', fontFamily: 'var(--font-mono)', fontWeight: 'bold' }}>
-                          #{b.id} {b.bracket_slot ? `(Slot ${b.bracket_slot})` : ''}
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '0.4rem', flex: 1, overflow: 'hidden' }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                        <span style={{ fontSize: '0.7rem', fontWeight: 'bold', color: 'var(--text-secondary)' }}>
+                          #{b.bracket_slot || b.id}
                         </span>
-                        
-                        <span style={{
-                          fontSize: '0.65rem',
+                        <span style={{ 
+                          fontSize: '0.65rem', 
                           padding: '1px 4px',
                           borderRadius: '3px',
                           fontWeight: 'bold',
@@ -700,13 +903,13 @@ export default function Presenter({ championshipId, navigateTo }) {
                         {d1?.nomeArtistico || 'Bye'} vs {d2?.nomeArtistico || 'Bye'}
                       </div>
                     </div>
-                    <ChevronRight size={14} style={{ color: isSelected ? 'var(--text-primary)' : 'var(--text-secondary)' }} />
                   </div>
                 );
               })
             )}
           </div>
         </div>
+        )}
 
         {/* Right Side: Main Controls & Scores */}
         <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
@@ -722,7 +925,7 @@ export default function Presenter({ championshipId, navigateTo }) {
                 <div className="card" style={{ display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
                   <div>
                     <h3 style={{ fontFamily: 'var(--font-mono)', fontSize: '1rem', marginBottom: '1rem', display: 'flex', alignItems: 'center', gap: '4px' }}>
-                      <Music size={16} /> CONTROLE DO DJ (CRONÔMETRO)
+                      <Music size={16} /> CONTROLE DO CRONÔMETRO
                     </h3>
 
                     <div className="grid grid-cols-2" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem' }}>
@@ -1085,6 +1288,7 @@ export default function Presenter({ championshipId, navigateTo }) {
               </div>
 
               {/* Real-time judges table */}
+              {camp?.formato_disputa !== '7_to_smoke' && (
               <div className="card">
                 <h3 style={{ fontFamily: 'var(--font-mono)', fontSize: '1rem', marginBottom: '0.75rem', display: 'flex', alignItems: 'center', gap: '4px' }}>
                   <Clock size={16} /> NOTAS DO ROUND AO VIVO
@@ -1138,12 +1342,13 @@ export default function Presenter({ championshipId, navigateTo }) {
                   </div>
                 )}
               </div>
+              )}
 
             </div>
           )}
 
           {/* Phase Management bottom card */}
-          {camp && (
+          {camp && camp.formato_disputa !== '7_to_smoke' && (
             <div className="card">
               <h3 style={{ fontFamily: 'var(--font-mono)', fontSize: '1rem', marginBottom: '0.75rem', display: 'flex', alignItems: 'center', gap: '4px' }}>
                 <Award size={16} style={{ color: 'var(--color-primary)' }} /> GERENCIADOR DE ESTÁGIOS E CRIAÇÃO DE BATALHAS

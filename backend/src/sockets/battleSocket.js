@@ -274,6 +274,188 @@ module.exports = (io) => {
       console.log(`Championship ${championshipId} timer stopped (reset to 0)`);
     });
 
+    // 7 to Smoke - Start Global Timer
+    socket.on('smoke_start_global_timer', ({ championshipId, battleId, durationMinutes }) => {
+      io.to(`championship_${championshipId}`).emit('smoke_global_timer_started', { battleId, durationMinutes, startTime: Date.now() });
+      console.log(`Championship ${championshipId} - 7 to Smoke global timer started for ${durationMinutes} mins`);
+    });
+
+    // 7 to Smoke - Assign Win
+    socket.on('smoke_assign_win', async ({ championshipId, battleId, winnerId, loserId }) => {
+      try {
+        const battle = await Batalha.findByPk(battleId);
+        if (battle && battle.detalhes) {
+          const detalhes = JSON.parse(battle.detalhes);
+          
+          // Increment score
+          if (detalhes.scores[winnerId] !== undefined) {
+            detalhes.scores[winnerId] += 1;
+          }
+
+          // Move loser to end of queue
+          detalhes.queue = detalhes.queue.filter(id => id !== loserId && id !== winnerId);
+          detalhes.queue.push(loserId);
+          
+          // New king is the winner
+          detalhes.king = winnerId;
+          // New challenger is the next in queue
+          detalhes.challenger = detalhes.queue.length > 0 ? detalhes.queue[0] : null;
+
+          await battle.update({ detalhes: JSON.stringify(detalhes) });
+
+          // Broadcast new state
+          io.to(`championship_${championshipId}`).emit('smoke_state_updated', {
+            battleId,
+            detalhes
+          });
+          console.log(`7 to Smoke - Win assigned to ${winnerId}, new challenger is ${detalhes.challenger}`);
+
+          // Check for automatic win condition
+          const targetScore = parseInt(detalhes.targetScore);
+          if (targetScore > 0 && detalhes.scores[winnerId] >= targetScore) {
+             console.log(`Championship ${championshipId} - ${winnerId} reached target score ${targetScore}. Ending battle.`);
+             await battle.update({ status: 'encerrada', vencedor_id: winnerId });
+             io.to(`championship_${championshipId}`).emit('smoke_champion_crowned', { battleId, championId: winnerId });
+             io.to(`championship_${championshipId}`).emit('timer_stopped');
+          }
+        }
+      } catch (error) {
+        console.error('Error assigning smoke win:', error);
+      }
+    });
+
+    // 7 to Smoke - End by Timeout
+    socket.on('smoke_end_by_timeout', async ({ championshipId, battleId }) => {
+      try {
+        const battle = await Batalha.findByPk(battleId);
+        if (battle && battle.detalhes) {
+           const detalhes = JSON.parse(battle.detalhes);
+           const scores = detalhes.scores || {};
+           
+           // Find the one with most points
+           let bestUser = null;
+           let highestScore = -1;
+           for (const [uid, score] of Object.entries(scores)) {
+             if (score > highestScore) {
+               highestScore = score;
+               bestUser = uid;
+             }
+           }
+           
+           if (bestUser) {
+             console.log(`Championship ${championshipId} - Timeout reached. Winner is ${bestUser} with ${highestScore} points.`);
+             await battle.update({ status: 'encerrada', vencedor_id: bestUser });
+             io.to(`championship_${championshipId}`).emit('smoke_champion_crowned', { battleId, championId: bestUser });
+           }
+        }
+      } catch(err) {
+        console.error('Error ending smoke by timeout:', err);
+      }
+    });
+
+    // 7 to Smoke - Reset
+    socket.on('smoke_reset_battle', async ({ championshipId, battleId }) => {
+      try {
+        const battle = await Batalha.findByPk(battleId);
+        if (battle) {
+          const detalhes = typeof battle.detalhes === 'string' ? JSON.parse(battle.detalhes || '{}') : (battle.detalhes || {});
+          const allIds = detalhes.scores ? Object.keys(detalhes.scores) : [];
+          const initialScores = {};
+          allIds.forEach(id => initialScores[id] = 0);
+
+          const newDetalhes = {
+            ...detalhes,
+            scores: initialScores,
+            king: allIds.length > 0 ? allIds[0] : null,
+            challenger: allIds.length > 1 ? allIds[1] : null,
+            queue: allIds.length > 2 ? allIds.slice(2) : []
+          };
+
+          await battle.update({ detalhes: JSON.stringify(newDetalhes) });
+          
+          io.to(`championship_${championshipId}`).emit('smoke_state_updated', {
+            battleId,
+            detalhes: newDetalhes
+          });
+          io.to(`championship_${championshipId}`).emit('timer_stopped'); // Stop timer if running
+          console.log(`Championship ${championshipId} - 7 to Smoke reset for battle ${battleId}`);
+        }
+      } catch (error) {
+        console.error('Error resetting smoke battle:', error);
+      }
+    });
+
+    // 7 to Smoke - Update Config
+    socket.on('smoke_update_config', async ({ championshipId, battleId, hasTimeLimit, timeLimitMinutes, targetScore }) => {
+      try {
+        const battle = await Batalha.findByPk(battleId);
+        if (battle) {
+          const detalhes = typeof battle.detalhes === 'string' ? JSON.parse(battle.detalhes || '{}') : (battle.detalhes || {});
+          
+          detalhes.hasTimeLimit = hasTimeLimit;
+          detalhes.timeLimitMinutes = timeLimitMinutes;
+          detalhes.targetScore = targetScore;
+
+          await battle.update({ detalhes: JSON.stringify(detalhes) });
+          
+          io.to(`championship_${championshipId}`).emit('smoke_state_updated', {
+            battleId,
+            detalhes
+          });
+          console.log(`Championship ${championshipId} - 7 to Smoke config updated: TimeLimit=${hasTimeLimit ? timeLimitMinutes : 'No'}, Target=${targetScore}`);
+        }
+      } catch (error) {
+        console.error('Error updating smoke config:', error);
+      }
+    });
+
+    // 7 to Smoke - Load Participants
+    socket.on('smoke_load_participants', async ({ championshipId, battleId }) => {
+      try {
+        const battle = await Batalha.findByPk(battleId);
+        if (battle) {
+          // Get all dancers registered in championship
+          const CampeonatoParticipante = require('../models/CampeonatoParticipante');
+          const BatalhaParticipante = require('../models/BatalhaParticipante');
+          const participants = await CampeonatoParticipante.findAll({
+            where: { campeonato_id: championshipId, role: 'dancarino' }
+          });
+          const userIds = participants.map(p => p.usuario_id);
+
+          // Delete existing BatalhaParticipante for this battle
+          await BatalhaParticipante.destroy({ where: { batalha_id: battleId } });
+
+          // Insert new ones
+          for (const uid of userIds) {
+            await BatalhaParticipante.create({ batalha_id: battleId, usuario_id: uid });
+          }
+
+          // Reset the scores and queue
+          const initialScores = {};
+          userIds.forEach(id => initialScores[id] = 0);
+
+          const newDetalhes = {
+            scores: initialScores,
+            king: userIds.length > 0 ? userIds[0] : null,
+            challenger: userIds.length > 1 ? userIds[1] : null,
+            queue: userIds.length > 2 ? userIds.slice(2) : []
+          };
+
+          await battle.update({ detalhes: JSON.stringify(newDetalhes) });
+          
+          io.to(`championship_${championshipId}`).emit('smoke_state_updated', {
+            battleId,
+            detalhes: newDetalhes
+          });
+          io.to(`championship_${championshipId}`).emit('participant_updated'); // Trigger re-fetch of battle details
+          
+          console.log(`Championship ${championshipId} - 7 to Smoke loaded ${userIds.length} participants for battle ${battleId}`);
+        }
+      } catch (error) {
+        console.error('Error loading participants into smoke battle:', error);
+      }
+    });
+
     socket.on('disconnect', () => {
       console.log(`Socket disconnected: ${socket.id}`);
     });

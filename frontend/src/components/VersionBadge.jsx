@@ -28,7 +28,7 @@ export default function VersionBadge() {
         pointerEvents: 'auto'
       }}
     >
-      <span style={{ color: 'var(--color-primary)', fontWeight: '700' }}>ver 0.12</span>
+      <span style={{ color: 'var(--color-primary)', fontWeight: '700' }}>ver 0.13</span>
       <span style={{ opacity: 0.4 }}>|</span>
       <a
         href="https://marceloolimpio.com.br"

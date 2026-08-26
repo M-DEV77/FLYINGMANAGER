@@ -146,6 +146,39 @@ class BattleController {
         await b.destroy();
       }
 
+      if (campeonato.formato_disputa === '7_to_smoke') {
+        const queueIds = selectedDancers.map(d => d.usuario_id);
+        const king = queueIds.length > 0 ? queueIds[0] : null;
+        const challenger = queueIds.length > 1 ? queueIds[1] : null;
+        
+        const initialScores = {};
+        queueIds.forEach(id => { initialScores[id] = 0; });
+
+        const battle = await Batalha.create({
+          campeonato_id,
+          fase: 'chaves',
+          status: 'pendente',
+          bracket_slot: 1,
+          round_atual: 1,
+          detalhes: JSON.stringify({
+            scores: initialScores,
+            queue: queueIds,
+            king: king,
+            challenger: challenger
+          })
+        });
+
+        // Add all 7 to Smoke participants to the battle
+        for (const competitor of selectedDancers) {
+          await BatalhaParticipante.create({
+            batalha_id: battle.id,
+            usuario_id: competitor.usuario_id
+          });
+        }
+
+        return res.status(200).json({ message: 'Batalha 7 to Smoke gerada com sucesso!' });
+      }
+
       // Create ALL (bracketSize - 1) battles for full bracket tree upfront
       const createdBattles = [];
       const totalBracketBattles = bracketSize - 1;

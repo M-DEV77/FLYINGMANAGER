@@ -198,6 +198,7 @@ export default function Events({ navigateTo }) {
                 <option value="6x6">6x6</option>
                 <option value="7x7">7x7</option>
                 <option value="8x8">8x8</option>
+                <option value="7_to_smoke">7 to Smoke</option>
               </select>
             </div>
             <div className="form-group">

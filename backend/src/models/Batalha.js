@@ -37,6 +37,10 @@ const Batalha = sequelize.define('Batalha', {
   musica_atual: {
     type: DataTypes.STRING,
     allowNull: true
+  },
+  detalhes: {
+    type: DataTypes.TEXT,
+    allowNull: true
   }
 }, {
   tableName: 'batalhas'
