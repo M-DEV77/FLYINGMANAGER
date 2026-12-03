@@ -4,3 +4,7 @@ base
 backend/database.sqlite
 frontend/uploads
 
+
+# Variáveis de ambiente (segredos)
+.env
+backend/.env

@@ -529,7 +529,7 @@ class ChampionshipController {
 
       // Generate token so they can log in instantly
       const jwt = require('jsonwebtoken');
-      const JWT_SECRET = process.env.JWT_SECRET || 'flyingmanager_secret_key_12345';
+      const { JWT_SECRET } = require('../config/env');
       const token = jwt.sign(
         { id: user.id, nome: user.nome, email: user.email, role: user.role },
         JWT_SECRET,
@@ -980,7 +980,7 @@ class ChampionshipController {
       }
 
       const jwt = require('jsonwebtoken');
-      const JWT_SECRET = process.env.JWT_SECRET || 'flyingmanager_secret_key_12345';
+      const { JWT_SECRET } = require('../config/env');
       let token = null;
       
       if (participant.status_cadastro === 'concluido') {

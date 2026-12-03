@@ -3,7 +3,7 @@ const jwt = require('jsonwebtoken');
 const { Usuario, SolicitacaoCreator } = require('../models');
 const { Op } = require('sequelize');
 
-const JWT_SECRET = process.env.JWT_SECRET || 'flyingmanager_secret_key_12345';
+const { JWT_SECRET } = require('../config/env');
 
 class AuthController {
   async register(req, res) {

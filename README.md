@@ -51,21 +51,25 @@ backend (Express + Socket.io)  ──►  SQLite (Sequelize)
 ### Com Docker
 
 ```bash
+cp .env.example .env    # preencha JWT_SECRET e, se quiser, o superadmin
 docker compose up -d --build
 ```
 
-Defina no ambiente do backend uma chave própria para os tokens:
+Nenhum segredo fica no código: tudo vem de variáveis de ambiente (veja [`.env.example`](.env.example)).
 
 | Variável | Para quê |
 |---|---|
-| `JWT_SECRET` | Chave de assinatura dos tokens de login (**obrigatória em produção**) |
+| `JWT_SECRET` | Chave de assinatura dos tokens de login. **Obrigatória em produção**: sem ela o backend não inicia |
+| `SUPERADMIN_EMAIL` / `SUPERADMIN_SENHA` | Superadmin garantido na inicialização (a senha só é usada se o usuário ainda não existir) |
+| `SUPERADMIN_NOME` / `SUPERADMIN_TELEFONE` | Dados opcionais do superadmin |
+| `ADMIN_CONTATO_EMAIL` / `ADMIN_CONTATO_WHATSAPP` | Contato mostrado a quem pede permissão para criar campeonatos |
 | `PORT` | Porta do backend (padrão `5000`) |
 | `DB_PATH` | Caminho do banco SQLite |
 
 ### Em desenvolvimento
 
 ```bash
-cd backend  && npm install && npm run dev     # API em http://localhost:5000
+cd backend  && cp .env.example .env && npm install && npm run dev     # API em http://localhost:5000
 cd frontend && npm install && npm run dev     # interface do Vite
 ```
 

@@ -1,35 +1,35 @@
 /**
- * Script para criar o super usuário (superadmin) no banco de dados.
+ * Cria (ou promove) o super usuário (superadmin) no banco de dados.
+ *
+ * Os dados vêm das variáveis de ambiente (arquivo .env ou painel de deploy):
+ *   SUPERADMIN_EMAIL     obrigatório
+ *   SUPERADMIN_SENHA     obrigatório para criar um usuário novo
+ *   SUPERADMIN_NOME      opcional
+ *   SUPERADMIN_TELEFONE  opcional
+ *
  * Execute uma única vez: node createSuperAdmin.js
  */
 
 const bcrypt = require('bcryptjs');
-const path = require('path');
-
-// Carrega os models e a conexão com o banco
+const { SUPERADMIN } = require('./src/config/env');
 const { sequelize, Usuario } = require('./src/models');
 
-const SUPER_ADMIN = {
-  nome: 'Marcelo Olimpio',
-  email: 'marceloolimpiofbc@gmail.com',
-  senha: '593204',
-  role: 'superadmin',
-  telefone: '41992764459'
-};
-
 async function createSuperAdmin() {
+  if (!SUPERADMIN.email) {
+    console.error('❌ Defina SUPERADMIN_EMAIL (e SUPERADMIN_SENHA) no .env antes de rodar este script.');
+    process.exit(1);
+  }
+
   try {
     await sequelize.authenticate();
     console.log('✅ Conectado ao banco de dados.');
 
     // Sync das tabelas sem forçar recriação
     await sequelize.sync({ alter: true });
-    console.log('✅ Tabelas sincronizadas (ENUM atualizado).');
+    console.log('✅ Tabelas sincronizadas.');
 
-    // Verifica se já existe
-    const existingUser = await Usuario.findOne({ where: { email: SUPER_ADMIN.email } });
+    const existingUser = await Usuario.findOne({ where: { email: SUPERADMIN.email } });
     if (existingUser) {
-      // Atualiza para superadmin se necessário
       if (existingUser.role !== 'superadmin') {
         existingUser.role = 'superadmin';
         await existingUser.save();
@@ -40,23 +40,21 @@ async function createSuperAdmin() {
       return;
     }
 
-    // Hash da senha
-    const salt = await bcrypt.genSalt(10);
-    const senha_hash = await bcrypt.hash(SUPER_ADMIN.senha, salt);
+    if (!SUPERADMIN.senha) {
+      console.error('❌ O usuário não existe e SUPERADMIN_SENHA está vazio: defina a senha para criá-lo.');
+      return;
+    }
 
-    // Cria o super usuário
+    const senha_hash = await bcrypt.hash(SUPERADMIN.senha, await bcrypt.genSalt(10));
     await Usuario.create({
-      nome: SUPER_ADMIN.nome,
-      email: SUPER_ADMIN.email,
+      nome: SUPERADMIN.nome,
+      email: SUPERADMIN.email,
       senha_hash,
-      role: SUPER_ADMIN.role,
-      telefone: SUPER_ADMIN.telefone
+      role: 'superadmin',
+      telefone: SUPERADMIN.telefone
     });
 
-    console.log('🚀 Super usuário criado com sucesso!');
-    console.log(`   Email: ${SUPER_ADMIN.email}`);
-    console.log(`   Senha: ${SUPER_ADMIN.senha}`);
-    console.log(`   Role:  ${SUPER_ADMIN.role}`);
+    console.log(`🚀 Super usuário criado com sucesso: ${SUPERADMIN.email}`);
   } catch (err) {
     console.error('❌ Erro ao criar super usuário:', err.message);
     console.error(err);

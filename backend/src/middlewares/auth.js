@@ -1,6 +1,6 @@
 const jwt = require('jsonwebtoken');
 
-const JWT_SECRET = process.env.JWT_SECRET || 'flyingmanager_secret_key_12345';
+const { JWT_SECRET, ADMIN_CONTATO } = require('../config/env');
 
 const auth = (req, res, next) => {
   const authHeader = req.headers.authorization;
@@ -47,10 +47,7 @@ const requireCreator = (req, res, next) => {
   return res.status(403).json({
     error: 'Permissão negada.',
     message: 'Apenas criadores autorizados podem criar campeonatos e ligas. Para solicitar permissão, entre em contato com o administrador:',
-    contato: {
-      email: 'marceloolimpiofbc@gmail.com',
-      whatsapp: '41992764459'
-    }
+    contato: ADMIN_CONTATO
   });
 };
 

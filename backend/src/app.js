@@ -211,31 +211,33 @@ async function startServer() {
       console.error("Error migrating roles", e);
     }
 
-    // Auto-ensure superadmin user (marceloolimpiofbc@gmail.com) exists and has superadmin role
+    // Garante o superadmin definido nas variáveis de ambiente (SUPERADMIN_EMAIL / SUPERADMIN_SENHA).
+    // Sem SUPERADMIN_EMAIL nada é feito. A senha só é usada para criar o usuário se ele ainda não existir.
     try {
       const { Usuario } = require('./models');
       const bcrypt = require('bcryptjs');
-      const adminEmail = 'marceloolimpiofbc@gmail.com';
-      let adminUser = await Usuario.findOne({ where: { email: adminEmail } });
-      if (adminUser) {
-        if (adminUser.role !== 'superadmin') {
-          adminUser.role = 'superadmin';
-          await adminUser.save();
-          console.log(`✅ Permissão de Superadmin restaurada com sucesso para ${adminEmail}`);
+      const { SUPERADMIN } = require('./config/env');
+      if (SUPERADMIN.email) {
+        const adminUser = await Usuario.findOne({ where: { email: SUPERADMIN.email } });
+        if (adminUser) {
+          if (adminUser.role !== 'superadmin') {
+            adminUser.role = 'superadmin';
+            await adminUser.save();
+            console.log('✅ Permissão de superadmin restaurada.');
+          }
+        } else if (SUPERADMIN.senha) {
+          const senha_hash = await bcrypt.hash(SUPERADMIN.senha, await bcrypt.genSalt(10));
+          await Usuario.create({
+            nome: SUPERADMIN.nome,
+            email: SUPERADMIN.email,
+            senha_hash,
+            role: 'superadmin',
+            telefone: SUPERADMIN.telefone
+          });
+          console.log('🚀 Usuário superadmin criado a partir das variáveis de ambiente.');
         } else {
-          console.log(`ℹ️ Usuário Superadmin (${adminEmail}) verificado com sucesso.`);
+          console.warn('⚠️  SUPERADMIN_EMAIL definido, mas o usuário não existe e SUPERADMIN_SENHA está vazio: superadmin não criado.');
         }
-      } else {
-        const salt = await bcrypt.genSalt(10);
-        const senha_hash = await bcrypt.hash('593204', salt);
-        await Usuario.create({
-          nome: 'Marcelo Olimpio',
-          email: adminEmail,
-          senha_hash,
-          role: 'superadmin',
-          telefone: '41992764459'
-        });
-        console.log(`🚀 Usuário Superadmin (${adminEmail}) criado automaticamente com sucesso.`);
       }
     } catch (adminErr) {
       console.error('Erro ao verificar/restaurar usuário superadmin:', adminErr);
